@@ -15,6 +15,7 @@ import { paymentRoutes } from './modules/payments/routes';
 import { webhookRoutes } from './modules/payments/webhook';
 import { productRoutes } from './modules/products/routes';
 import { profileRoutes } from './modules/profile/routes';
+import { contactRoutes } from './modules/contact/routes';
 import { recommendationRoutes } from './modules/recommendations/routes';
 import { wishlistRoutes } from './modules/wishlist/routes';
 
@@ -35,6 +36,7 @@ export const app = base
   .route('/profile', profileRoutes)
   .route('/wishlist', wishlistRoutes)
   .route('/recommendations', recommendationRoutes)
+  .route('/contact', contactRoutes)
   .route('/payments', paymentRoutes)
   .route('/webhooks', webhookRoutes)
   .get('/admin/ping', requireAuth, requireAdmin, (c) => c.json({ ok: true }));
