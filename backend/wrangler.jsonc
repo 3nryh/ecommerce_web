@@ -1,0 +1,12 @@
+{
+  "name": "hbstudio-api",
+  "main": "./src/worker.ts",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "NODE_ENV": "production"
+  }
+}

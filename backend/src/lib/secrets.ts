@@ -1,5 +1,4 @@
-import { readFile } from 'node:fs/promises';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import { encryptedSecrets } from './secrets.blob';
 
 export type Secrets = {
   phone: string;
@@ -14,48 +13,56 @@ export type EncryptedSecrets = {
   data: string;
 };
 
-const blobPath = new URL('./secrets.enc.json', import.meta.url);
+function bytesToBase64(bytes: Uint8Array) {
+  let value = '';
+  bytes.forEach((byte) => {
+    value += String.fromCharCode(byte);
+  });
+  return btoa(value);
+}
 
-function assertKey(key: Buffer) {
+function base64ToBytes(value: string) {
+  return Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
+}
+
+export async function getKey(): Promise<CryptoKey> {
+  const key = base64ToBytes(process.env.SECRETS_KEY ?? '');
   if (key.length !== 32) throw new Error('SECRETS_KEY must decode to 32 bytes');
+  return crypto.subtle.importKey('raw', key, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
 
-export function getKey(): Buffer {
-  const key = Buffer.from(process.env.SECRETS_KEY ?? '', 'base64');
-  assertKey(key);
-  return key;
-}
-
-export function encryptSecrets(secret: Secrets, key: Buffer): EncryptedSecrets {
-  assertKey(key);
-  const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key, iv);
-  const data = Buffer.concat([cipher.update(JSON.stringify(secret), 'utf8'), cipher.final()]);
+export async function encryptSecrets(secret: Secrets, key: CryptoKey): Promise<EncryptedSecrets> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(secret));
+  const encrypted = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded));
+  const tag = encrypted.slice(-16);
+  const data = encrypted.slice(0, -16);
   return {
     version: 1,
     algorithm: 'aes-256-gcm',
-    iv: iv.toString('base64'),
-    tag: cipher.getAuthTag().toString('base64'),
-    data: data.toString('base64'),
+    iv: bytesToBase64(iv),
+    tag: bytesToBase64(tag),
+    data: bytesToBase64(data),
   };
 }
 
-export function decryptSecrets(blob: EncryptedSecrets, key: Buffer): Secrets {
-  assertKey(key);
+export async function decryptSecrets(blob: EncryptedSecrets, key: CryptoKey): Promise<Secrets> {
   if (blob.version !== 1 || blob.algorithm !== 'aes-256-gcm') {
     throw new Error('Unsupported encrypted secrets format');
   }
-  const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(blob.iv, 'base64'));
-  decipher.setAuthTag(Buffer.from(blob.tag, 'base64'));
-  const json = Buffer.concat([decipher.update(Buffer.from(blob.data, 'base64')), decipher.final()]).toString(
-    'utf8',
+  const combined = new Uint8Array(base64ToBytes(blob.data).length + base64ToBytes(blob.tag).length);
+  combined.set(base64ToBytes(blob.data));
+  combined.set(base64ToBytes(blob.tag), base64ToBytes(blob.data).length);
+  const json = await crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: base64ToBytes(blob.iv) },
+    key,
+    combined,
   );
-  const secret = JSON.parse(json) as Secrets;
+  const secret = JSON.parse(new TextDecoder().decode(json)) as Secrets;
   if (!secret.phone || !secret.email) throw new Error('Encrypted secrets are incomplete');
   return secret;
 }
 
 export async function loadSecrets(): Promise<Secrets> {
-  const blob = JSON.parse(await readFile(blobPath, 'utf8')) as EncryptedSecrets;
-  return decryptSecrets(blob, getKey());
+  return decryptSecrets(encryptedSecrets, await getKey());
 }

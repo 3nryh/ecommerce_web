@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { decryptSecrets, encryptSecrets, getKey, type Secrets } from '../src/lib/secrets';
 
 const blobPath = new URL('../src/lib/secrets.enc.json', import.meta.url);
+const blobTsPath = new URL('../src/lib/secrets.blob.ts', import.meta.url);
 const defaultInputPath = new URL('../secrets.json', import.meta.url);
 
 function parseInputPath(): string | null {
@@ -32,14 +33,19 @@ async function readSecret(input: string | null): Promise<Secrets> {
 async function encrypt() {
   const input = parseInputPath();
   const secret = await readSecret(input);
-  const blob = encryptSecrets(secret, getKey());
+  const blob = await encryptSecrets(secret, await getKey());
   await writeFile(blobPath, `${JSON.stringify(blob, null, 2)}\n`, 'utf8');
+  await writeFile(
+    blobTsPath,
+    `import type { EncryptedSecrets } from './secrets';\n\nexport const encryptedSecrets: EncryptedSecrets = ${JSON.stringify(blob, null, 2)};\n`,
+    'utf8',
+  );
   console.log('Encrypted secrets written.');
 }
 
 async function verify() {
   const blob = JSON.parse(await readFile(blobPath, 'utf8')) as Parameters<typeof decryptSecrets>[0];
-  decryptSecrets(blob, getKey());
+  await decryptSecrets(blob, await getKey());
   console.log('Secrets verified.');
 }
 
