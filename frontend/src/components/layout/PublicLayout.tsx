@@ -1,4 +1,5 @@
 import { Outlet, useLocation } from '@tanstack/react-router';
+import { CartDrawer } from '../../features/cart/CartDrawer';
 import { QuickView } from '../../features/catalog/QuickView';
 import { Toast } from '../ui/Toast';
 import { Footer } from './Footer';
@@ -16,6 +17,7 @@ export function PublicLayout() {
       <Footer />
       <WhatsAppButton />
       <QuickView />
+      <CartDrawer />
       <Toast />
     </div>
   );
