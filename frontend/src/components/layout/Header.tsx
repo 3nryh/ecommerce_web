@@ -21,6 +21,7 @@ export function Header() {
         <button onClick={() => openCart(true)} className="text-sm font-semibold">Cart ({count})</button>
         {me ? (
           <div className="flex gap-4 text-sm">
+            {me.role === 'admin' && <Link to="/admin">Admin</Link>}
             <Link to="/account">My account</Link>
             <button onClick={logout} className="underline">Log out</button>
           </div>

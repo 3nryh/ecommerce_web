@@ -10,7 +10,11 @@ import { Addresses } from './routes/member/Addresses';
 import { Orders } from './routes/member/Orders';
 import { OrderDetail } from './routes/member/OrderDetail';
 import { Wishlist } from './routes/member/Wishlist';
+import { Admin as AdminIndex } from './routes/admin/Index';
+import { AdminOrders } from './routes/admin/Orders';
+import { AdminMessages } from './routes/admin/Messages';
 import { Catalog } from './routes/public/Catalog';
+import { Contact } from './routes/public/Contact';
 import { Home } from './routes/public/Home';
 import { ForgotPassword } from './routes/public/ForgotPassword';
 import { Login } from './routes/public/Login';
@@ -31,6 +35,7 @@ export const router = createRouter({
   routeTree: root.addChildren([
     page('/', Home),
     page('/products', Catalog),
+    page('/contact', Contact),
     page('/checkout', CheckoutForm),
     page('/checkout/mock', MockCheckout),
     page('/checkout/result', PaymentResult),
@@ -48,6 +53,9 @@ export const router = createRouter({
       account('/account/orders/$id', OrderDetail),
       account('/account/wishlist', Wishlist),
     ]),
+    page('/admin', AdminIndex),
+    page('/admin/orders', AdminOrders),
+    page('/admin/messages', AdminMessages),
   ]),
 });
 
