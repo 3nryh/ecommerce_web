@@ -10,7 +10,7 @@
     "NODE_ENV": "production",
     "ADMIN_EMAIL": "henrysmart7878@gmail.com",
     "BETTER_AUTH_URL": "https://ecommerce-web-api.henrysmart7878.workers.dev",
-    "FRONTEND_URL": "https://ecommerce-web-frontend.henrysmart7878.workers.dev",
+    "FRONTEND_URL": "https://ecommerce-web.henrysmart7878.workers.dev",
     "MAILJET_FROM_EMAIL": "henrysmart7878@gmail.com",
     "MAILJET_FROM_NAME": "HBstudio",
     "PAYMENT_PROVIDER": "paystack"
