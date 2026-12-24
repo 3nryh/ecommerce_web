@@ -1,5 +1,5 @@
 {
-  "name": "ecommerce-web",
+  "name": "ecommerce-web-frontend",
   "compatibility_date": "2026-12-24",
   "assets": {
     "directory": "./dist",
