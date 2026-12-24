@@ -1,4 +1,4 @@
 {"name":"@hb/backend","private":true,"type":"module",
-"scripts":{"dev":"tsx watch --env-file=.env src/index.ts","typecheck":"tsc -p .","db:generate":"drizzle-kit generate","db:migrate":"drizzle-kit migrate","db:seed":"tsx --env-file=.env src/db/seed.ts"},
+"scripts":{"dev":"tsx watch --env-file=.env --env-file=../.env.local src/index.ts","typecheck":"tsc -p .","db:generate":"drizzle-kit generate","db:migrate":"drizzle-kit migrate","db:seed":"tsx --env-file=.env --env-file=../.env.local src/db/seed.ts"},
 "dependencies":{"@hono/node-server":"^1.13.0","drizzle-orm":"^0.44.0","hono":"^4.6.0","pg":"^8.13.0","zod":"^3.23.0"},
 "devDependencies":{"@types/node":"^22.0.0","@types/pg":"^8.11.0","drizzle-kit":"^0.31.0","tsx":"^4.19.0","typescript":"^5.6.0"}}
