@@ -4,17 +4,16 @@ import { sql } from 'drizzle-orm';
 import { db } from './db/client';
 import { env } from './env';
 import { auth } from './lib/auth';
-import { requireAuth } from './middleware/auth';
 import { onError } from './middleware/error';
 import { rateLimit } from './middleware/rateLimit';
 import { requestLogger } from './middleware/requestLogger';
-import { requireAdmin } from './middleware/roles';
 import { meRoutes } from './modules/me/routes';
 import { orderRoutes } from './modules/orders/routes';
 import { paymentRoutes } from './modules/payments/routes';
 import { webhookRoutes } from './modules/payments/webhook';
 import { productRoutes } from './modules/products/routes';
 import { profileRoutes } from './modules/profile/routes';
+import { adminRoutes } from './modules/admin/routes';
 import { contactRoutes } from './modules/contact/routes';
 import { recommendationRoutes } from './modules/recommendations/routes';
 import { wishlistRoutes } from './modules/wishlist/routes';
@@ -37,9 +36,9 @@ export const app = base
   .route('/wishlist', wishlistRoutes)
   .route('/recommendations', recommendationRoutes)
   .route('/contact', contactRoutes)
+  .route('/admin', adminRoutes)
   .route('/payments', paymentRoutes)
-  .route('/webhooks', webhookRoutes)
-  .get('/admin/ping', requireAuth, requireAdmin, (c) => c.json({ ok: true }));
+  .route('/webhooks', webhookRoutes);
 
 app.onError(onError);
 
