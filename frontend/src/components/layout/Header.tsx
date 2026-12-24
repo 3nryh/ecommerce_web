@@ -12,7 +12,8 @@ export function Header() {
   return (
     <header className="border-b">
       <nav className="mx-auto flex max-w-6xl items-center justify-between p-4">
-        <Link to="/" className="text-xl font-bold">HBstudio</Link>
+        <Link to="/" className="text-xl font-black tracking-widest text-[#333a4a]">HBstudio</Link>
+        <Link to="/products" className="text-sm font-semibold">Catalog</Link>
         {me ? (
           <div className="flex gap-4 text-sm">
             <span>Hi, {me.name}</span>

@@ -1,16 +1,22 @@
 import { Link } from '@tanstack/react-router';
+import { Badge } from '../../components/ui/Badge';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
+import { useUi } from '../../store/ui';
 
-export const ProductCard = ({ product }: { product: Product }) => (
-  <Link to="/products/$slug" params={{ slug: product.slug }} className="group block">
-    <img
-      src={product.images[0]}
-      alt={product.name}
-      className="aspect-square w-full rounded-lg bg-gray-100 object-cover group-hover:opacity-90"
-    />
-    <p className="mt-2 text-xs uppercase text-gray-500">{product.brand}</p>
-    <p className="font-medium">{product.name}</p>
-    <p className="font-bold text-blue-600">{formatPrice(product.priceKobo)}</p>
-  </Link>
-);
+export function ProductCard({ product }: { product: Product }) {
+  const openQuickView = useUi((s) => s.openQuickView);
+  return (
+    <div>
+      <Link to="/products/$slug" params={{ slug: product.slug }} className="block">
+        <img src={product.images[0]} alt={product.name} className="aspect-square w-full rounded-lg bg-[#edeae4] object-cover hover:opacity-90" />
+        <p className="mt-2 flex justify-between text-xs uppercase text-gray-500">
+          {product.brand} {product.tags[0] && <Badge text={product.tags[0]} />}
+        </p>
+        <p className="font-medium">{product.name}</p>
+        <p className="font-bold text-[#333a4a]">{formatPrice(product.priceKobo)}</p>
+      </Link>
+      <button onClick={() => openQuickView(product)} className="text-xs underline">Quick view</button>
+    </div>
+  );
+}

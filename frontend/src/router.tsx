@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { Catalog } from './routes/public/Catalog';
+import { Home } from './routes/public/Home';
 import { ForgotPassword } from './routes/public/ForgotPassword';
 import { Login } from './routes/public/Login';
 import { ProductDetail } from './routes/public/ProductDetail';
@@ -14,7 +15,8 @@ const page = <T extends string>(path: T, component: () => JSX.Element) =>
 
 export const router = createRouter({
   routeTree: root.addChildren([
-    page('/', Catalog),
+    page('/', Home),
+    page('/products', Catalog),
     page('/products/$slug', ProductDetail),
     page('/login', Login),
     page('/register', Register),

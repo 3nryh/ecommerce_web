@@ -1,3 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@keyframes strip { to { transform: translateX(-33.333%); } }
+.strip { animation: strip 30s linear infinite; }
+.strip:hover { animation-play-state: paused; }

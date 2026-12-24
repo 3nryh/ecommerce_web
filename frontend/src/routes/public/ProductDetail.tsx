@@ -1,5 +1,6 @@
 import { useParams } from '@tanstack/react-router';
 import { Spinner } from '../../components/ui/Spinner';
+import { Gallery } from '../../features/catalog/Gallery';
 import { ProductCard } from '../../features/catalog/ProductCard';
 import { useProduct } from '../../hooks/useProducts';
 import { formatPrice } from '../../lib/format';
@@ -13,7 +14,7 @@ export function ProductDetail() {
   return (
     <>
       <div className="grid gap-8 md:grid-cols-2">
-        <img src={product.images[0]} alt={product.name} className="aspect-square w-full rounded-lg object-cover" />
+        <Gallery key={product.id} images={product.images} videos={product.videos} name={product.name} />
         <div>
           <p className="uppercase text-gray-500">{product.brand}</p>
           <h1 className="my-2 text-3xl font-bold">{product.name}</h1>

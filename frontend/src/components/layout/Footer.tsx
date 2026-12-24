@@ -1,5 +1,7 @@
 export const Footer = () => (
-  <footer className="border-t p-6 text-center text-sm text-gray-500">
-    © {new Date().getFullYear()} HBstudio
+  <footer className="bg-[#2d3442] px-5 py-10 text-center text-sm text-[#b0b8cc]">
+    <p className="font-black tracking-widest text-white">HBstudio</p>
+    <p>+234 906 939 0052 · Lagos, Nigeria</p>
+    <p className="mt-4 text-xs">© {new Date().getFullYear()} HBstudio. All rights reserved.</p>
   </footer>
 );
