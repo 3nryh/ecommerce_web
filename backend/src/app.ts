@@ -14,6 +14,9 @@ import { orderRoutes } from './modules/orders/routes';
 import { paymentRoutes } from './modules/payments/routes';
 import { webhookRoutes } from './modules/payments/webhook';
 import { productRoutes } from './modules/products/routes';
+import { profileRoutes } from './modules/profile/routes';
+import { recommendationRoutes } from './modules/recommendations/routes';
+import { wishlistRoutes } from './modules/wishlist/routes';
 
 const base = new Hono();
 base.use(requestLogger);
@@ -29,6 +32,9 @@ export const app = base
   .route('/me', meRoutes)
   .route('/products', productRoutes)
   .route('/orders', orderRoutes)
+  .route('/profile', profileRoutes)
+  .route('/wishlist', wishlistRoutes)
+  .route('/recommendations', recommendationRoutes)
   .route('/payments', paymentRoutes)
   .route('/webhooks', webhookRoutes)
   .get('/admin/ping', requireAuth, requireAdmin, (c) => c.json({ ok: true }));

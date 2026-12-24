@@ -1,7 +1,12 @@
+import { useEffect } from 'react';
 import { useParams } from '@tanstack/react-router';
 import { Spinner } from '../../components/ui/Spinner';
 import { Gallery } from '../../features/catalog/Gallery';
 import { ProductCard } from '../../features/catalog/ProductCard';
+import { useMe } from '../../hooks/useMe';
+import { useRefresh } from '../../hooks/useProfile';
+import { useWishlist } from '../../hooks/useWishlist';
+import { api } from '../../lib/api';
 import { useProduct } from '../../hooks/useProducts';
 import { formatPrice } from '../../lib/format';
 import { useCart } from '../../store/cart';
@@ -12,9 +17,26 @@ export function ProductDetail() {
   const { data, error } = useProduct(slug!);
   const add = useCart((s) => s.add);
   const openCart = useUi((s) => s.setCartOpen);
+  const { data: me } = useMe();
+  const { data: wishes } = useWishlist(!!me);
+  const refresh = useRefresh();
+  const productId = data?.product.id;
+  const userId = me?.id;
+  useEffect(() => {
+    if (!productId || !userId) return;
+    void api.profile.viewed[':productId'].$post({ param: { productId } }).then(() => refresh('viewed'));
+    // record once per product and user
+  }, [productId, userId]);
   if (error) return <p>{error.message}</p>;
   if (!data) return <Spinner />;
   const { product, related } = data;
+  const wished = wishes?.some((w) => w.id === product.id);
+  const toggleWish = async () => {
+    const route = api.wishlist[':productId'];
+    const param = { productId: product.id };
+    await (wished ? route.$delete({ param }) : route.$put({ param }));
+    await refresh('wishlist');
+  };
   return (
     <>
       <div className="grid gap-8 md:grid-cols-2">
@@ -31,6 +53,11 @@ export function ProductDetail() {
           <p className="mb-4 text-gray-600">{product.description}</p>
           <p className="text-sm">{product.stock > 0 ? 'In stock' : 'Out of stock'}</p>
           <button disabled={!product.stock} onClick={() => { add(product); openCart(true); }} className="mt-4 w-full rounded-lg bg-[#333a4a] py-3 font-semibold text-white disabled:bg-gray-400">Add to cart</button>
+          {me && (
+            <button onClick={toggleWish} className="mt-3 text-sm underline">
+              {wished ? 'Remove from wishlist' : 'Save to wishlist'}
+            </button>
+          )}
         </div>
       </div>
       {related.length > 0 && (
