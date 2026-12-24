@@ -10,6 +10,9 @@ import { rateLimit } from './middleware/rateLimit';
 import { requestLogger } from './middleware/requestLogger';
 import { requireAdmin } from './middleware/roles';
 import { meRoutes } from './modules/me/routes';
+import { orderRoutes } from './modules/orders/routes';
+import { paymentRoutes } from './modules/payments/routes';
+import { webhookRoutes } from './modules/payments/webhook';
 import { productRoutes } from './modules/products/routes';
 
 const base = new Hono();
@@ -25,6 +28,9 @@ export const app = base
   })
   .route('/me', meRoutes)
   .route('/products', productRoutes)
+  .route('/orders', orderRoutes)
+  .route('/payments', paymentRoutes)
+  .route('/webhooks', webhookRoutes)
   .get('/admin/ping', requireAuth, requireAdmin, (c) => c.json({ ok: true }));
 
 app.onError(onError);
