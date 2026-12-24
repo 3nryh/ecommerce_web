@@ -28,7 +28,7 @@ export const auth = betterAuth({
       status: { type: 'string', defaultValue: 'active', input: false },
     },
   },
-  rateLimit: { enabled: true, window: 60, max: 30 },
+  rateLimit: { enabled: env.NODE_ENV !== 'test', window: 60, max: 30 },
   plugins: [bearer()],
 });
 
