@@ -45,6 +45,10 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.NEON_TEST_URL }}
       DATABASE_URL_DIRECT: ${{ secrets.NEON_TEST_URL }}
+      SECRETS_KEY: ${{ secrets.TEST_SECRETS_KEY }}
+      BETTER_AUTH_SECRET: ${{ secrets.TEST_BETTER_AUTH_SECRET }}
+      BETTER_AUTH_URL: http://localhost:3000
+      FRONTEND_URL: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +62,16 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
+      - name: Prepare vitest env
+        run: |
+          {
+            printf 'DATABASE_URL=%s\n' "$DATABASE_URL"
+            printf 'DATABASE_URL_DIRECT=%s\n' "$DATABASE_URL_DIRECT"
+            printf 'SECRETS_KEY=%s\n' "$SECRETS_KEY"
+            printf 'BETTER_AUTH_SECRET=%s\n' "$BETTER_AUTH_SECRET"
+            printf 'BETTER_AUTH_URL=%s\n' "$BETTER_AUTH_URL"
+            printf 'FRONTEND_URL=%s\n' "$FRONTEND_URL"
+          } > backend/.env.test
       - run: pnpm --filter @hb/backend db:migrate
       - run: pnpm --filter @hb/backend test
 
