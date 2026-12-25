@@ -6,13 +6,13 @@ const items = [
 ];
 
 export const CollectionStrip = () => (
-  <section className="overflow-hidden border-y border-cream bg-cream/50 py-16">
-    <h2 className="mb-8 text-center text-xl font-black text-navy">Collections</h2>
+  <section className="overflow-hidden bg-gradient-to-r from-navy to-blue-900 py-16">
+    <h2 className="mb-8 text-center text-xl font-black text-white">Collections</h2>
     <div className="strip flex w-max gap-6">
       {[...items, ...items, ...items].map(([label, id], i) => (
         <figure key={i} className="text-center">
-          <img src={`https://images.unsplash.com/photo-${id}?w=500&auto=format&fit=crop&q=80`} alt={label} className="h-44 w-44 rounded-full object-cover shadow-xl" />
-          <figcaption className="mt-3 text-xs font-bold uppercase text-navy/80">{label}</figcaption>
+          <img src={`https://images.unsplash.com/photo-${id}?w=500&auto=format&fit=crop&q=80`} alt={label} className="h-44 w-44 rounded-full object-cover shadow-xl border-2 border-blue-300/30" />
+          <figcaption className="mt-3 text-xs font-bold uppercase text-white/80">{label}</figcaption>
         </figure>
       ))}
     </div>
