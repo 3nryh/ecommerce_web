@@ -2,7 +2,7 @@ import { useProducts } from '../../hooks/useProducts';
 import { ProductCard } from '../catalog/ProductCard';
 
 export function Trending() {
-  const { data } = useProducts({ sort: 'popular' });
+  const { data } = useProducts({ sort: 'top-sold' });
   const items = data?.items ?? [];
   return (
     <section className="mx-auto max-w-6xl px-5 py-16">
