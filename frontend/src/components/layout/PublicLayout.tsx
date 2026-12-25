@@ -4,7 +4,6 @@ import { QuickView } from '../../features/catalog/QuickView';
 import { Toast } from '../ui/Toast';
 import { Footer } from './Footer';
 import { Header } from './Header';
-import { WhatsAppButton } from './WhatsAppButton';
 
 export function PublicLayout() {
   const isHome = useLocation().pathname === '/';
@@ -15,7 +14,6 @@ export function PublicLayout() {
         <Outlet />
       </main>
       <Footer />
-      <WhatsAppButton />
       <QuickView />
       <CartDrawer />
       <Toast />

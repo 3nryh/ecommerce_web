@@ -37,8 +37,8 @@ export function Header() {
           </div>
           <div className="flex items-center gap-3">
             <button onClick={() => openCart(true)} className="relative text-sm font-semibold text-navy">
-              🛒
-              {count > 0 && <span className="absolute -right-3 -top-2 rounded-full bg-gold px-1.5 text-[10px] font-bold text-navy">{count}</span>}
+              Cart
+              {count > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-[10px] font-bold text-navy">{count}</span>}
             </button>
             {me ? (
               <div className="hidden md:flex items-center gap-3">
