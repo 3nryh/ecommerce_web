@@ -41,7 +41,6 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
             <Link to="/" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Home</Link>
             <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Catalog</Link>
-            <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Collections</Link>
             <Link to="/contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</Link>
           </div>
           <div className="flex items-center gap-3">
