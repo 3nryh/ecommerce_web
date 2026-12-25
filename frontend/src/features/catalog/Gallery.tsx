@@ -5,7 +5,7 @@ export function Gallery({ images, videos, name }: { images: string[]; videos: st
   const [index, setIndex] = useState(0);
   const [zoom, setZoom] = useState(false);
   const media = [...images, ...videos];
-  const current = media[index] ?? media[0];
+  const current = media[index] ?? media[0] ?? '';
   const isVideo = videos.includes(current);
   return (
     <div>

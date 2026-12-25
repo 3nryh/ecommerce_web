@@ -14,7 +14,7 @@ export function CheckoutForm() {
   const items = useCart((s) => s.items);
   const checkout = useCheckout();
   const profile = useProfile(!!me);
-  const saved = profile.data?.addresses[0];
+  const saved = profile.data?.addresses?.[0];
   if (isLoading || profile.isLoading) return <Spinner />;
   if (!items.length) return <p className="py-16 text-center">Your cart is empty.</p>;
   if (!me) {

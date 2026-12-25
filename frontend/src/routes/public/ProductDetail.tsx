@@ -40,7 +40,7 @@ export function ProductDetail() {
   return (
     <>
       <div className="grid gap-8 md:grid-cols-2">
-        <Gallery key={product.id} images={product.media.images} videos={product.media.videos} name={product.title} />
+        <Gallery key={product.id} images={(product.media?.images ?? [])} videos={(product.media?.videos ?? [])} name={product.title} />
         <div>
           <p className="uppercase text-gray-500">{product.brand}</p>
           <h1 className="my-2 text-3xl font-bold">{product.title}</h1>

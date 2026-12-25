@@ -15,7 +15,7 @@ export function QuickView() {
   };
   return (
     <Modal onClose={close}>
-      <img src={p.media.images[0]} alt={p.title} className="aspect-square w-full rounded-lg object-cover" />
+      <img src={(p.media?.images ?? [''])[0]} alt={p.title} className="aspect-square w-full rounded-lg object-cover" />
       <h2 className="mt-3 text-xl font-bold">{p.title}</h2>
       <p className="font-bold text-[#333a4a]">{formatPrice(p.priceKobo)}</p>
       <p className="my-2 text-sm text-gray-600">{p.description}</p>
