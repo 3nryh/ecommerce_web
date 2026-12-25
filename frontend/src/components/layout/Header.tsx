@@ -42,7 +42,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             ) : (
               <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold-hover">Sign in</Link>
             )}
-            <button onClick={() => setOpen((v) => !v)} className={`relative text-lg font-bold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
+            <button onClick={() => setOpen((v) => !v)} className={`relative px-4 py-1.5 text-xl font-black ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
             {open && (
               <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px]">
                 <div className="flex flex-col gap-1">
