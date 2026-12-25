@@ -20,49 +20,59 @@ export function Hero() {
     return () => clearInterval(t);
   }, []);
   return (
-    <section className="relative h-screen flex items-center text-white overflow-hidden bg-navy">
+    <section className="relative min-h-[540px] lg:min-h-[600px] overflow-hidden bg-charcoal">
       <div className="absolute inset-0 z-0">
-        <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
-        <div className="absolute inset-0 bg-navy/60"></div>
+        <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-25 transition-opacity duration-1000" />
+        <div className="absolute inset-0 bg-gradient-to-t from-charcoal via-charcoal/80 to-charcoal/50"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16 pt-20">
-        <div className="space-y-6 max-w-xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
-          <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
-          <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-          <div className="flex flex-wrap gap-3 text-sm font-bold">
-            <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
-            <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
-          </div>
-          <div className="flex flex-wrap gap-2 text-xs text-white/60 border-t border-white/10 pt-4 mt-6">
-            <span className="rounded-full border border-white/20 px-3 py-1">Authentic</span>
-            <span className="rounded-full border border-white/20 px-3 py-1">Secure payment</span>
-            <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
-          </div>
-        </div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="hidden lg:flex lg:w-80 max-w-sm w-full rotate-3 hover:rotate-0 transition-transform">
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden" style={{ fontFamily: 'cursive' }}>
-            <div className="h-1 bg-gold"></div>
-            <div className="p-6 space-y-5">
-              <div className="flex items-start gap-3">
-                <span className="text-2xl shrink-0">📌</span>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-widest text-navy" style={{ fontFamily: 'sans-serif' }}>Daily Drops</span>
-                    <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy" style={{ fontFamily: 'sans-serif' }}>Live</span>
-                  </div>
-                  <h3 className="text-lg font-black text-navy" style={{ fontFamily: 'cursive' }}>Fresh Pieces Arrive Every Day.</h3>
-                  <p className="text-sm text-stone-600" style={{ fontFamily: 'cursive' }}>Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
-                </div>
+      <div className="relative z-10 mx-auto max-w-7xl px-6 sm:px-10">
+        <div className="h-full flex flex-col justify-between py-10 lg:py-12 lg:flex-row lg:items-end">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="max-w-xl self-center lg:self-end lg:mb-10"
+          >
+            <div className="flex items-center gap-2.5 text-xs tracking-[0.2em] uppercase text-amber-400">
+              <span className="h-px w-8 bg-amber-400"></span>
+              Curated Quality
+            </div>
+            <h1 className="mt-3 text-4xl sm:text-5xl lg:text-[3.5rem] leading-[1.06] font-semibold text-white">
+              Products That <br /><span className="text-amber-400">Stand Out.</span>
+            </h1>
+            <p className="mt-4 text-sm sm:text-base text-slate-200/90 max-w-md leading-relaxed">
+              Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link to="/products" className="rounded-lg bg-amber-400 px-6 py-3 font-bold text-charcoal hover:bg-amber-300">Explore Catalog</Link>
+              <a href="https://wa.me/2349069998852" target="_blank" rel="noopener noreferrer" className="rounded-lg border border-white/30 px-6 py-3 font-semibold text-white/90 hover:bg-white/10">Chat on WhatsApp</a>
+            </div>
+            <div className="mt-8 flex items-center gap-5 pt-4 text-xs text-slate-300/90">
+              <span>✦ Authentic</span>
+              <span>🛡 Insured Delivery</span>
+              <span>Nationwide</span>
+            </div>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="mt-6 w-full max-w-[310px] lg:mt-0 lg:ml-auto lg:self-end"
+          >
+            <div className="bg-white text-slate-900 rounded-xl p-5 shadow-2xl border border-slate-200/80" style={{ fontFamily: 'cursive' }}>
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span className="text-xs font-bold uppercase tracking-widest text-navy" style={{ fontFamily: 'sans-serif' }}>Daily Drops</span>
               </div>
-              <p className="text-xs text-stone-400 border-t border-stone-100 pt-3" style={{ fontFamily: 'cursive' }}>
+              <h3 className="mt-2.5 text-lg font-semibold leading-snug text-navy" style={{ fontFamily: 'cursive' }}>Fresh Pieces Arrive Every Day.</h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600" style={{ fontFamily: 'cursive' }}>Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
+              <p className="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-400" style={{ fontFamily: 'cursive' }}>
                 Check back daily — the best pieces go first.{' '}
-                <Link to="/products" className="text-gold font-semibold hover:underline" style={{ fontFamily: 'sans-serif' }}>View newest →</Link>
+                <Link to="/products" className="font-semibold text-amber-600 hover:underline" style={{ fontFamily: 'sans-serif' }}>View newest →</Link>
               </p>
             </div>
-          </div>
-        </motion.div>
-      </motion.div>
+          </motion.div>
+        </div>
+      </div>
     </section>
   );
 }

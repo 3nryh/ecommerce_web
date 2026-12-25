@@ -17,15 +17,25 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
   };
   return (
     <>
+      {overlay && (
+        <div className="hidden bg-charcoal text-xs text-white/80 border-b border-white/10">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-6 sm:px-10 py-2">
+            <span>+234 906 999 8852</span>
+            <span>Lagos, Nigeria</span>
+            <a href="https://wa.me/2349069998852" target="_blank" rel="noopener noreferrer" className="text-amber-400 hover:underline">WhatsApp</a>
+          </div>
+        </div>
+      )}
       <header className={overlay ? "h-16 absolute top-0 left-0 right-0 z-50" : "h-16 bg-white border-b sticky top-0 z-40 shadow-sm"}>
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <nav className={`mx-auto flex h-16 max-w-7xl items-center justify-between px-6 sm:px-10`}>
           <Link to="/" className="flex items-center gap-2">
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black ${overlay ? 'bg-gold text-navy' : 'bg-gold text-navy'}`}>HB</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-xs font-black text-navy">HB</span>
             <span className={`font-black tracking-wide ${overlay ? 'text-white' : 'text-navy'}`}>HBstudio</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
             <Link to="/" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Home</Link>
             <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Catalog</Link>
+            <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Collections</Link>
             <Link to="/contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</Link>
           </div>
           <div className="flex items-center gap-3">
@@ -42,12 +52,13 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             ) : (
               <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold-hover">Sign in</Link>
             )}
-            <button onClick={() => setOpen((v) => !v)} className={`relative px-4 py-1.5 text-xl font-black ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
+            <button onClick={() => setOpen((v) => !v)} className={`relative px-4 py-1.5 text-xl font-black md:hidden ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
             {open && (
-              <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px]">
+              <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px] md:hidden">
                 <div className="flex flex-col gap-1">
                   <Link to="/" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Home</Link>
                   <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Catalog</Link>
+                  <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Collections</Link>
                   <Link to="/contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</Link>
                   {me ? (
                     <>
