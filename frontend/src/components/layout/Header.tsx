@@ -13,7 +13,7 @@ export function Header() {
   const [dismissed, setDismissed] = useState(() => {
     try { return localStorage.getItem('hb_announce_dismissed') === '1'; } catch { return false; }
   });
-  const dismiss = () => { try { localStorage.setItem('hb_announce_dismissed', '1'); } catch {} setDismissed(true); };
+  const dismiss = () => { try { localStorage.setItem('hb_announce_dismissed', '1'); } catch { /* ignore */ } setDismissed(true); };
   const logout = async () => {
     await authClient.signOut();
     localStorage.removeItem('hb_token');

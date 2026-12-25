@@ -46,7 +46,7 @@ export function Hero() {
               <p className="text-sm text-stone-600">Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
               <p className="text-xs text-stone-400 border-t border-stone-100 pt-3">
                 Check back daily — the best pieces go first.{' '}
-                <Link to="/products" search={{ sort: 'newest' } as any} className="text-gold font-semibold hover:underline">View newest →</Link>
+                <Link to="/products" className="text-gold font-semibold hover:underline">View newest →</Link>
               </p>
             </div>
           </div>
