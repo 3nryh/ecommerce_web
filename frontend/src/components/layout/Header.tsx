@@ -30,7 +30,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => openCart(true)} className={`relative p-1.5 text-lg font-semibold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Cart">
-              <img src="/cart-icon.jpg" alt="Cart" className="h-6 w-6 object-contain" />
+              <img src="/cart-icon.png" alt="Cart" className="h-6 w-6 object-contain" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (

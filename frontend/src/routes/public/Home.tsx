@@ -1,3 +1,4 @@
+import { Trending } from '../../features/home/Trending';
 import { About } from '../../features/home/About';
 import { CareGuide } from '../../features/home/CareGuide';
 import { CollectionStrip } from '../../features/home/CollectionStrip';
@@ -8,6 +9,7 @@ import { Testimonials } from '../../features/home/Testimonials';
 export const Home = () => (
   <>
     <Hero />
+    <Trending />
     <CollectionStrip />
     <Testimonials />
     <CareGuide />
