@@ -7,6 +7,7 @@ import {
   adjustStock,
   createCollection,
   createProduct,
+  getOverview,
   listAdminCollections,
   listAdminProducts,
   listAuditLogs,
@@ -33,6 +34,7 @@ const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'refunded
 export const adminRoutes = new Hono<AuthEnv>()
   .use(requireAuth, requireAdmin)
   .get('/ping', (c) => c.json({ ok: true }))
+  .get('/overview', async (c) => c.json(await getOverview()))
   .get('/products', async (c) => c.json(await listAdminProducts()))
   .post('/products', zValidator('json', productInput), async (c) =>
     c.json(await createProduct(c.get('user').id, c.req.valid('json')), 201),

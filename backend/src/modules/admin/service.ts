@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
 import { auditLogs, collections, contactMessages, orders, products } from '../../db/schema';
@@ -53,6 +53,23 @@ async function uniqueCollectionSlug(base: string, ignoreId?: string) {
 }
 
 export const listAdminProducts = () => db.select().from(products).orderBy(desc(products.createdAt));
+
+export const getOverview = async () => {
+  const [sales] = await db
+    .select({ total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)` })
+    .from(orders)
+    .where(eq(orders.status, 'paid'));
+  const [orderCount] = await db.select({ count: sql<number>`count(*)` }).from(orders);
+  const [lowStock] = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(products)
+    .where(sql`${products.stockCount} <= 5 and ${products.deletedAt} is null`);
+  return {
+    totalSalesKobo: Number(sales?.total ?? 0),
+    orderCount: Number(orderCount?.count ?? 0),
+    lowStockCount: Number(lowStock?.count ?? 0),
+  };
+};
 
 export const createProduct = (actorUserId: string, input: ProductInput) =>
   db.transaction(async (tx) => {
