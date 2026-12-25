@@ -25,16 +25,16 @@ export function Hero() {
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/60"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-12 pt-24">
-        <div className="space-y-8 max-w-xl">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-24 pt-32">
+        <div className="space-y-16 max-w-xl">
           <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
           <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
           <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-          <div className="flex flex-wrap gap-3 text-sm font-bold">
+          <div className="flex flex-wrap gap-6 text-sm font-bold">
             <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
             <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
           </div>
-          <div className="flex flex-wrap gap-2 text-xs text-white/60 border-t border-white/10 pt-4 mt-6">
+          <div className="flex flex-wrap gap-4 text-xs text-white/60 border-t border-white/10 pt-8 mt-8">
             <span className="rounded-full border border-white/20 px-3 py-1">Authentic</span>
             <span className="rounded-full border border-white/20 px-3 py-1">Secure payment</span>
             <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
@@ -43,9 +43,9 @@ export function Hero() {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="hidden lg:flex lg:w-80 max-w-sm w-full rotate-3 hover:rotate-0 transition-transform">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden" style={{ fontFamily: 'cursive' }}>
             <div className="h-1 bg-gold"></div>
-            <div className="p-6 space-y-5">
+            <div className="p-6 space-y-10">
               <div className="flex items-start gap-3">
-                <span className="text-xl shrink-0">📍</span>
+                <span className="text-2xl shrink-0">📌</span>
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-widest text-navy" style={{ fontFamily: 'sans-serif' }}>Daily Drops</span>
