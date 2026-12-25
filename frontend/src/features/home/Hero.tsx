@@ -40,19 +40,21 @@ export function Hero() {
             <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
           </div>
         </div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:w-80 max-w-sm w-full rotate-3 hover:rotate-0 transition-transform">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="hidden lg:flex lg:w-80 max-w-sm w-full rotate-3 hover:rotate-0 transition-transform">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden" style={{ fontFamily: 'cursive' }}>
             <div className="h-1 bg-gold"></div>
-            <div className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-gold animate-pulse"></span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-navy" style={{ fontFamily: 'sans-serif' }}>Daily Drops</span>
+            <div className="p-6 space-y-5">
+              <div className="flex items-start gap-3">
+                <span className="text-xl shrink-0">📍</span>
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold uppercase tracking-widest text-navy" style={{ fontFamily: 'sans-serif' }}>Daily Drops</span>
+                    <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy" style={{ fontFamily: 'sans-serif' }}>Live</span>
+                  </div>
+                  <h3 className="text-lg font-black text-navy" style={{ fontFamily: 'cursive' }}>Fresh Pieces Arrive Every Day.</h3>
+                  <p className="text-sm text-stone-600" style={{ fontFamily: 'cursive' }}>Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
                 </div>
-                <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy" style={{ fontFamily: 'sans-serif' }}>Live</span>
               </div>
-              <h3 className="text-lg font-black text-navy" style={{ fontFamily: 'cursive' }}>Fresh Pieces Arrive Every Day.</h3>
-              <p className="text-sm text-stone-600" style={{ fontFamily: 'cursive' }}>Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
               <p className="text-xs text-stone-400 border-t border-stone-100 pt-3" style={{ fontFamily: 'cursive' }}>
                 Check back daily — the best pieces go first.{' '}
                 <Link to="/products" className="text-gold font-semibold hover:underline" style={{ fontFamily: 'sans-serif' }}>View newest →</Link>
