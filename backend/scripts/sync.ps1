@@ -17,6 +17,10 @@ function Commit-Push {
   if (git diff --cached --quiet) { return $false }
   $message = "sync: " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
   git commit -m $message | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "Commit failed. Nothing was synced."
+    return $false
+  }
   git pull --rebase --autostash
   if ($LASTEXITCODE -ne 0) {
     Write-Host "Rebase failed. Resolve conflicts, then run the script again."
