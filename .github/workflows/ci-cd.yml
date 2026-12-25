@@ -129,7 +129,12 @@ jobs:
 
       - name: Migrate Neon (production)
         env:
+          DATABASE_URL: ${{ secrets.NEON_DIRECT_URL }}
           DATABASE_URL_DIRECT: ${{ secrets.NEON_DIRECT_URL }}
+          SECRETS_KEY: ${{ secrets.TEST_SECRETS_KEY }}
+          BETTER_AUTH_SECRET: ${{ secrets.TEST_BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: https://ecommerce-web-api.henrysmart7878.workers.dev
+          FRONTEND_URL: https://ecommerce-web.henrysmart7878.workers.dev
         run: pnpm --filter @hb/backend exec tsx scripts/migrate.ts
 
       - name: Deploy API
