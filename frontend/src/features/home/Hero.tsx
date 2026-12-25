@@ -21,17 +21,20 @@ export function Hero() {
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/60"></div>
       </div>
-      <div className="relative z-10 w-full max-w-6xl mx-auto px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 max-w-xl">
-          <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
-          <h1 className="text-5xl font-black sm:text-6xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
-          <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-          <div className="flex flex-wrap gap-3 text-sm font-bold">
-            <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
-            <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
-          </div>
-        </motion.div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:w-80 max-w-sm w-full">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 space-y-6">
+        <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
+        <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
+        <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
+        <div className="flex flex-wrap gap-3 text-sm font-bold">
+          <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
+          <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
+        </div>
+        <div className="flex flex-wrap gap-2 text-xs text-white/60 border-t border-white/10 pt-4 mt-6">
+          <span className="rounded-full border border-white/20 px-3 py-1">Authentic</span>
+          <span className="rounded-full border border-white/20 px-3 py-1">Secure payment</span>
+          <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
+        </div>
+        <div className="lg:w-80 max-w-sm w-full mt-6">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden">
             <div className="h-1 bg-gold"></div>
             <div className="p-5 space-y-3">
@@ -50,8 +53,8 @@ export function Hero() {
               </p>
             </div>
           </div>
-        </motion.div>
-      </div>
+        </div>
+      </motion.div>
     </section>
   );
 }

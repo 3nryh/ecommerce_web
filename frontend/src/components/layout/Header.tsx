@@ -32,12 +32,6 @@ export function Header() {
           </div>
         </div>
       )}
-      <div className="bg-navy text-xs text-white/80 border-b border-white/10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
-          <span>HBstudio · Lagos, Nigeria</span>
-          <span>Authentic · Secure payment · Nationwide delivery</span>
-        </div>
-      </div>
       <header className="h-16 bg-white border-b sticky top-0 z-40 shadow-sm">
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2">
