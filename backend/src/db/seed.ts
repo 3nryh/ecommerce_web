@@ -1,11 +1,12 @@
+import { hash } from '@node-rs/argon2';
 import { db, pool } from './client';
-import { collections as collectionsTable, products } from './schema';
+import { collections as collectionsTable, products, user, account } from './schema';
 
 const images = (id: string) => `https://images.unsplash.com/photo-${id}?w=800&auto=format&fit=crop&q=80`;
 
 const rows = [
   {
-    name: 'Apex Automatic',
+    title: 'Apex Automatic',
     slug: 'apex-automatic',
     brand: 'Apex',
     tags: ['Hot'],
@@ -14,7 +15,7 @@ const rows = [
     collection: 'everyday',
   },
   {
-    name: 'Vanguard Steel',
+    title: 'Vanguard Steel',
     slug: 'vanguard-steel',
     brand: 'Vanguard',
     tags: ['Classic'],
@@ -23,7 +24,7 @@ const rows = [
     collection: 'classics',
   },
   {
-    name: 'Nocturne Black',
+    title: 'Nocturne Black',
     slug: 'nocturne-black',
     brand: 'Nocturne',
     tags: ['Exclusive'],
@@ -32,7 +33,7 @@ const rows = [
     collection: 'limited',
   },
   {
-    name: 'Heritage Leather',
+    title: 'Heritage Leather',
     slug: 'heritage-leather',
     brand: 'Heritage',
     tags: ['Limited'],
@@ -43,7 +44,7 @@ const rows = [
 ];
 
 const seedCollections = [
-  { slug: 'everyday', name: 'Everyday', description: 'Reliable watches for daily wear.', sortOrder: 0 },
+  { slug: 'everyday', name: 'Everyday', description: 'Reliable items for daily wear.', sortOrder: 0 },
   { slug: 'classics', name: 'Classics', description: 'Timeless pieces with a story.', sortOrder: 1 },
   { slug: 'limited', name: 'Limited', description: 'Small runs and exclusive editions.', sortOrder: 2 },
 ];
@@ -51,27 +52,43 @@ const seedCollections = [
 await db.insert(collectionsTable).values(seedCollections).onConflictDoNothing();
 const saved = await db.select().from(collectionsTable);
 
-await db
-  .insert(products)
-  .values(
-    rows.map((row) => {
-      const collection = saved.find((c) => c.slug === row.collection);
-      return {
-        title: row.name,
-        slug: row.slug,
-        brand: row.brand,
-        description: `Sample ${row.brand} watch.`,
-        tags: row.tags,
-        media: { images: [images(row.photo)], videos: [] },
-        priceKobo: row.price * 100,
-        stockCount: 10,
-        collectionId: collection?.id ?? null,
-        isActive: true,
-        isFeatured: row.slug === 'apex-automatic',
-      };
-    }),
-  )
-  .onConflictDoNothing();
+await db.insert(products).values(
+  rows.map((row) => {
+    const collection = saved.find((c) => c.slug === row.collection);
+    return {
+      title: row.title,
+      slug: row.slug,
+      brand: row.brand,
+      description: `Sample ${row.brand} item.`,
+      tags: row.tags,
+      media: { images: [images(row.photo)], videos: [] },
+      priceKobo: row.price * 100,
+      stockCount: 10,
+      collectionId: collection?.id ?? null,
+      isActive: true,
+      isFeatured: row.slug === 'apex-automatic',
+    };
+  }),
+).onConflictDoNothing();
 
+const adminPassword = await hash('Admin@1234');
+const adminId = 'admin-00000000-0000-0000-0000-000000000001';
+await db.insert(user).values({
+  id: adminId,
+  name: 'Admin User',
+  email: 'admin@hbstudio.com',
+  emailVerified: true,
+  role: 'admin',
+  status: 'active',
+}).onConflictDoNothing();
+await db.insert(account).values({
+  id: 'account-admin-0001',
+  userId: adminId,
+  accountId: 'admin@hbstudio.com',
+  providerId: 'credential',
+  password: adminPassword,
+}).onConflictDoNothing();
+
+console.log('Seeded admin: admin@hbstudio.com / Admin@1234');
 console.log('Seeded sample collections and products');
 await pool.end();

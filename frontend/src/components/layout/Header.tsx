@@ -1,14 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
-import { useContact } from '../../lib/contact';
 import { useCart } from '../../store/cart';
 import { useUi } from '../../store/ui';
 import { useState } from 'react';
 
 export function Header() {
   const { data: me } = useMe();
-  const { data: contact } = useContact();
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
   const openCart = useUi((s) => s.setCartOpen);
   const [open, setOpen] = useState(false);
@@ -19,9 +17,9 @@ export function Header() {
   };
   return (
     <>
-      <div className="bg-navy text-xs text-white/80">
+      <div className="bg-navy text-xs text-white/80 border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
-          <span>{contact?.phone ?? '+234 800 000 0000'} · Lagos, Nigeria</span>
+          <span>HBstudio · Lagos, Nigeria</span>
           <span>Authentic · Secure payment · Nationwide delivery</span>
         </div>
       </div>
@@ -39,7 +37,7 @@ export function Header() {
           </div>
           <div className="flex items-center gap-3">
             <button onClick={() => openCart(true)} className="relative text-sm font-semibold">
-              Cart
+              🛒
               {count > 0 && <span className="absolute -right-3 -top-2 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
