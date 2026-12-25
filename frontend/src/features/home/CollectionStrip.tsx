@@ -10,8 +10,8 @@ const items = [
 ];
 
 export const CollectionStrip = () => (
-  <section className="overflow-hidden border-y border-[#e8e4dc] py-16">
-    <h2 className="mb-8 text-center text-xl font-black text-[#333a4a]">Every Detail Matters</h2>
+  <section className="overflow-hidden border-y border-cream bg-cream/50 py-16">
+    <h2 className="mb-8 text-center text-xl font-black text-navy">Collections</h2>
     <div className="strip flex w-max gap-6">
       {[...items, ...items, ...items].map(([label, id], i) => (
         <figure key={i} className="text-center">
