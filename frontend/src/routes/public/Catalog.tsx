@@ -15,7 +15,7 @@ export function Catalog() {
       <Filters value={filters} onChange={setFilters} />
       {error && <p className="text-red-600">{error.message}</p>}
       {!data && !error && <Spinner />}
-      {data?.items.length === 0 && <EmptyState message="No watches match your search." />}
+      {data?.items.length === 0 && <EmptyState message="No products match your search." />}
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         {data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
       </div>

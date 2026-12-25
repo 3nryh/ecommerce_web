@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
-export type Filters = { q?: string; brand?: string; tag?: string; sort?: string; page?: string };
+export type Filters = { q?: string; brand?: string; tag?: string; collection?: string; sort?: string; page?: string };
 
 export const useProducts = (filters: Filters) =>
   useQuery({
