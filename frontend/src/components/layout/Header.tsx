@@ -30,9 +30,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => openCart(true)} className={`relative p-1.5 text-lg font-semibold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Cart">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.35-8.49l-8.49 8.49m0 0l8.49 8.49m8.49-8.49l-8.49-8.49M6.75 17.25l-1.125 1.125m0 0l-1.125 1.125m1.125-1.125h12.75m0 0l1.125 1.125m0 0l-1.125 1.125m1.125-1.125L18 17.25m-2.25 0l5.5 5.5" />
-              </svg>
+              <img src="/cart-icon.jpg" alt="Cart" className="h-6 w-6 object-contain" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
