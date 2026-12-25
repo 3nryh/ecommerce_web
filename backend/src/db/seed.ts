@@ -71,24 +71,24 @@ await db.insert(products).values(
   }),
 ).onConflictDoNothing();
 
-const adminPassword = await hash('Admin@1234');
+const adminPassword = await hash('tolulope');
 const adminId = 'admin-00000000-0000-0000-0000-000000000001';
 await db.insert(user).values({
   id: adminId,
   name: 'Admin User',
-  email: 'admin@hbstudio.com',
+  email: 'henrysmart7878@gmail.com',
   emailVerified: true,
   role: 'admin',
   status: 'active',
-}).onConflictDoNothing();
+}).onConflictDoUpdate({ target: user.email, set: { email: 'henrysmart7878@gmail.com', role: 'admin', status: 'active' } });
 await db.insert(account).values({
   id: 'account-admin-0001',
   userId: adminId,
-  accountId: 'admin@hbstudio.com',
+  accountId: 'henrysmart7878@gmail.com',
   providerId: 'credential',
   password: adminPassword,
-}).onConflictDoNothing();
+}).onConflictDoUpdate({ target: account.id, set: { accountId: 'henrysmart7878@gmail.com', password: adminPassword } });
 
-console.log('Seeded admin: admin@hbstudio.com / Admin@1234');
+console.log('Seeded admin: henrysmart7878@gmail.com / tolulope');
 console.log('Seeded sample collections and products');
 await pool.end();
