@@ -1,4 +1,4 @@
-import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { MockCheckout } from './features/billing/MockCheckout';
 import { PaymentResult } from './features/billing/PaymentResult';
@@ -27,7 +27,12 @@ const root = createRootRoute({ component: PublicLayout });
 const page = <T extends string>(path: T, component: () => JSX.Element) =>
   createRoute({ getParentRoute: () => root, path, component });
 
-const member = createRoute({ getParentRoute: () => root, id: 'member', component: MemberLayout });
+const guard = () => {
+  if (!localStorage.getItem('hb_token')) throw redirect({ to: '/login' });
+};
+
+const member = createRoute({ getParentRoute: () => root, id: 'member', component: MemberLayout, beforeLoad: guard });
+const checkoutRoute = createRoute({ getParentRoute: () => root, path: '/checkout', component: CheckoutForm, beforeLoad: guard });
 const account = <T extends string>(path: T, component: () => JSX.Element) =>
   createRoute({ getParentRoute: () => member, path, component });
 
@@ -36,7 +41,7 @@ export const router = createRouter({
     page('/', Home),
     page('/products', Catalog),
     page('/contact', Contact),
-    page('/checkout', CheckoutForm),
+    checkoutRoute,
     page('/checkout/mock', MockCheckout),
     page('/checkout/result', PaymentResult),
     page('/products/$slug', ProductDetail),
