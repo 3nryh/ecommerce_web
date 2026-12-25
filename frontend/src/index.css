@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+html, body { height: 100%; }
+body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+img, svg, video { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; }
+
 @theme {
   --color-navy: #0f1527;
   --color-gold: #cfb13f;
