@@ -101,7 +101,7 @@ jobs:
             printf 'BETTER_AUTH_URL=%s\n' "$BETTER_AUTH_URL"
             printf 'FRONTEND_URL=%s\n' "$FRONTEND_URL"
           } > backend/.env.test
-      - run: pnpm --filter @hb/backend db:migrate
+      - run: pnpm --filter @hb/backend exec tsx scripts/migrate.ts
       - run: pnpm --filter @hb/backend test
 
   deploy:
@@ -129,7 +129,7 @@ jobs:
       - name: Migrate Neon (production)
         env:
           DATABASE_URL_DIRECT: ${{ secrets.NEON_DIRECT_URL }}
-        run: pnpm --filter @hb/backend db:migrate
+        run: pnpm --filter @hb/backend exec tsx scripts/migrate.ts
 
       - name: Deploy API
         env:
