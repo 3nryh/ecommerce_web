@@ -1,12 +1,16 @@
-const careItems = [["Clean Your Strap", "Wipe leather with a dry cloth weekly. For metal, warm soapy water and a soft brush."], ["Service Interval", "Automatic watches need servicing every 3-5 years. Quartz, when the battery dies."], ["Water Resistance", "30M = splash only. 100M+ = swimming. Always check the crown is sealed."]];
+const careItems = [
+  ["Clean Regularly", "Wipe surfaces with a soft, dry cloth. For leather, use a damp cloth and mild soap; avoid soaking."],
+  ["Store Properly", "Keep products in their original packaging away from direct sunlight and moisture."],
+  ["Handle With Care", "Avoid dropping or exposing items to extreme temperatures or harsh chemicals."],
+];
 
 export const CareGuide = () => (
-  <section className="bg-[#333a4a] px-5 py-16 text-[#d0d5e0]">
+  <section className="bg-navy px-5 py-16 text-white/80">
     <div className="mx-auto max-w-3xl space-y-3">
-      <h2 className="mb-6 text-center text-xl font-black">Watch Care 101</h2>
+      <h2 className="mb-6 text-center text-xl font-black text-white">Product Care 101</h2>
       {careItems.map(([title, desc]) => (
-        <details key={title} className="rounded-xl border border-[#4a5268] bg-[#3d4558] p-4">
-          <summary className="cursor-pointer text-sm font-bold">{title}</summary>
+        <details key={title} className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <summary className="cursor-pointer text-sm font-bold text-white">{title}</summary>
           <p className="mt-2 text-sm">{desc}</p>
         </details>
       ))}
