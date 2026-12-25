@@ -4,11 +4,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot -Parent)
-
-if (-not (git rev-parse --is-inside-work-tree)) {
-  throw "Not a git repository. Run this from the project root."
+$root = $PSScriptRoot
+while (-not (Test-Path (Join-Path $root '.git'))) {
+  $parent = Split-Path $root -Parent
+  if ($parent -eq $root) { throw "Not a git repository. Could not find .git." }
+  $root = $parent
 }
+Set-Location $root
 
 function Commit-Push {
   git add -A

@@ -4,7 +4,16 @@ set -euo pipefail
 INTERVAL_SECONDS="${INTERVAL_SECONDS:-30}"
 ONCE="${ONCE:-0}"
 
-cd "$(dirname "$0")/.."
+root="$(cd "$(dirname "$0")" && pwd)"
+while [ ! -d "$root/.git" ]; do
+  parent="$(dirname "$root")"
+  if [ "$parent" = "$root" ]; then
+    echo "Not a git repository. Could not find .git." >&2
+    exit 1
+  fi
+  root="$parent"
+done
+cd "$root"
 
 commit_push() {
   git add -A
