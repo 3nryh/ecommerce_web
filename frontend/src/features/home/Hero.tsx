@@ -21,39 +21,41 @@ export function Hero() {
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/60"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 space-y-6 pt-20">
-        <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
-        <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
-        <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-        <div className="flex flex-wrap gap-3 text-sm font-bold">
-          <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
-          <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8 pt-20">
+        <div className="space-y-6 max-w-xl">
+          <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
+          <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
+          <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
+          <div className="flex flex-wrap gap-3 text-sm font-bold">
+            <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
+            <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs text-white/60 border-t border-white/10 pt-4 mt-6">
+            <span className="rounded-full border border-white/20 px-3 py-1">Authentic</span>
+            <span className="rounded-full border border-white/20 px-3 py-1">Secure payment</span>
+            <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2 text-xs text-white/60 border-t border-white/10 pt-4 mt-6">
-          <span className="rounded-full border border-white/20 px-3 py-1">Authentic</span>
-          <span className="rounded-full border border-white/20 px-3 py-1">Secure payment</span>
-          <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
-        </div>
-        <div className="max-w-sm w-full mt-6">
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:w-80 max-w-sm w-full rotate-3 hover:rotate-0 transition-transform">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden" style={{ fontFamily: 'cursive' }}>
             <div className="h-1 bg-gold"></div>
             <div className="p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-gold animate-pulse"></span>
-                  <span className="text-xs font-bold uppercase tracking-widest text-navy">Daily Drops</span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-navy" style={{ fontFamily: 'sans-serif' }}>Daily Drops</span>
                 </div>
-                <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy">Live</span>
+                <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy" style={{ fontFamily: 'sans-serif' }}>Live</span>
               </div>
-              <h3 className="text-lg font-black text-navy">Fresh Pieces Arrive Every Day.</h3>
-              <p className="text-sm text-stone-600">Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
-              <p className="text-xs text-stone-400 border-t border-stone-100 pt-3">
+              <h3 className="text-lg font-black text-navy" style={{ fontFamily: 'cursive' }}>Fresh Pieces Arrive Every Day.</h3>
+              <p className="text-sm text-stone-600" style={{ fontFamily: 'cursive' }}>Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
+              <p className="text-xs text-stone-400 border-t border-stone-100 pt-3" style={{ fontFamily: 'cursive' }}>
                 Check back daily — the best pieces go first.{' '}
-                <Link to="/products" className="text-gold font-semibold hover:underline">View newest →</Link>
+                <Link to="/products" className="text-gold font-semibold hover:underline" style={{ fontFamily: 'sans-serif' }}>View newest →</Link>
               </p>
             </div>
           </div>
-        </div>
+        </motion.div>
       </motion.div>
     </section>
   );
