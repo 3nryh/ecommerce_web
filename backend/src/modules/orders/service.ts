@@ -41,6 +41,7 @@ export async function createOrder(
   if (totalKobo > 2_000_000_000) throw new AppError('Order is too large, please contact us');
 
   for (const item of items) {
+    await tx.select().from(products).where(eq(products.id, item.product.id)).for('update');
     const updated = await tx
       .update(products)
       .set({ stockCount: sql`${products.stockCount} - ${item.quantity}` })
