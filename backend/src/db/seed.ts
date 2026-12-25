@@ -1,4 +1,4 @@
-import { hash } from '@node-rs/argon2';
+import { hashPassword } from 'better-auth/crypto';
 import { db, pool } from './client';
 import { collections as collectionsTable, products, user, account } from './schema';
 
@@ -71,7 +71,7 @@ await db.insert(products).values(
   }),
 ).onConflictDoNothing();
 
-const adminPassword = await hash('Admin123!');
+const adminPassword = await hashPassword('Admin123!');
 const adminId = 'admin-00000000-0000-0000-0000-000000000001';
 await db.insert(user).values({
   id: adminId,

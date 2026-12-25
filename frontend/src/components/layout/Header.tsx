@@ -16,53 +16,61 @@ export function Header() {
     window.location.assign('/');
   };
   return (
-    <header className="h-16 bg-white border-b sticky top-0 z-40 shadow-sm">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-xs font-black text-navy">HB</span>
-          <span className="font-black text-navy tracking-wide">HBstudio</span>
-        </Link>
-        <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
-          <Link to="/" className="text-sm font-semibold text-navy hover:text-gold">Home</Link>
-          <Link to="/products" className="text-sm font-semibold text-navy hover:text-gold">Catalog</Link>
-          <Link to="/products" className="text-sm font-semibold text-navy hover:text-gold">Collections</Link>
-          <Link to="/contact" className="text-sm font-semibold text-navy hover:text-gold">Contact</Link>
+    <>
+      <div className="bg-navy text-xs text-white/80 border-b border-white/10">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
+          <span>HBstudio · Lagos, Nigeria</span>
+          <span>Authentic · Secure payment · Nationwide delivery</span>
         </div>
-        <div className="flex items-center gap-3">
-          <button onClick={() => openCart(true)} className="relative text-sm font-semibold text-navy">
-            🛒
-            {count > 0 && <span className="absolute -right-3 -top-2 rounded-full bg-gold px-1.5 text-[10px] font-bold text-navy">{count}</span>}
-          </button>
-          {me ? (
-            <div className="hidden md:flex items-center gap-3">
-              {me.role === 'admin' && <Link to="/admin" className="text-sm font-semibold text-navy hover:text-gold">Admin</Link>}
-              <Link to="/account" className="text-sm font-semibold text-navy hover:text-gold">My account</Link>
-              <button onClick={logout} className="text-sm font-semibold text-navy underline">Log out</button>
-            </div>
-          ) : (
-            <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold-hover">Sign in</Link>
-          )}
-          <button className="md:hidden text-navy" onClick={() => setOpen((v) => !v)} aria-label="Menu">☰</button>
-        </div>
-        {open && (
-          <div className="md:hidden border-t border-gray-200 px-4 py-3">
-            <div className="flex flex-col gap-2">
-              <Link to="/" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Home</Link>
-              <Link to="/products" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Catalog</Link>
-              <Link to="/contact" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Contact</Link>
-              {me ? (
-                <>
-                  <Link to="/account" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">My account</Link>
-                  {me.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Admin</Link>}
-                  <button onClick={logout} className="text-sm font-semibold text-navy underline">Log out</button>
-                </>
-              ) : (
-                <Link to="/login" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Sign in</Link>
-              )}
-            </div>
+      </div>
+      <header className="h-16 bg-white border-b sticky top-0 z-40 shadow-sm">
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+          <Link to="/" className="flex items-center gap-2">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-xs font-black text-navy">HB</span>
+            <span className="font-black text-navy tracking-wide">HBstudio</span>
+          </Link>
+          <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
+            <Link to="/" className="text-sm font-semibold text-navy hover:text-gold">Home</Link>
+            <Link to="/products" className="text-sm font-semibold text-navy hover:text-gold">Catalog</Link>
+            <Link to="/products" className="text-sm font-semibold text-navy hover:text-gold">Collections</Link>
+            <Link to="/contact" className="text-sm font-semibold text-navy hover:text-gold">Contact</Link>
           </div>
-        )}
-      </nav>
-    </header>
+          <div className="flex items-center gap-3">
+            <button onClick={() => openCart(true)} className="relative text-sm font-semibold text-navy">
+              🛒
+              {count > 0 && <span className="absolute -right-3 -top-2 rounded-full bg-gold px-1.5 text-[10px] font-bold text-navy">{count}</span>}
+            </button>
+            {me ? (
+              <div className="hidden md:flex items-center gap-3">
+                {me.role === 'admin' && <Link to="/admin" className="text-sm font-semibold text-navy hover:text-gold">Admin</Link>}
+                <Link to="/account" className="text-sm font-semibold text-navy hover:text-gold">My account</Link>
+                <button onClick={logout} className="text-sm font-semibold text-navy underline">Log out</button>
+              </div>
+            ) : (
+              <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold-hover">Sign in</Link>
+            )}
+            <button className="md:hidden text-navy" onClick={() => setOpen((v) => !v)} aria-label="Menu">☰</button>
+          </div>
+          {open && (
+            <div className="md:hidden border-t border-gray-200 px-4 py-3">
+              <div className="flex flex-col gap-2">
+                <Link to="/" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Home</Link>
+                <Link to="/products" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Catalog</Link>
+                <Link to="/contact" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Contact</Link>
+                {me ? (
+                  <>
+                    <Link to="/account" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">My account</Link>
+                    {me.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Admin</Link>}
+                    <button onClick={logout} className="text-sm font-semibold text-navy underline">Log out</button>
+                  </>
+                ) : (
+                  <Link to="/login" onClick={() => setOpen(false)} className="text-sm font-semibold text-navy hover:text-gold">Sign in</Link>
+                )}
+              </div>
+            </div>
+          )}
+        </nav>
+      </header>
+    </>
   );
 }
