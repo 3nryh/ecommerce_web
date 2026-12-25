@@ -21,7 +21,7 @@ export function Hero() {
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/60"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 space-y-6">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 space-y-6 pt-20">
         <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
         <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
         <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
@@ -34,7 +34,7 @@ export function Hero() {
           <span className="rounded-full border border-white/20 px-3 py-1">Secure payment</span>
           <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
         </div>
-        <div className="lg:w-80 max-w-sm w-full mt-6">
+        <div className="max-w-sm w-full mt-6">
           <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden">
             <div className="h-1 bg-gold"></div>
             <div className="p-5 space-y-3">

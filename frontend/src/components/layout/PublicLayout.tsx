@@ -9,7 +9,7 @@ export function PublicLayout() {
   const isHome = useLocation().pathname === '/';
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden">
-      <Header />
+      <Header overlay={isHome} />
       <main className={isHome ? 'flex-1' : 'mx-auto w-full max-w-6xl flex-1 p-4'}>
         <Outlet />
       </main>
