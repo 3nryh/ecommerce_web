@@ -44,16 +44,16 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             )}
             <button onClick={() => setOpen((v) => !v)} className={`relative text-lg font-bold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
             {open && (
-              <div className="absolute right-4 top-16 z-50 bg-white border border-gray-200 rounded-lg shadow-xl py-3 min-w-[180px]">
+              <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px]">
                 <div className="flex flex-col gap-1">
-                  <Link to="/" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-navy hover:bg-gray-50 hover:text-gold">Home</Link>
-                  <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-navy hover:bg-gray-50 hover:text-gold">Catalog</Link>
-                  <Link to="/contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-navy hover:bg-gray-50 hover:text-gold">Contact</Link>
+                  <Link to="/" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Home</Link>
+                  <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Catalog</Link>
+                  <Link to="/contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</Link>
                   {me ? (
                     <>
-                      <Link to="/account" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-navy hover:bg-gray-50 hover:text-gold">My account</Link>
-                      {me.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-navy hover:bg-gray-50 hover:text-gold">Admin</Link>}
-                      <button onClick={logout} className="block w-full px-4 py-2 text-sm font-semibold text-navy hover:bg-gray-50 text-left underline">Log out</button>
+                      <Link to="/account" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">My account</Link>
+                      {me.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Admin</Link>}
+                      <button onClick={logout} className="block w-full px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 text-left underline">Log out</button>
                     </>
                   ) : null}
                 </div>
