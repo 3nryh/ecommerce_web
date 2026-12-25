@@ -14,7 +14,8 @@ Set-Location $root
 
 function Commit-Push {
   git add -A
-  if (git diff --cached --quiet) { return $false }
+  git diff --cached --quiet
+  if ($LASTEXITCODE -eq 0) { return $false }
   $message = "sync: " + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
   git commit -m $message | Out-Null
   if ($LASTEXITCODE -ne 0) {
