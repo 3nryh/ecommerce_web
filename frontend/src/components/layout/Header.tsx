@@ -29,9 +29,9 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             <Link to="/contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</Link>
           </div>
           <div className="flex items-center gap-3">
-            <button onClick={() => openCart(true)} className={`relative text-sm font-semibold ${overlay ? 'text-white' : 'text-navy'}`}>
+            <button onClick={() => openCart(true)} className={`px-4 py-1.5 text-xl font-black ${overlay ? 'text-white' : 'text-navy'}`}>
               Cart
-              {count > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-[10px] font-bold text-navy">{count}</span>}
+              {count > 0 && <span className="ml-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
               <div className="hidden md:flex items-center gap-3">
@@ -40,9 +40,9 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
                 <button onClick={logout} className={`text-sm font-semibold underline ${overlay ? 'text-white' : 'text-navy'}`}>Log out</button>
               </div>
             ) : (
-              <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xs font-bold text-navy hover:bg-gold-hover">Sign in</Link>
+              <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xl font-bold text-navy hover:bg-gold-hover">Sign in</Link>
             )}
-            <button onClick={() => setOpen((v) => !v)} className={`relative px-4 py-1.5 text-xl font-black md:hidden ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
+            <button onClick={() => setOpen((v) => !v)} className={`px-4 py-1.5 text-xl font-black md:hidden ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
             {open && (
               <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px] md:hidden">
                 <div className="flex flex-col gap-1">
