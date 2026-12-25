@@ -21,15 +21,37 @@ export function Hero() {
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/60"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 px-5 space-y-6 max-w-6xl">
-        <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
-        <h1 className="text-5xl font-black sm:text-6xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
-        <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-        <div className="flex flex-wrap gap-3 text-sm font-bold">
-          <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
-          <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
-        </div>
-      </motion.div>
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 max-w-xl">
+          <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
+          <h1 className="text-5xl font-black sm:text-6xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
+          <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
+          <div className="flex flex-wrap gap-3 text-sm font-bold">
+            <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
+            <button className="rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</button>
+          </div>
+        </motion.div>
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="lg:w-80 max-w-sm w-full">
+          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden">
+            <div className="h-1 bg-gold"></div>
+            <div className="p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-gold animate-pulse"></span>
+                  <span className="text-xs font-bold uppercase tracking-widest text-navy">Daily Drops</span>
+                </div>
+                <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy">Live</span>
+              </div>
+              <h3 className="text-lg font-black text-navy">Fresh Pieces Arrive Every Day.</h3>
+              <p className="text-sm text-stone-600">Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
+              <p className="text-xs text-stone-400 border-t border-stone-100 pt-3">
+                Check back daily — the best pieces go first.{' '}
+                <Link to="/products" search={{ sort: 'newest' } as any} className="text-gold font-semibold hover:underline">View newest →</Link>
+              </p>
+            </div>
+          </div>
+        </motion.div>
+      </div>
     </section>
   );
 }

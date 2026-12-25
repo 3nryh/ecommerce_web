@@ -10,6 +10,10 @@ export function Header() {
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
   const openCart = useUi((s) => s.setCartOpen);
   const [open, setOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(() => {
+    try { return localStorage.getItem('hb_announce_dismissed') === '1'; } catch { return false; }
+  });
+  const dismiss = () => { try { localStorage.setItem('hb_announce_dismissed', '1'); } catch {} setDismissed(true); };
   const logout = async () => {
     await authClient.signOut();
     localStorage.removeItem('hb_token');
@@ -17,6 +21,17 @@ export function Header() {
   };
   return (
     <>
+      {!dismissed && (
+        <div className="bg-stone-950 text-xs text-white/90 border-b border-stone-800">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-1.5">
+            <span>New multi-category drops live · Nationwide insured delivery</span>
+            <div className="flex items-center gap-3">
+              <a href="/contact" className="text-gold hover:underline">Contact</a>
+              <button onClick={dismiss} aria-label="Dismiss" className="text-white/60 hover:text-white">×</button>
+            </div>
+          </div>
+        </div>
+      )}
       <div className="bg-navy text-xs text-white/80 border-b border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
           <span>HBstudio · Lagos, Nigeria</span>
