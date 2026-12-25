@@ -28,10 +28,10 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Catalog</Link>
             <Link to="/contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</Link>
           </div>
-          <div className="flex items-center gap-3">
-            <button onClick={() => openCart(true)} className={`relative p-1.5 text-xl font-black ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Cart">
-              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-6 w-6">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L11 17.25m4.75-12.25h1.75l3.85 6.65v1.5h1.5V9" />
+          <div className="flex items-center gap-2">
+            <button onClick={() => openCart(true)} className={`relative p-1.5 text-lg font-semibold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Cart">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="h-5 w-5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.35-8.49l-8.49 8.49m0 0l8.49 8.49m8.49-8.49l-8.49-8.49M6.75 17.25l-1.125 1.125m0 0l-1.125 1.125m1.125-1.125h12.75m0 0l1.125 1.125m0 0l-1.125 1.125m1.125-1.125L18 17.25m-2.25 0l5.5 5.5" />
               </svg>
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
@@ -42,9 +42,9 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
                 <button onClick={logout} className={`text-sm font-semibold underline ${overlay ? 'text-white' : 'text-navy'}`}>Log out</button>
               </div>
             ) : (
-              <Link to="/login" className="rounded-full bg-gold px-4 py-1.5 text-xl font-bold text-navy hover:bg-gold-hover">Sign in</Link>
+              <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">Sign in</Link>
             )}
-            <button onClick={() => setOpen((v) => !v)} className={`px-2 py-1.5 text-xl font-black md:hidden ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
+            <button onClick={() => setOpen((v) => !v)} className={`p-1 text-lg font-semibold md:hidden ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">☰</button>
             {open && (
               <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px] md:hidden">
                 <div className="flex flex-col gap-1">
