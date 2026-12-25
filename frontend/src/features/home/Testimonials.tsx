@@ -10,13 +10,13 @@ const testimonials = [
 ];
 
 export const Testimonials = () => (
-  <section className="bg-[#333a4a] px-5 py-16 text-[#d0d5e0]">
-    <h2 className="mb-8 text-center text-xl font-black">What They Say</h2>
+  <section className="bg-navy px-5 py-16 text-white/80">
+    <h2 className="mb-8 text-center text-xl font-black text-white">What They Say</h2>
     <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
       {testimonials.map((t) => (
-        <Card key={t.name} className="border-[#4a5268] bg-[#3d4558]">
-          <p className="mb-3 text-sm">“{t.text}”</p>
-          <p className="text-xs font-bold">{t.name}, {t.location}</p>
+        <Card key={t.name} className="border-white/10 bg-white/5">
+          <p className="mb-3 text-sm text-white/80">“{t.text}”</p>
+          <p className="text-xs font-bold text-gold">{t.name}, {t.location}</p>
         </Card>
       ))}
     </div>
