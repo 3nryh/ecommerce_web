@@ -17,7 +17,7 @@ export async function recommend(userId: string) {
   const all = await db
     .select()
     .from(products)
-    .where(and(eq(products.active, true), gt(products.stock, 0)));
+    .where(and(eq(products.isActive, true), gt(products.stockCount, 0)));
 
   const score = (p: (typeof all)[number]) =>
     (profile.favoriteBrands.includes(p.brand) ? 3 : 0) +

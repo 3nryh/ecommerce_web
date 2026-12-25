@@ -1,20 +1,207 @@
 import { desc, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { db } from '../../db/client';
-import { contactMessages, orders } from '../../db/schema';
+import { auditLogs, collections, contactMessages, orders, products } from '../../db/schema';
 import { AppError } from '../../lib/errors';
+import { logAudit } from '../../lib/audit';
+import { setOrderStatus } from '../orders/service';
+import {
+  collectionInput,
+  stockInput,
+  updateCollectionInput,
+  updateProductInput,
+  productInput,
+} from './schemas';
+
+type ProductInput = z.infer<typeof productInput>;
+type UpdateProductInput = z.infer<typeof updateProductInput>;
+type CollectionInput = z.infer<typeof collectionInput>;
+type UpdateCollectionInput = z.infer<typeof updateCollectionInput>;
+type StockInput = z.infer<typeof stockInput>;
+
+const slugify = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'item';
+
+async function uniqueProductSlug(base: string, ignoreId?: string) {
+  for (let i = 1; i < 100; i += 1) {
+    const slug = i === 1 ? base : `${base}-${i}`;
+    const [existing] = await db
+      .select({ id: products.id })
+      .from(products)
+      .where(eq(products.slug, slug))
+      .limit(1);
+    if (!existing || (ignoreId && existing.id === ignoreId)) return slug;
+  }
+  throw new AppError('Could not create a unique slug', 409);
+}
+
+async function uniqueCollectionSlug(base: string, ignoreId?: string) {
+  for (let i = 1; i < 100; i += 1) {
+    const slug = i === 1 ? base : `${base}-${i}`;
+    const [existing] = await db
+      .select({ id: collections.id })
+      .from(collections)
+      .where(eq(collections.slug, slug))
+      .limit(1);
+    if (!existing || (ignoreId && existing.id === ignoreId)) return slug;
+  }
+  throw new AppError('Could not create a unique slug', 409);
+}
+
+export const listAdminProducts = () => db.select().from(products).orderBy(desc(products.createdAt));
+
+export const createProduct = (actorUserId: string, input: ProductInput) =>
+  db.transaction(async (tx) => {
+    const slug = await uniqueProductSlug(input.slug ?? slugify(input.title));
+    const [created] = await tx
+      .insert(products)
+      .values({ ...input, slug, collectionId: input.collectionId ?? null })
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'product.create',
+      entityType: 'product',
+      entityId: created.id,
+      afterJson: created,
+    });
+    return created;
+  });
+
+export const updateProduct = (actorUserId: string, id: string, input: UpdateProductInput) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(products).where(eq(products.id, id));
+    if (!before) throw new AppError('Product not found', 404);
+    const data: Partial<typeof products.$inferInsert> = { ...input, updatedAt: new Date() };
+    if (input.slug) data.slug = await uniqueProductSlug(input.slug, id);
+    const [updated] = await tx.update(products).set(data).where(eq(products.id, id)).returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'product.update',
+      entityType: 'product',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const softDeleteProduct = (actorUserId: string, id: string) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(products).where(eq(products.id, id));
+    if (!before) throw new AppError('Product not found', 404);
+    const [updated] = await tx
+      .update(products)
+      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'product.delete',
+      entityType: 'product',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const adjustStock = (actorUserId: string, id: string, input: StockInput) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(products).where(eq(products.id, id));
+    if (!before) throw new AppError('Product not found', 404);
+    const [updated] = await tx
+      .update(products)
+      .set({ stockCount: input.stockCount, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'product.stock',
+      entityType: 'product',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const listAdminCollections = () =>
+  db.select().from(collections).orderBy(desc(collections.sortOrder));
+
+export const createCollection = (actorUserId: string, input: CollectionInput) =>
+  db.transaction(async (tx) => {
+    const slug = await uniqueCollectionSlug(input.slug ?? slugify(input.name));
+    const [created] = await tx
+      .insert(collections)
+      .values({ ...input, slug })
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'collection.create',
+      entityType: 'collection',
+      entityId: created.id,
+      afterJson: created,
+    });
+    return created;
+  });
+
+export const updateCollection = (actorUserId: string, id: string, input: UpdateCollectionInput) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(collections).where(eq(collections.id, id));
+    if (!before) throw new AppError('Collection not found', 404);
+    const data: Partial<typeof collections.$inferInsert> = { ...input, updatedAt: new Date() };
+    if (input.slug) data.slug = await uniqueCollectionSlug(input.slug, id);
+    const [updated] = await tx.update(collections).set(data).where(eq(collections.id, id)).returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'collection.update',
+      entityType: 'collection',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const softDeleteCollection = (actorUserId: string, id: string) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(collections).where(eq(collections.id, id));
+    if (!before) throw new AppError('Collection not found', 404);
+    const [updated] = await tx
+      .update(collections)
+      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+      .where(eq(collections.id, id))
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'collection.delete',
+      entityType: 'collection',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const listAuditLogs = (limit = 100) =>
+  db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
 
 export const listAllOrders = () => db.select().from(orders).orderBy(desc(orders.createdAt));
 
-export const updateOrderStatus = async (id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'canceled') => {
-  const [order] = await db.update(orders).set({ status }).where(eq(orders.id, id)).returning();
-  if (!order) throw new AppError('Order not found', 404);
-  return order;
-};
+export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
+  setOrderStatus(id, status, actorUserId);
 
 export const listMessages = () => db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
 
 export const updateMessageStatus = async (id: string, status: 'new' | 'read') => {
-  const [message] = await db.update(contactMessages).set({ status }).where(eq(contactMessages.id, id)).returning();
-  if (!message) throw new AppError('Message not found', 404);
+  const [message] = await db
+    .update(contactMessages)
+    .set({ status })
+    .where(eq(contactMessages.id, id))
+    .returning();
   return message;
 };

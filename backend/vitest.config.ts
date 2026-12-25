@@ -13,6 +13,7 @@ export default defineConfig({
     env: {
       ...(parseEnv(readFileSync('.env.test', 'utf8')) as Record<string, string>),
       NODE_ENV: 'test',
+      USE_PG: 'true',
       PAYMENT_PROVIDER: 'mock',
       PAYSTACK_SECRET_KEY: 'test_secret',
       SMTP_HOST: '',

@@ -40,19 +40,19 @@ export function ProductDetail() {
   return (
     <>
       <div className="grid gap-8 md:grid-cols-2">
-        <Gallery key={product.id} images={product.images} videos={product.videos} name={product.name} />
+        <Gallery key={product.id} images={product.media.images} videos={product.media.videos} name={product.title} />
         <div>
           <p className="uppercase text-gray-500">{product.brand}</p>
-          <h1 className="my-2 text-3xl font-bold">{product.name}</h1>
+          <h1 className="my-2 text-3xl font-bold">{product.title}</h1>
           <p className="mb-4 text-2xl font-bold text-blue-600">
             {formatPrice(product.priceKobo)}
-            {product.originalPriceKobo && (
-              <s className="ml-3 text-lg text-gray-400">{formatPrice(product.originalPriceKobo)}</s>
+            {product.compareAtKobo && (
+              <s className="ml-3 text-lg text-gray-400">{formatPrice(product.compareAtKobo)}</s>
             )}
           </p>
           <p className="mb-4 text-gray-600">{product.description}</p>
-          <p className="text-sm">{product.stock > 0 ? 'In stock' : 'Out of stock'}</p>
-          <button disabled={!product.stock} onClick={() => { add(product); openCart(true); }} className="mt-4 w-full rounded-lg bg-[#333a4a] py-3 font-semibold text-white disabled:bg-gray-400">Add to cart</button>
+          <p className="text-sm">{product.stockCount > 0 ? 'In stock' : 'Out of stock'}</p>
+          <button disabled={!product.stockCount} onClick={() => { add(product); openCart(true); }} className="mt-4 w-full rounded-lg bg-[#333a4a] py-3 font-semibold text-white disabled:bg-gray-400">Add to cart</button>
           {me && (
             <button onClick={toggleWish} className="mt-3 text-sm underline">
               {wished ? 'Remove from wishlist' : 'Save to wishlist'}

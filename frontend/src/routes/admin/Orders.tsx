@@ -35,7 +35,7 @@ export function AdminOrders() {
   async function update(id: string, status: string) {
     const response = await api.admin.orders[':id'].status.$patch({
       param: { id },
-      json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'canceled' },
+      json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' },
     });
     if (!response.ok) return;
     setOrders((current) => current.map((order) => (order.id === id ? { ...order, status } : order)));
@@ -71,7 +71,7 @@ export function AdminOrders() {
                     <option value="paid">paid</option>
                     <option value="shipped">shipped</option>
                     <option value="delivered">delivered</option>
-                    <option value="canceled">canceled</option>
+                    <option value="cancelled">cancelled</option>
                   </select>
                 </td>
               </tr>

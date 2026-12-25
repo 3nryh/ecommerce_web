@@ -7,7 +7,7 @@ export async function listWishlist(userId: string) {
     .select({ product: products })
     .from(wishlist)
     .innerJoin(products, eq(products.id, wishlist.productId))
-    .where(and(eq(wishlist.userId, userId), eq(products.active, true)))
+    .where(and(eq(wishlist.userId, userId), eq(products.isActive, true)))
     .orderBy(desc(wishlist.createdAt));
   return rows.map((r) => r.product);
 }

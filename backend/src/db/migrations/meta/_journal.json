@@ -8,6 +8,13 @@
       "when": 1798111753270,
       "tag": "0000_mighty_doctor_octopus",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798112000000,
+      "tag": "0001_catalog_upgrade",
+      "breakpoints": true
     }
   ]
 }

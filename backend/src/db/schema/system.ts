@@ -13,10 +13,12 @@ export const contactMessages = pgTable('contact_messages', {
 
 export const auditLogs = pgTable('audit_logs', {
   id: uuid('id').primaryKey().defaultRandom(),
-  actorId: text('actor_id').notNull(),
+  actorUserId: text('actor_user_id').notNull(),
   action: text('action').notNull(),
-  entity: text('entity').notNull(),
+  entityType: text('entity_type').notNull(),
   entityId: text('entity_id').notNull(),
+  beforeJson: jsonb('before_json'),
+  afterJson: jsonb('after_json'),
   meta: jsonb('meta'),
   createdAt: createdAt(),
 });

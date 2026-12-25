@@ -21,7 +21,7 @@ export function OrderDetail() {
       <h1 className="text-xl font-bold">Order {data.order.id.slice(0, 8)}</h1>
       <p className="capitalize">Status: {data.order.status}</p>
       {data.items.map((i) => (
-        <p key={i.id}>{i.quantity} × {i.name}: {formatPrice(i.unitPriceKobo * i.quantity)}</p>
+        <p key={i.id}>{i.quantity} × {i.title}: {formatPrice(i.unitPriceKobo * i.quantity)}</p>
       ))}
       <p className="font-bold">Total: {formatPrice(data.order.totalKobo)}</p>
     </div>

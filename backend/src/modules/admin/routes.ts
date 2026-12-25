@@ -1,22 +1,88 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { requireAuth, type AuthEnv } from '../../middleware/auth';
 import { requireAdmin } from '../../middleware/roles';
-import { requireAuth } from '../../middleware/auth';
-import { listAllOrders, listMessages, updateMessageStatus, updateOrderStatus } from './service';
+import {
+  adjustStock,
+  createCollection,
+  createProduct,
+  listAdminCollections,
+  listAdminProducts,
+  listAuditLogs,
+  listMessages,
+  listAllOrders,
+  softDeleteCollection,
+  softDeleteProduct,
+  updateCollection,
+  updateMessageStatus,
+  updateOrderStatus,
+  updateProduct,
+} from './service';
+import {
+  collectionInput,
+  productInput,
+  stockInput,
+  updateCollectionInput,
+  updateProductInput,
+} from './schemas';
 
-export const adminRoutes = new Hono()
+const idParam = z.object({ id: z.string().uuid() });
+const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'refunded', 'cancelled']);
+
+export const adminRoutes = new Hono<AuthEnv>()
   .use(requireAuth, requireAdmin)
   .get('/ping', (c) => c.json({ ok: true }))
+  .get('/products', async (c) => c.json(await listAdminProducts()))
+  .post('/products', zValidator('json', productInput), async (c) =>
+    c.json(await createProduct(c.get('user').id, c.req.valid('json')), 201),
+  )
+  .patch(
+    '/products/:id',
+    zValidator('param', idParam),
+    zValidator('json', updateProductInput),
+    async (c) => c.json(await updateProduct(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+  )
+  .delete('/products/:id', zValidator('param', idParam), async (c) =>
+    c.json(await softDeleteProduct(c.get('user').id, c.req.valid('param').id)),
+  )
+  .post(
+    '/products/:id/stock',
+    zValidator('param', idParam),
+    zValidator('json', stockInput),
+    async (c) =>
+      c.json(await adjustStock(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+  )
+  .get('/collections', async (c) => c.json(await listAdminCollections()))
+  .post('/collections', zValidator('json', collectionInput), async (c) =>
+    c.json(await createCollection(c.get('user').id, c.req.valid('json')), 201),
+  )
+  .patch(
+    '/collections/:id',
+    zValidator('param', idParam),
+    zValidator('json', updateCollectionInput),
+    async (c) => c.json(await updateCollection(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+  )
+  .delete('/collections/:id', zValidator('param', idParam), async (c) =>
+    c.json(await softDeleteCollection(c.get('user').id, c.req.valid('param').id)),
+  )
   .get('/orders', async (c) => c.json(await listAllOrders()))
   .patch(
     '/orders/:id/status',
-    zValidator('json', z.object({ status: z.enum(['pending', 'paid', 'shipped', 'delivered', 'canceled']) })),
-    async (c) => c.json(await updateOrderStatus(c.req.param('id'), c.req.valid('json').status)),
+    zValidator('param', idParam),
+    zValidator('json', z.object({ status: orderStatus })),
+    async (c) =>
+      c.json(await updateOrderStatus(c.get('user').id, c.req.valid('param').id, c.req.valid('json').status)),
   )
+  .get('/audit', async (c) => {
+    const raw = Number(c.req.query('limit') ?? 100);
+    const limit = Number.isFinite(raw) ? Math.min(Math.max(raw, 1), 200) : 100;
+    return c.json(await listAuditLogs(limit));
+  })
   .get('/messages', async (c) => c.json(await listMessages()))
   .patch(
     '/messages/:id/status',
+    zValidator('param', idParam),
     zValidator('json', z.object({ status: z.enum(['new', 'read']) })),
-    async (c) => c.json(await updateMessageStatus(c.req.param('id'), c.req.valid('json').status)),
+    async (c) => c.json(await updateMessageStatus(c.req.valid('param').id, c.req.valid('json').status)),
   );

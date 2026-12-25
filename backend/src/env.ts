@@ -16,11 +16,15 @@ export const env = z
     ADMIN_EMAIL: z.string().optional(),
     PAYMENT_PROVIDER: z.enum(['mock', 'paystack']).default('mock'),
     PAYSTACK_SECRET_KEY: z.string().optional(),
+    ALLOW_MOCK_PAYMENTS: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((value) => value === 'true'),
   })
   .refine((e) => e.PAYMENT_PROVIDER !== 'paystack' || e.PAYSTACK_SECRET_KEY, {
     message: 'PAYSTACK_SECRET_KEY is required for paystack',
   })
-  .refine((e) => e.NODE_ENV !== 'production' || e.PAYMENT_PROVIDER !== 'mock', {
-    message: 'Mock payments are not allowed in production',
+  .refine((e) => e.NODE_ENV !== 'production' || (e.PAYMENT_PROVIDER !== 'mock' || e.ALLOW_MOCK_PAYMENTS), {
+    message: 'Mock payments require ALLOW_MOCK_PAYMENTS=true in production',
   })
   .parse(process.env);

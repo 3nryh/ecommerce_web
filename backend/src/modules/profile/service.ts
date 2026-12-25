@@ -54,7 +54,7 @@ export async function listViewed(userId: string) {
     .select({ product: products })
     .from(recentlyViewed)
     .innerJoin(products, eq(products.id, recentlyViewed.productId))
-    .where(and(eq(recentlyViewed.userId, userId), eq(products.active, true)))
+    .where(and(eq(recentlyViewed.userId, userId), eq(products.isActive, true)))
     .orderBy(desc(recentlyViewed.viewedAt))
     .limit(8);
   return rows.map((r) => r.product);

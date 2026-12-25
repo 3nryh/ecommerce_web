@@ -31,7 +31,7 @@ export async function createProduct(stock = 5) {
   const id = randomUUID();
   const [row] = await db
     .insert(products)
-    .values({ name: `Test ${id}`, slug: `test-${id}`, brand: 'Test', priceKobo: 500_000, stock })
+    .values({ title: `Test ${id}`, slug: `test-${id}`, brand: 'Test', priceKobo: 500_000, stockCount: stock })
     .returning();
   return row!;
 }

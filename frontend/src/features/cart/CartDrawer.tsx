@@ -17,7 +17,7 @@ export function CartDrawer() {
         <div key={i.id} className="mb-3 flex items-center gap-3">
           <img src={i.image} alt="" className="h-16 w-16 rounded object-cover" />
           <div className="flex-1">
-            <p className="font-medium">{i.name}</p>
+            <p className="font-medium">{i.title}</p>
             <p className="text-sm">{formatPrice(i.priceKobo)}</p>
           </div>
           <button aria-label="Decrease" onClick={() => setQuantity(i.id, i.quantity - 1)} className="px-2 text-xl">−</button>

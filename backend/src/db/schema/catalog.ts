@@ -1,20 +1,42 @@
-import { boolean, integer, pgTable, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, integer, jsonb, pgTable, real, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+
+const stamps = () => ({
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const collections = pgTable('collections', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  slug: text('slug').notNull().unique(),
+  name: text('name').notNull(),
+  description: text('description').notNull().default(''),
+  imageUrl: text('image_url'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  isActive: boolean('is_active').notNull().default(true),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  ...stamps(),
+});
 
 export const products = pgTable('products', {
   id: uuid('id').primaryKey().defaultRandom(),
-  name: text('name').notNull(),
+  collectionId: uuid('collection_id').references(() => collections.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
   slug: text('slug').notNull().unique(),
-  brand: text('brand').notNull(),
-  tags: text('tags').array().notNull().default([]),
-  priceKobo: integer('price_kobo').notNull(),
-  originalPriceKobo: integer('original_price_kobo'),
+  subtitle: text('subtitle'),
+  brand: text('brand').notNull().default(''),
   description: text('description').notNull().default(''),
-  stock: integer('stock').notNull().default(0),
-  featured: boolean('featured').notNull().default(false),
-  active: boolean('active').notNull().default(true),
-  rating: real('rating').notNull().default(0),
+  tags: jsonb('tags').$type<string[]>().notNull().default([]),
+  media: jsonb('media')
+    .$type<{ images: string[]; videos: string[] }>()
+    .notNull()
+    .default({ images: [], videos: [] }),
+  priceKobo: integer('price_kobo').notNull(),
+  compareAtKobo: integer('compare_at_kobo'),
+  stockCount: integer('stock_count').notNull().default(0),
   soldCount: integer('sold_count').notNull().default(0),
-  images: text('images').array().notNull().default([]),
-  videos: text('videos').array().notNull().default([]),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  ratingAvg: real('rating_avg').notNull().default(0),
+  isFeatured: boolean('is_featured').notNull().default(false),
+  isActive: boolean('is_active').notNull().default(true),
+  deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  ...stamps(),
 });

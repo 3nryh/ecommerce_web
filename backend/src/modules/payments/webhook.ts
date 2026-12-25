@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { env } from '../../env';
 import { AppError } from '../../lib/errors';
-import { findPayment, settle } from './service';
+import { settle } from './service';
 
 export const webhookRoutes = new Hono().post('/paystack', async (c) => {
   if (!env.PAYSTACK_SECRET_KEY) throw new AppError('Not found', 404);
@@ -15,8 +15,6 @@ export const webhookRoutes = new Hono().post('/paystack', async (c) => {
     throw new AppError('Bad signature', 401);
   }
   const event = JSON.parse(body) as { event: string; data: { reference: string } };
-  if (event.event === 'charge.success' && (await findPayment(event.data.reference))) {
-    await settle(event.data.reference);
-  }
+  if (event.event === 'charge.success') await settle(event.data.reference, event);
   return c.json({ received: true });
 });

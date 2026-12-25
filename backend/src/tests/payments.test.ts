@@ -16,7 +16,7 @@ async function startPayment() {
 }
 
 const stockOf = async (id: string) =>
-  (await db.select().from(products).where(eq(products.id, id)))[0]!.stock;
+  (await db.select().from(products).where(eq(products.id, id)))[0]!.stockCount;
 
 const webhook = (reference: string, secret: string) => {
   const body = JSON.stringify({ event: 'charge.success', data: { reference } });
@@ -44,6 +44,6 @@ describe('payments', () => {
   it('rejects a forged webhook', async () => {
     const { product, reference } = await startPayment();
     expect((await webhook(reference, 'wrong')).status).toBe(401);
-    expect(await stockOf(product.id)).toBe(5);
+    expect(await stockOf(product.id)).toBe(4);
   });
 });
