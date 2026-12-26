@@ -1,6 +1,6 @@
 const categories = [
   { label: 'Wears & Accessories', slug: 'wears', photo: '1551028719-00167b16eac5', desc: 'Clothing & extras' },
-  { label: 'Appliances', slug: 'appliances', photo: '1570222094114-d054a817f626', desc: 'Home & kitchen' },
+  { label: 'Appliances', slug: 'appliances', photo: '1517694712202-14dd9538aa97', desc: 'Home & kitchen' },
   { label: 'Footwear', slug: 'footwear', photo: '1542291026-7eec264c27ff', desc: 'Shoes & sandals' },
   { label: 'Bags', slug: 'bags', photo: '1553062407-98eeb64c6a62', desc: 'Handbags & luggage' },
   { label: 'Electronics', slug: 'electronics', photo: '1505740420928-5e560c06d30e', desc: 'Gadgets & tech' },
