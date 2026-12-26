@@ -26,29 +26,29 @@ export const ContactSection = () => {
   }
 
   return (
-    <section id="contact" className="scroll-mt-16 w-full bg-white py-16 border-b border-slate-200">
+    <section id="contact" className="scroll-mt-16 w-full bg-[#0b1320] py-16 border-b border-white/10">
       <div className="mx-auto max-w-3xl px-5">
         <div className="mb-10 text-center">
           <p className="mb-4 text-xs font-bold uppercase tracking-widest text-[#b4860b]">Get In Touch</p>
-          <h2 className="text-3xl font-black text-[#0b1320]">Send Us a Message</h2>
-          <p className="mt-2 text-sm text-slate-600">Fill in the form and our team will get back to you promptly.</p>
+          <h2 className="text-3xl font-black text-white">Send Us a Message</h2>
+          <p className="mt-2 text-sm text-slate-300">Fill in the form and our team will get back to you promptly.</p>
         </div>
 
-        <form onSubmit={submit} className="mx-auto max-w-xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <form onSubmit={submit} className="mx-auto max-w-xl rounded-2xl border border-white/10 bg-white/5 p-8 shadow-sm">
           <div className="space-y-4">
             <div>
-              <label htmlFor="contact-name" className="mb-1.5 block text-sm font-semibold text-[#0b1320]">Full Name</label>
+              <label htmlFor="contact-name" className="mb-1.5 block text-sm font-semibold text-slate-200">Full Name</label>
               <input
                 id="contact-name"
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Your full name"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm text-navy placeholder-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                className="w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
             <div>
-              <label htmlFor="contact-email" className="mb-1.5 block text-sm font-semibold text-[#0b1320]">Email or Phone</label>
+              <label htmlFor="contact-email" className="mb-1.5 block text-sm font-semibold text-slate-200">Email or Phone</label>
               <input
                 id="contact-email"
                 required
@@ -56,11 +56,11 @@ export const ContactSection = () => {
                 value={form.contact}
                 onChange={(e) => setForm({ ...form, contact: e.target.value })}
                 placeholder="you@example.com or +234 803 000 0000"
-                className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm text-navy placeholder-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                className="w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
             <div>
-              <label htmlFor="contact-message" className="mb-1.5 block text-sm font-semibold text-[#0b1320]">Message</label>
+              <label htmlFor="contact-message" className="mb-1.5 block text-sm font-semibold text-slate-200">Message</label>
               <textarea
                 id="contact-message"
                 required
@@ -68,14 +68,14 @@ export const ContactSection = () => {
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
                 placeholder="How can we help?"
-                className="w-full resize-y rounded-lg border border-slate-300 px-4 py-3 text-sm text-navy placeholder-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                className="w-full resize-y rounded-lg border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
               />
             </div>
           </div>
           <button disabled={sending} type="submit" className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 font-bold text-navy transition hover:bg-gold-hover disabled:opacity-50">
             {sending ? 'Sending…' : (<><Send className="h-4 w-4" /> Send Message</>)}
           </button>
-          {status && <p className="mt-4 text-sm text-slate-600">{status}</p>}
+          {status && <p className="mt-4 text-sm text-slate-300">{status}</p>}
         </form>
       </div>
     </section>

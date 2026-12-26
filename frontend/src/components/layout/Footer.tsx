@@ -1,5 +1,5 @@
 export const Footer = () => (
-  <footer className="bg-navy px-5 py-12 text-sm text-white/80">
+  <footer className="bg-navy px-5 py-12 text-sm text-white/80 border-t border-white/10">
     <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-3">
       <div>
         <p className="flex items-center gap-2 text-lg font-black text-white">
