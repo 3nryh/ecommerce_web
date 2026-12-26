@@ -13,6 +13,7 @@
     "FRONTEND_URL": "https://ecommerce-web.henrysmart7878.workers.dev",
     "MAILJET_FROM_EMAIL": "henrysmart7878@gmail.com",
     "MAILJET_FROM_NAME": "HBstudio",
-    "PAYMENT_PROVIDER": "paystack"
+    "PAYMENT_PROVIDER": "paystack",
+    "BETTER_AUTH_SECRET": "c9hnVm-y9eZLstNeB3vTOhrH0DEwtIa7rU_Ozaro1v8"
   }
 }
