@@ -16,8 +16,8 @@ export const About = () => (
     </p>
     <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-4">
       {promises.map(([title, desc]) => (
-        <div key={title}>
-          <h3 className="font-bold text-white">{title}</h3>
+        <div key={title} className="rounded-xl border border-white/10 bg-white/5 p-6">
+          <h3 className="mb-2 font-bold text-white">{title}</h3>
           <p className="text-sm text-white/60">{desc}</p>
         </div>
       ))}
