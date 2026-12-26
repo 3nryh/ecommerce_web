@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { ShoppingCart } from 'lucide-react';
 import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 import { useCart } from '../../store/cart';
@@ -29,8 +30,8 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             <a href="/#contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</a>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => openCart(true)} className={`relative p-1.5 text-lg font-semibold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Cart">
-              <img src="/cart-icon.png" alt="Cart" className="h-6 w-6 object-contain" />
+            <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${overlay ? 'text-slate-200 hover:text-white' : 'text-navy hover:text-gold'}`} aria-label="Cart">
+              <ShoppingCart className="h-6 w-6" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
