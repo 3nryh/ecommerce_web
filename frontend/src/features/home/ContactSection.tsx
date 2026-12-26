@@ -42,7 +42,7 @@ export const ContactSection = () => {
 
   return (
     <section id="contact" className="scroll-mt-16 w-full bg-navy py-16 border-b border-white/10">
-      <div className="mx-auto max-w-3xl px-5">
+      <div className="mx-auto max-w-4xl px-4">
         <div className="mb-10 text-center">
           <p className="mb-4 text-xs font-bold uppercase tracking-widest text-[#b4860b]">Get In Touch</p>
           <h2 className="text-3xl font-black text-white">Send Us a Message</h2>
@@ -53,7 +53,10 @@ export const ContactSection = () => {
           <div className="mb-8 p-4 rounded-xl bg-white/5 border border-white/10 text-center text-sm text-slate-300">
             <p>
               Please{' '}
-              <Link to="/login" className="text-[#b4860b] font-semibold hover:text-white transition-colors underline">
+              <Link
+                to="/login"
+                className="text-[#e5b93b] font-semibold hover:underline transition-colors"
+              >
                 sign in
               </Link>{' '}
               to send us a message. Your message will be tracked against your account.
