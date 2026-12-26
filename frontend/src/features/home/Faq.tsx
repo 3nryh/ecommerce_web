@@ -9,11 +9,11 @@ const faqs = [
 
 export const Faq = () => (
   <section className="mx-auto max-w-3xl space-y-3 px-5 py-16">
-    <h2 className="mb-6 text-center text-xl font-black text-navy">Common Questions</h2>
+    <h2 className="mb-6 text-center text-xl font-black text-white">Common Questions</h2>
     {faqs.map((f) => (
-      <details key={f.q} className="rounded-xl border border-cream bg-cream p-4">
-        <summary className="cursor-pointer text-sm font-bold text-navy">{f.q}</summary>
-        <p className="mt-2 text-sm text-gray-600">{f.a}</p>
+      <details key={f.q} className="rounded-xl border border-white/10 bg-white/5 p-4">
+        <summary className="cursor-pointer text-sm font-bold text-white">{f.q}</summary>
+        <p className="mt-2 text-sm text-white/70">{f.a}</p>
       </details>
     ))}
   </section>

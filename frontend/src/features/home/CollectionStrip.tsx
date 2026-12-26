@@ -1,12 +1,9 @@
 const categories = [
   { label: 'Wears & Accessories', slug: 'wears', photo: '1521577668184-7a0d88a7379f', desc: 'Clothing & extras' },
-  { label: 'Jewelry', slug: 'jewelry', photo: '1515562138970-1439250c2c06', desc: 'Rings, chains & more' },
   { label: 'Appliances', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Home & kitchen' },
   { label: 'Footwear', slug: 'footwear', photo: '1542291026-7eec264c27ff', desc: 'Shoes & sandals' },
   { label: 'Bags', slug: 'bags', photo: '1553062407-98eeb64c6a62', desc: 'Handbags & luggage' },
   { label: 'Electronics', slug: 'electronics', photo: '1505740420928-5e560c06d30e', desc: 'Gadgets & tech' },
-  { label: 'Beauty', slug: 'accessories', photo: '1596687052775-47054c7a509f', desc: 'Care & cosmetics' },
-  { label: 'Sports', slug: 'footwear', photo: '1517836357463-d25dfeac3438', desc: 'Active & fitness' },
   { label: 'Home & Living', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Decor & living' },
 ];
 
@@ -14,8 +11,8 @@ export const CollectionStrip = () => (
   <section className="mx-auto max-w-6xl px-5 py-16">
     <div className="mb-8 text-center">
       <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-      <h2 className="text-3xl font-black text-navy">Collections</h2>
-      <p className="mt-2 text-sm text-gray-500">Find your style across every category</p>
+      <h2 className="text-3xl font-black text-white">Collections</h2>
+      <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
     </div>
 
     {/* Two-section vertical split */}
