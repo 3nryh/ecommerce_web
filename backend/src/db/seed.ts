@@ -120,7 +120,7 @@ await db.insert(user).values({
 await db.insert(account).values({
   id: 'account-admin-0001',
   userId: adminId,
-  accountId: 'henrysmart7878@gmail.com',
+    accountId: adminId,
   providerId: 'credential',
   password: adminPassword,
 }).onConflictDoUpdate({ target: account.id, set: { accountId: 'henrysmart7878@gmail.com', password: adminPassword } });
