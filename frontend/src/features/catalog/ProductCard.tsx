@@ -1,75 +1,55 @@
 import { Link } from '@tanstack/react-router';
-import { Heart } from 'lucide-react';
+import { Star } from 'lucide-react';
 import type { Product } from '../../lib/api';
-import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
-import { useMe } from '../../hooks/useMe';
-import { useWishlist } from '../../hooks/useWishlist';
 import { useUi } from '../../store/ui';
 
 const badgeStyles: Record<string, string> = {
-  HOT: 'bg-navy text-gold',
-  LIMITED: 'bg-gold text-navy',
-  CLASSIC: 'bg-navy/90 text-white',
-  NEW: 'bg-white/90 text-navy',
-  EXCLUSIVE: 'bg-gold/90 text-navy',
+  HOT: 'bg-red-600 text-white',
+  LIMITED: 'bg-amber-400 text-slate-950',
+  CLASSIC: 'bg-amber-400 text-slate-950',
+  NEW: 'bg-amber-400 text-slate-950',
+  EXCLUSIVE: 'bg-amber-400 text-slate-950',
 };
 
 export function ProductCard({ product }: { product: Product }) {
   const openQuickView = useUi((s) => s.openQuickView);
-  const notify = useUi((s) => s.notify);
-  const { data: me } = useMe();
-  const { data: wishes, refetch } = useWishlist(!!me);
-  const wished = wishes?.some((w) => w.id === product.id);
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
+  const soldOut = (product.stockCount ?? 10) <= 0;
 
-  const toggleWish = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!me) {
-      notify('Sign in to save this item');
-      return;
-    }
-    try {
-      const route = api.wishlist[':productId'];
-      const param = { productId: product.id };
-      await (wished ? route.$delete({ param }) : route.$put({ param }));
-      await refetch();
-    } catch {
-      notify('Could not update wishlist');
-    }
-  };
+  const rating = product.ratingAvg ?? 0;
+  const filled = Math.max(0, Math.min(5, Math.round(rating)));
+
+  const compareAt = product.compareAtKobo;
+  const discount =
+    compareAt && compareAt > product.priceKobo
+      ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
+      : null;
 
   return (
-    <div className="group">
-      <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-slate-100">
+    <div className="group bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
+      <div className="relative aspect-[4/5] w-full bg-slate-50 overflow-hidden">
         <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
           <img
             src={(product.media?.images ?? [''])[0]}
             alt={product.title}
             loading="lazy"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </Link>
 
         {tag && badge && (
-          <span className={`absolute left-3 top-3 z-20 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-sm ${badge}`}>
+          <span className={`absolute top-3 right-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm ${badge}`}>
             {tag.toUpperCase()}
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={toggleWish}
-          className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-navy shadow-sm backdrop-blur-sm transition-colors hover:bg-white"
-          aria-label={wished ? 'Remove from wishlist' : 'Add to wishlist'}
-        >
-          <Heart className={`h-4 w-4 ${wished ? 'fill-red-500 text-red-500' : ''}`} />
-        </button>
+        {soldOut && (
+          <span className="absolute top-3 left-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white shadow-sm bg-slate-900/90">
+            OUT OF STOCK
+          </span>
+        )}
 
         <button
           type="button"
@@ -78,18 +58,38 @@ export function ProductCard({ product }: { product: Product }) {
             e.stopPropagation();
             openQuickView(product);
           }}
-          className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-[11px] font-bold text-navy shadow-sm backdrop-blur-sm transition-all duration-300 focus-visible:opacity-100 sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+          className="absolute bottom-1/2 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-[11px] font-bold text-navy shadow-sm backdrop-blur-sm transition-all duration-300 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          aria-label="Quick view"
         >
           Quick View
         </button>
       </div>
 
-      <div className="mt-3">
-        <Link to="/products/$slug" params={{ slug: product.slug }} className="block">
-          <p className="text-xs uppercase tracking-wider text-slate-400">{product.brand}</p>
-          <p className="mt-1 text-sm font-semibold text-slate-900">{product.title}</p>
-          <p className="mt-1 text-sm font-bold text-slate-950">{formatPrice(product.priceKobo)}</p>
-        </Link>
+      <div className="p-4">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{product.brand}</p>
+        <h3 className="mt-0.5 text-sm font-bold text-slate-900 truncate">{product.title}</h3>
+
+        <div className="mt-2 flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Star
+              key={i}
+              className={`h-3.5 w-3.5 ${i <= filled ? 'text-amber-400' : 'text-slate-300'}`}
+              aria-hidden="true"
+            />
+          ))}
+          <span className="ml-1 text-[11px] text-slate-500">{rating.toFixed(1)}</span>
+        </div>
+
+        <div className="mt-2 flex items-baseline gap-1">
+          <span className="text-sm font-extrabold text-slate-950">{formatPrice(product.priceKobo)}</span>
+          {compareAt && compareAt > product.priceKobo && (
+            <span className="text-xs line-through text-rose-400 ml-1">{formatPrice(compareAt)}</span>
+          )}
+        </div>
+
+        {discount && (
+          <p className="mt-0.5 text-[11px] font-bold text-emerald-600">-{discount}%</p>
+        )}
       </div>
     </div>
   );
