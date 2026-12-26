@@ -1,6 +1,6 @@
 const categories = [
   { label: 'Wears & Accessories', slug: 'wears', photo: '1551028719-00167b16eac5', desc: 'Clothing & extras' },
-  { label: 'Appliances', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Home & kitchen' },
+  { label: 'Appliances', slug: 'appliances', photo: '1570222094114-d054a817f626', desc: 'Home & kitchen' },
   { label: 'Footwear', slug: 'footwear', photo: '1542291026-7eec264c27ff', desc: 'Shoes & sandals' },
   { label: 'Bags', slug: 'bags', photo: '1553062407-98eeb64c6a62', desc: 'Handbags & luggage' },
   { label: 'Electronics', slug: 'electronics', photo: '1505740420928-5e560c06d30e', desc: 'Gadgets & tech' },
@@ -54,7 +54,7 @@ export const CollectionStrip = () => (
               <img
                 src={`https://images.unsplash.com/photo-${c.photo}?w=400&auto=format&fit=crop&q=80`}
                 alt={c.label}
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
@@ -69,7 +69,7 @@ export const CollectionStrip = () => (
     {/* Bottom: enticing CTA plane */}
     <a
       href="/products"
-      className="group mt-8 flex items-center justify-between rounded-3xl bg-gradient-to-r from-gold to-amber-400 px-8 py-6 shadow-lg transition hover:shadow-xl"
+      className="group mt-8 flex items-center justify-between rounded-3xl bg-gradient-to-r from-gold to-amber-400 px-8 py-6 shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl"
     >
       <div>
         <p className="text-xs font-bold uppercase tracking-widest text-navy/70">Not finding what you need?</p>
