@@ -7,13 +7,11 @@ const testimonials = [
   { name: "Folake A.", location: "Ibadan", text: "The personal touch is unmatched. They even helped me pick the right size over WhatsApp voice note.", rating: 5 },
 ];
 
-const ratingStars = `
-<svg width="14" height="14" viewBox="0 0 24 24" fill="#cfb13f"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-<svg width="14" height="14" viewBox="0 0 24 24" fill="#cfb13f"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-<svg width="14" height="14" viewBox="0 0 24 24" fill="#cfb13f"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-<svg width="14" height="14" viewBox="0 0 24 24" fill="#cfb13f"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-<svg width="14" height="14" viewBox="0 0 24 24" fill="#cfb13f"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
-`;
+const StarIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="#cfb13f">
+    <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+  </svg>
+);
 
 export const Testimonials = () => (
   <section className="w-full bg-navy py-16 border-t border-white/5">
@@ -25,7 +23,9 @@ export const Testimonials = () => (
           <div key={t.name} className="relative rounded-xl border border-white/10 bg-white/5 p-8 hover:bg-white/10 hover:border-gold/30 transition-all duration-300 flex flex-col h-full">
             <div className="absolute top-4 left-4 text-white/5 text-6xl italic">“</div>
             <div className="flex flex-wrap gap-1 mb-4">
-              {ratingStars}
+              {[1, 2, 3, 4, 5].map((n) => (
+                <StarIcon key={n} />
+              ))}
             </div>
             <p className="mb-6 text-sm text-white/80 leading-relaxed">“{t.text}”</p>
             <div className="mt-auto flex items-center justify-between gap-3 pt-4 border-t border-white/5">
