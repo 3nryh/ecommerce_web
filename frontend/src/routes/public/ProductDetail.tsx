@@ -18,9 +18,9 @@ export function ProductDetail() {
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
 
   if (error) return <p className="text-center py-16 text-red-600">{error.message}</p>;
-  if (!data) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
+  if (!data || !data.product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
 
-  const { product, related } = data;
+  const { product, related = [] } = data;
   const saved = isSaved(product.id);
   const soldOut = (product.stockCount ?? 10) <= 0;
 
@@ -101,8 +101,8 @@ export function ProductDetail() {
 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">
-              {[1, 2, 3, 4, 5].map(() => (
-                <Star key="star" className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+              {[1, 2, 3, 4, 5].map((_, i) => (
+                <Star key={`star-${i}`} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
               ))}
               <span className="ml-1 text-xs font-semibold text-slate-500">{product.ratingAvg?.toFixed(1) ?? '4.8'}</span>
             </div>

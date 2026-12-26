@@ -1,16 +1,14 @@
 import { Link } from '@tanstack/react-router';
-import { Heart, ShoppingCart, Menu, X } from 'lucide-react';
+import { ShoppingCart, Menu, X } from 'lucide-react';
 import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 import { useCart } from '../../store/cart';
 import { useUi } from '../../store/ui';
-import { useWishlist } from '../../store/wishlist';
 import { useState, useRef, useEffect } from 'react';
 
 export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   const { data: me } = useMe();
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
-  const wishCount = useWishlist((s) => s.items.length);
   const openCart = useUi((s) => s.setCartOpen);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -138,10 +136,6 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
               <ShoppingCart className="h-6 w-6" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-[#e5b93b] px-1.5 text-xs font-bold text-[#0b1320]">{count}</span>}
             </button>
-            <Link to="/account/wishlist" className={`relative p-1.5 transition-colors ${cartColor}`} aria-label="Wishlist">
-              <Heart className="h-6 w-6" />
-              {wishCount > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-[#e5b93b] px-1.5 text-xs font-bold text-[#0b1320]">{wishCount}</span>}
-            </Link>
             {me ? (
               <button onClick={logout} className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
                 Sign out
