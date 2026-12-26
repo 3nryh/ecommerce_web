@@ -13,7 +13,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   emailAndPassword: {
     enabled: true,
-    requireEmailVerification: false,
+    requireEmailVerification: true,
     sendResetPassword: ({ user, url }) =>
       sendEmail(user.email, 'Reset your HBstudio password', url),
   },
