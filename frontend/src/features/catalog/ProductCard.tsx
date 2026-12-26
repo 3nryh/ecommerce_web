@@ -47,14 +47,6 @@ export function ProductCard({ product }: { product: Product }) {
             OUT OF STOCK
           </span>
         )}
-
-        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0b1320]/90 to-transparent px-3 pb-3 pt-2 flex items-center justify-between gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <button
-            className="flex-1 bg-white px-3 py-1.5 rounded-lg text-[10px] font-bold text-[#0b1320] uppercase tracking-wider hover:bg-[#e5b93b] transition-colors"
-          >
-            Quick View
-          </button>
-        </div>
       </div>
 
       <div className="p-3">
