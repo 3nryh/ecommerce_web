@@ -1,8 +1,9 @@
-import { Link } from '@tanstack/react-router';
-import { Star } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Star, ShoppingCart } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { useUi } from '../../store/ui';
+import { useCart } from '../../store/cart';
 
 const badgeStyles: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
@@ -13,19 +14,33 @@ const badgeStyles: Record<string, string> = {
 };
 
 export function ProductCard({ product }: { product: Product }) {
+  const navigate = useNavigate();
   const openQuickView = useUi((s) => s.openQuickView);
+  const notify = useUi((s) => s.notify);
+  const addToCart = useCart((s) => s.add);
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
   const soldOut = (product.stockCount ?? 10) <= 0;
 
   const rating = product.ratingAvg ?? 0;
-  const filled = Math.max(0, Math.min(5, Math.round(rating)));
 
   const compareAt = product.compareAtKobo;
   const discount =
     compareAt && compareAt > product.priceKobo
       ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
       : null;
+
+  const handleAddToCart = () => {
+    if (soldOut) return;
+    addToCart(product);
+    notify('Added to cart');
+  };
+
+  const handleBuyNow = () => {
+    if (soldOut) return;
+    addToCart(product);
+    navigate({ to: '/checkout' });
+  };
 
   return (
     <div className="group bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
@@ -70,12 +85,8 @@ export function ProductCard({ product }: { product: Product }) {
         <h3 className="mt-0.5 text-sm font-bold text-slate-900 truncate">{product.title}</h3>
 
         <div className="mt-2 flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Star
-              key={i}
-              className={`h-3.5 w-3.5 ${i <= filled ? 'text-amber-400' : 'text-slate-300'}`}
-              aria-hidden="true"
-            />
+          {[1, 2, 3, 4, 5].map(() => (
+            <Star key="star" className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
           ))}
           <span className="ml-1 text-[11px] text-slate-500">{rating.toFixed(1)}</span>
         </div>
@@ -90,6 +101,26 @@ export function ProductCard({ product }: { product: Product }) {
         {discount && (
           <p className="mt-0.5 text-[11px] font-bold text-emerald-600">-{discount}%</p>
         )}
+
+        <div className="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            disabled={soldOut}
+            onClick={handleAddToCart}
+            className={`border border-slate-300 hover:border-[#0b1320] text-[#0b1320] text-xs font-semibold py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5 ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
+            Add to Cart
+          </button>
+          <button
+            type="button"
+            disabled={soldOut}
+            onClick={handleBuyNow}
+            className={`bg-[#e5b93b] hover:bg-[#d4a72c] text-[#0b1320] text-xs font-bold py-2 rounded-lg transition-colors shadow-sm ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            Buy Now
+          </button>
+        </div>
       </div>
     </div>
   );
