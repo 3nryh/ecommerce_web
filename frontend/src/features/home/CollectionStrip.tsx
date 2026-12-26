@@ -8,11 +8,11 @@ const categories = [
 ];
 
 export const CollectionStrip = () => (
-  <section className="mx-auto max-w-6xl px-5 py-16">
+  <section className="mx-auto max-w-6xl px-5 py-16 bg-navy">
     <div className="mb-8 text-center">
       <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-      <h2 className="text-3xl font-black text-navy">Collections</h2>
-      <p className="mt-2 text-sm text-gray-500">Find your style across every category</p>
+      <h2 className="text-3xl font-black text-white">Collections</h2>
+      <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
     </div>
 
     {/* Two-section vertical split */}
