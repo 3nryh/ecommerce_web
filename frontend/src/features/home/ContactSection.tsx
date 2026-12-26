@@ -26,7 +26,7 @@ export const ContactSection = () => {
   }
 
   return (
-    <section id="contact" className="scroll-mt-16 w-full bg-[#0b1320] py-16 border-b border-white/10">
+    <section id="contact" className="scroll-mt-16 w-full bg-navy py-16 border-b border-white/10">
       <div className="mx-auto max-w-3xl px-5">
         <div className="mb-10 text-center">
           <p className="mb-4 text-xs font-bold uppercase tracking-widest text-[#b4860b]">Get In Touch</p>
