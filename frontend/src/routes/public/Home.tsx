@@ -1,4 +1,3 @@
-import { Trending } from '../../features/home/Trending';
 import { About } from '../../features/home/About';
 import { CareGuide } from '../../features/home/CareGuide';
 import { CollectionStrip } from '../../features/home/CollectionStrip';
@@ -12,7 +11,6 @@ export const Home = () => (
     <Hero />
     <CollectionStrip />
     <NewArrivals />
-    <Trending />
     <Testimonials />
     <CareGuide />
     <About />
