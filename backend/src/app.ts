@@ -30,6 +30,7 @@ base.use('/api/auth/*', authRateLimit);
 base.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 export const app = base
+  .get('/', (c) => c.json({ status: 'ok', app: 'HBstudio' }))
   .get('/health', async (c) => {
     await db.execute(sql`select 1`);
     return c.json({ status: 'ok', app: 'HBstudio' });
