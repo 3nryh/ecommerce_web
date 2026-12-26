@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router';
-import { Star, ShoppingCart } from 'lucide-react';
+import { Heart, ShoppingCart, Star } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
+import { useUi } from '../../store/ui';
+import { useWishlist } from '../../store/wishlist';
 
 const badgeStyles: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
@@ -12,6 +14,8 @@ const badgeStyles: Record<string, string> = {
 };
 
 export function ProductCard({ product }: { product: Product }) {
+  const notify = useUi((s) => s.notify);
+  const { toggle: toggleWishlist, has: isSaved } = useWishlist();
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
   const soldOut = (product.stockCount ?? 10) <= 0;
@@ -23,6 +27,8 @@ export function ProductCard({ product }: { product: Product }) {
     compareAt && compareAt > product.priceKobo
       ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
       : null;
+
+  const saved = isSaved(product.id);
 
   return (
     <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
@@ -47,6 +53,20 @@ export function ProductCard({ product }: { product: Product }) {
             OUT OF STOCK
           </span>
         )}
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleWishlist(product);
+            notify(saved ? 'Removed from wishlist' : 'Saved to wishlist');
+          }}
+          className={`absolute top-2.5 left-2.5 z-20 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-slate-600 ${saved ? 'text-rose-500 fill-rose-500' : 'hover:text-rose-500'} transition-colors`}
+          aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
+        >
+          <Heart className="h-3.5 w-3.5" fill={saved ? 'rose-500' : 'none'} />
+        </button>
       </div>
 
       <div className="p-3">
@@ -60,14 +80,19 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="ml-1 text-[10px] text-slate-500">{rating.toFixed(1)}</span>
         </div>
 
-        <div className="mt-2 flex items-start justify-between">
-          <span className="text-sm font-bold text-[#0b1320]">{formatPrice(product.priceKobo)}</span>
+        <div className="flex items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
+          <span className="text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap">
+            {formatPrice(product.priceKobo)}
+          </span>
           {!soldOut && (
-            <div className="flex flex-col items-end gap-1">
-              <button className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#e5b93b] text-[#0b1320] flex items-center justify-center transition-colors" aria-label="Add to cart">
-                <ShoppingCart className="h-4 w-4" />
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-[#0b1320] flex items-center justify-center shrink-0 transition-colors"
+                aria-label="Add to cart"
+              >
+                <ShoppingCart className="h-3.5 w-3.5" />
               </button>
-              <button className="bg-[#e5b93b] hover:bg-[#b38910] text-[#0b1320] text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-colors shadow-sm whitespace-nowrap">
+              <button className="bg-[#e5b93b] hover:bg-[#d4a72c] text-[#0b1320] text-[11px] font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors">
                 Buy Now
               </button>
             </div>
