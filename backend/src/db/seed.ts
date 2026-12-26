@@ -41,6 +41,42 @@ const rows = [
     photo: '1508685096489-7aacd43bd3b1',
     collection: 'limited',
   },
+  {
+    title: 'Titan Horizon',
+    slug: 'titan-horizon',
+    brand: 'Titan',
+    tags: ['Hot'],
+    price: 75000,
+    photo: '1515483821233-6c9a6daa5e62',
+    collection: 'everyday',
+  },
+  {
+    title: 'Lumina Dive',
+    slug: 'lumina-dive',
+    brand: 'Lumina',
+    tags: ['Exclusive'],
+    price: 110000,
+    photo: '1556656792-5929a8958582',
+    collection: 'classics',
+  },
+  {
+    title: 'Chrono Sport',
+    slug: 'chrono-sport',
+    brand: 'Chrono',
+    tags: ['Classic'],
+    price: 140000,
+    photo: '1523381210434-271e8be1f52b',
+    collection: 'limited',
+  },
+  {
+    title: 'Royal Oak',
+    slug: 'royal-oak',
+    brand: 'Royal',
+    tags: ['Limited'],
+    price: 165000,
+    photo: '1517841905240-472988babdf9',
+    collection: 'limited',
+  },
 ];
 
 const seedCollections = [
