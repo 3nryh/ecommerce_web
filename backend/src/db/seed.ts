@@ -15,15 +15,6 @@ const rows = [
     collection: 'wears',
   },
   {
-    title: 'Gold Hoop Earrings',
-    slug: 'gold-hoop-earrings',
-    brand: 'Lumina',
-    tags: ['Hot'],
-    price: 28000,
-    photo: '1535632068939-bbb59428c925',
-    collection: 'jewelry',
-  },
-  {
     title: 'Smart Blender Pro',
     slug: 'smart-blender-pro',
     brand: 'HomeTech',
@@ -81,12 +72,11 @@ const rows = [
 
 const seedCollections = [
   { slug: 'wears', name: 'Wears', description: 'Clothing and apparel for every occasion.', sortOrder: 0 },
-  { slug: 'jewelry', name: 'Jewelry', description: 'Rings, necklaces, bracelets and more.', sortOrder: 1 },
-  { slug: 'appliances', name: 'Appliances', description: 'Home and kitchen appliances.', sortOrder: 2 },
-  { slug: 'footwear', name: 'Footwear', description: 'Shoes and sandals for every step.', sortOrder: 3 },
-  { slug: 'bags', name: 'Bags', description: 'Handbags, backpacks and luggage.', sortOrder: 4 },
-  { slug: 'electronics', name: 'Electronics', description: 'Gadgets and tech accessories.', sortOrder: 5 },
-  { slug: 'accessories', name: 'Accessories', description: 'Everyday essentials and extras.', sortOrder: 6 },
+  { slug: 'appliances', name: 'Appliances', description: 'Home and kitchen appliances.', sortOrder: 1 },
+  { slug: 'footwear', name: 'Footwear', description: 'Shoes and sandals for every step.', sortOrder: 2 },
+  { slug: 'bags', name: 'Bags', description: 'Handbags, backpacks and luggage.', sortOrder: 3 },
+  { slug: 'electronics', name: 'Electronics', description: 'Gadgets and tech accessories.', sortOrder: 4 },
+  { slug: 'accessories', name: 'Accessories', description: 'Everyday essentials and extras.', sortOrder: 5 },
 ];
 
 await db.insert(collectionsTable).values(seedCollections).onConflictDoNothing();
