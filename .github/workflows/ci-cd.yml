@@ -114,8 +114,8 @@ jobs:
             printf 'FRONTEND_URL=%s\n' "$FRONTEND_URL"
           } > backend/.env.test
       - run: pnpm --filter @hb/backend exec tsx scripts/reset.ts
-       - run: pnpm --filter @hb/backend exec tsx scripts/migrate.ts
-       - run: pnpm --filter @hb/backend test
+      - run: pnpm --filter @hb/backend exec tsx scripts/migrate.ts
+      - run: pnpm --filter @hb/backend test
 
   deploy:
     name: Deploy
