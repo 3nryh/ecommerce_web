@@ -9,7 +9,7 @@ export function Filters({ value, onChange }: { value: Values; onChange: (v: Valu
       aria-label={label}
       value={value[key] ?? ''}
       onChange={(e) => set(key, e.target.value)}
-      className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-navy focus:ring-1 focus:ring-[#e5b93b] focus:border-[#e5b93b] outline-none transition-colors"
+      className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-navy focus:ring-1 focus:ring-[#e5b93b] focus:border-[#e5b93b] outline-none transition-colors"
     >
       <option value="">{label}</option>
       {options.map((o) => <option key={o}>{o}</option>)}
@@ -24,7 +24,7 @@ export function Filters({ value, onChange }: { value: Values; onChange: (v: Valu
           placeholder="Search products"
           value={value.q ?? ''}
           onChange={(e) => set('q', e.target.value)}
-          className="rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-navy focus:ring-1 focus:ring-[#e5b93b] focus:border-[#e5b93b] outline-none transition-colors"
+          className="rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm text-navy focus:ring-1 focus:ring-[#e5b93b] focus:border-[#e5b93b] outline-none transition-colors"
         />
       </div>
       {select('brand', 'All brands', data?.brands)}
@@ -34,7 +34,7 @@ export function Filters({ value, onChange }: { value: Values; onChange: (v: Valu
         aria-label="Sort"
         value={value.sort ?? 'newest'}
         onChange={(e) => set('sort', e.target.value)}
-        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-navy focus:ring-1 focus:ring-[#e5b93b] focus:border-[#e5b93b] outline-none transition-colors"
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-navy focus:ring-1 focus:ring-[#e5b93b] focus:border-[#e5b93b] outline-none transition-colors"
       >
         <option value="newest">Newest</option>
         <option value="price-asc">Price: low to high</option>

@@ -86,7 +86,7 @@ export function ProductCard({ product }: { product: Product }) {
 
         <div className="mt-2 flex items-center gap-1">
           {[1, 2, 3, 4, 5].map(() => (
-            <Star key="star" className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+            <Star key="star" className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
           ))}
           <span className="ml-1 text-[11px] text-slate-500">{rating.toFixed(1)}</span>
         </div>
