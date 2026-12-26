@@ -1,5 +1,5 @@
 const categories = [
-  { label: 'Wears & Accessories', slug: 'wears', photo: '1521577668184-7a0d88a7379f', desc: 'Clothing & extras' },
+  { label: 'Wears & Accessories', slug: 'wears', photo: '1551028719-00167b16eac5', desc: 'Clothing & extras' },
   { label: 'Appliances', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Home & kitchen' },
   { label: 'Footwear', slug: 'footwear', photo: '1542291026-7eec264c27ff', desc: 'Shoes & sandals' },
   { label: 'Bags', slug: 'bags', photo: '1553062407-98eeb64c6a62', desc: 'Handbags & luggage' },
