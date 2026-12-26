@@ -1,9 +1,7 @@
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { Star, ShoppingCart } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
-import { useUi } from '../../store/ui';
-import { useCart } from '../../store/cart';
 
 const badgeStyles: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
@@ -14,10 +12,6 @@ const badgeStyles: Record<string, string> = {
 };
 
 export function ProductCard({ product }: { product: Product }) {
-  const navigate = useNavigate();
-  const openQuickView = useUi((s) => s.openQuickView);
-  const notify = useUi((s) => s.notify);
-  const addToCart = useCart((s) => s.add);
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
   const soldOut = (product.stockCount ?? 10) <= 0;
@@ -30,27 +24,15 @@ export function ProductCard({ product }: { product: Product }) {
       ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
       : null;
 
-  const handleAddToCart = () => {
-    if (soldOut) return;
-    addToCart(product);
-    notify('Added to cart');
-  };
-
-  const handleBuyNow = () => {
-    if (soldOut) return;
-    addToCart(product);
-    navigate({ to: '/checkout' });
-  };
-
   return (
-    <div className="group bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
-      <div className="relative aspect-square w-full bg-slate-50 overflow-hidden">
+    <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
+      <div className="relative aspect-[4/3] w-full bg-slate-50 overflow-hidden">
         <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
           <img
             src={(product.media?.images ?? [''])[0]}
             alt={product.title}
             loading="lazy"
-            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
 
@@ -66,61 +48,43 @@ export function ProductCard({ product }: { product: Product }) {
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openQuickView(product);
-          }}
-          className="absolute bottom-1/2 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/70 bg-white/90 px-4 py-2 text-[11px] font-bold text-navy shadow-sm backdrop-blur-sm transition-all duration-300 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-          aria-label="Quick view"
-        >
-          Quick View
-        </button>
+        <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#0b1320]/90 to-transparent px-3 pb-3 pt-2 flex items-center justify-between gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+          <button
+            className="flex-1 bg-white px-3 py-1.5 rounded-lg text-[10px] font-bold text-[#0b1320] uppercase tracking-wider hover:bg-[#e5b93b] transition-colors"
+          >
+            Quick View
+          </button>
+          {!soldOut && (
+            <button className="bg-[#e5b93b] text-[#0b1320] px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-[#b38910] transition-colors">
+              Buy Now
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="p-3.5">
+      <div className="p-3">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{product.brand}</p>
-        <h3 className="mt-0.5 text-sm font-bold text-slate-900 truncate">{product.title}</h3>
+        <h3 className="mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 truncate">{product.title}</h3>
 
         <div className="mt-2 flex items-center gap-1">
           {[1, 2, 3, 4, 5].map(() => (
-            <Star key="star" className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+            <Star key="star" className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
           ))}
-          <span className="ml-1 text-[11px] text-slate-500">{rating.toFixed(1)}</span>
+          <span className="ml-1 text-[10px] text-slate-500">{rating.toFixed(1)}</span>
         </div>
 
-        <div className="mt-2 flex items-baseline gap-1">
-          <span className="text-sm font-extrabold text-slate-950">{formatPrice(product.priceKobo)}</span>
-          {compareAt && compareAt > product.priceKobo && (
-            <span className="text-xs line-through text-rose-400 ml-1">{formatPrice(compareAt)}</span>
+        <div className="mt-2 flex items-center justify-between">
+          <span className="text-sm font-bold text-[#0b1320]">{formatPrice(product.priceKobo)}</span>
+          {!soldOut && (
+            <button className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#e5b93b] text-[#0b1320] flex items-center justify-center transition-colors" aria-label="Add to cart">
+              <ShoppingCart className="h-4 w-4" />
+            </button>
           )}
         </div>
 
         {discount && (
-          <p className="mt-0.5 text-[11px] font-bold text-emerald-600">-{discount}%</p>
+          <p className="mt-1 text-[10px] font-bold text-emerald-600">-{discount}%</p>
         )}
-
-        <div className="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-slate-100">
-          <button
-            type="button"
-            disabled={soldOut}
-            onClick={handleAddToCart}
-            className={`border border-slate-300 hover:border-[#0b1320] text-[#0b1320] text-xs font-semibold py-2 rounded-lg transition-colors flex items-center justify-center gap-1.5 ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
-            Add to Cart
-          </button>
-          <button
-            type="button"
-            disabled={soldOut}
-            onClick={handleBuyNow}
-            className={`bg-[#e5b93b] hover:bg-[#d4a72c] text-[#0b1320] text-xs font-bold py-2 rounded-lg transition-colors shadow-sm ${soldOut ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            Buy Now
-          </button>
-        </div>
       </div>
     </div>
   );
