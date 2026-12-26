@@ -10,30 +10,45 @@ const categories = [
 
 export const CollectionStrip = () => (
   <section className="mx-auto max-w-6xl px-5 py-16">
-    <div className="mb-8 text-center">
-      <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-      <h2 className="text-2xl font-black text-navy">Collections</h2>
+    <div className="mb-8 flex items-end justify-between">
+      <div>
+        <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
+        <h2 className="text-2xl font-black text-navy">Collections</h2>
+      </div>
+      <a href="/products" className="text-sm font-bold text-navy hover:text-gold">View all →</a>
     </div>
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7">
+    <div className="flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory">
       {categories.map((c) => (
         <a
           key={c.slug}
           href={`/products?collection=${c.slug}`}
-          className="group relative overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+          className="group relative shrink-0 snap-start overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl"
+          style={{ width: 'clamp(160px, 22vw, 240px)' }}
         >
-          <div className="aspect-square overflow-hidden">
+          <div className="aspect-[4/5] overflow-hidden">
             <img
-              src={`https://images.unsplash.com/photo-${c.photo}?w=400&auto=format&fit=crop&q=80`}
+              src={`https://images.unsplash.com/photo-${c.photo}?w=500&auto=format&fit=crop&q=80`}
               alt={c.label}
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
-          <figcaption className="absolute bottom-3 left-0 right-0 text-center text-sm font-bold text-white drop-shadow">
+          <div className="absolute inset-0 bg-gradient-to-t from-navy/75 via-transparent to-transparent" />
+          <figcaption className="absolute bottom-4 left-0 right-0 text-center text-base font-bold text-white drop-shadow">
             {c.label}
           </figcaption>
         </a>
       ))}
+      <a
+        href="/products"
+        className="group flex shrink-0 snap-start items-center justify-center rounded-2xl bg-navy text-white shadow-md transition hover:-translate-y-1 hover:shadow-xl"
+        style={{ width: 'clamp(160px, 22vw, 240px)', aspectRatio: '4/5' }}
+      >
+        <div className="text-center">
+          <div className="text-4xl font-black text-gold">→</div>
+          <p className="mt-2 text-sm font-bold">Explore all</p>
+          <p className="text-xs text-white/70">View catalog</p>
+        </div>
+      </a>
     </div>
   </section>
 );
