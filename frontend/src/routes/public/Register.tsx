@@ -58,7 +58,7 @@ export function Register() {
           </div>
           <p role="alert" className="text-sm text-red-600">{message}</p>
           <Button type="submit" disabled={!agreed || loading}>
-            {!agreed ? 'Agree to Terms to Continue' : loading ? 'Creating…' : 'CREATE ACCOUNT'}
+            {loading ? 'Creating…' : 'CREATE ACCOUNT'}
           </Button>
         </form>
 
