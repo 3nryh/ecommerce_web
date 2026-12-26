@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ShoppingCart, User } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 import { useCart } from '../../store/cart';
@@ -72,7 +72,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
                   onClick={() => setAccountOpen((v) => !v)}
                   className={`text-sm font-semibold flex items-center gap-1 ${linkColor} hover:text-gold`}
                 >
-                  My account <User className="h-3 w-3" />
+                  My account
                 </button>
                 {accountOpen && (
                   <div className={`${dropdownBg} absolute right-0 mt-2 w-48 rounded-xl shadow-lg py-2 z-50`}>

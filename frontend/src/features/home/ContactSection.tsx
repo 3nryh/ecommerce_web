@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Link } from '@tanstack/react-router';
 import { api } from '../../lib/api';
 import { useMe } from '../../hooks/useMe';
 import { Send } from 'lucide-react';
@@ -53,12 +52,12 @@ export const ContactSection = () => {
           <div className="mb-8 p-4 rounded-xl bg-white/5 border border-white/10 text-center text-sm text-slate-300">
             <p>
               Please{' '}
-              <Link
-                to="/login"
+              <a
+                href="/login?redirect=/contact"
                 className="text-[#e5b93b] font-semibold hover:underline transition-colors"
               >
                 sign in
-              </Link>{' '}
+              </a>{' '}
               to send us a message. Your message will be tracked against your account.
             </p>
           </div>
