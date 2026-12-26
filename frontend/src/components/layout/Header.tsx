@@ -6,7 +6,7 @@ import { useCart } from '../../store/cart';
 import { useUi } from '../../store/ui';
 import { useState } from 'react';
 
-export function Header({ overlay = false }: { overlay?: boolean }) {
+export function Header({ overlay = false, dark = false }: { overlay?: boolean; dark?: boolean }) {
   const { data: me } = useMe();
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
   const openCart = useUi((s) => s.setCartOpen);
@@ -16,34 +16,47 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
     localStorage.removeItem('hb_token');
     window.location.assign('/');
   };
+
+  const isLightText = overlay || dark;
+  const headerBg = overlay
+    ? 'h-16 absolute top-0 left-0 right-0 z-50'
+    : dark
+      ? 'h-16 bg-navy border-b sticky top-0 z-40 shadow-sm'
+      : 'h-16 bg-white border-b sticky top-0 z-40 shadow-sm';
+  const linkColor = isLightText ? 'text-white hover:text-gold' : 'text-navy hover:text-gold';
+  const cartColor = isLightText ? 'text-slate-200 hover:text-white' : 'text-navy hover:text-gold';
+  const brandColor = isLightText ? 'text-white' : 'text-navy';
+  const menuColor = isLightText ? 'text-white' : 'text-navy';
+  const signOutColor = isLightText ? 'text-white underline' : 'text-navy underline';
+
   return (
     <>
-      <header className={overlay ? "h-16 absolute top-0 left-0 right-0 z-50" : "h-16 bg-white border-b sticky top-0 z-40 shadow-sm"}>
+      <header className={headerBg}>
         <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2">
-            <span className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-black ${overlay ? 'bg-gold text-navy' : 'bg-gold text-navy'}`}>HB</span>
-            <span className={`font-black tracking-wide ${overlay ? 'text-white' : 'text-navy'}`}>HBstudio</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gold text-xs font-black text-navy">HB</span>
+            <span className={`font-black tracking-wide ${brandColor}`}>HBstudio</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
-            <Link to="/" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Home</Link>
-            <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Catalog</Link>
-            <a href="/#contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</a>
+            <Link to="/" className={`text-sm font-semibold ${linkColor}`}>Home</Link>
+            <Link to="/products" className={`text-sm font-semibold ${linkColor}`}>Catalog</Link>
+            <a href="/#contact" className={`text-sm font-semibold ${linkColor}`}>Contact</a>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${overlay ? 'text-slate-200 hover:text-white' : 'text-navy hover:text-gold'}`} aria-label="Cart">
+            <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${cartColor}`} aria-label="Cart">
               <ShoppingCart className="h-6 w-6" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
               <div className="hidden md:flex items-center gap-3">
-                {me.role === 'admin' && <Link to="/admin" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Admin</Link>}
-                <Link to="/account" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>My account</Link>
-                <button onClick={logout} className={`text-sm font-semibold underline ${overlay ? 'text-white' : 'text-navy'}`}>Log out</button>
+                {me.role === 'admin' && <Link to="/admin" className={`text-sm font-semibold ${linkColor}`}>Admin</Link>}
+                <Link to="/account" className={`text-sm font-semibold ${linkColor}`}>My account</Link>
+                <button onClick={logout} className={`text-sm font-semibold ${signOutColor}`}>Log out</button>
               </div>
             ) : (
               <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">Sign in</Link>
             )}
-            <button onClick={() => setOpen((v) => !v)} className={`p-1 text-2xl font-semibold md:hidden ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Menu">{open ? '✕' : '☰'}</button>
+            <button onClick={() => setOpen((v) => !v)} className={`p-1 text-2xl font-semibold md:hidden ${menuColor}`} aria-label="Menu">{open ? '✕' : '☰'}</button>
             {open && (
               <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px] md:hidden">
                 <div className="flex flex-col gap-1">

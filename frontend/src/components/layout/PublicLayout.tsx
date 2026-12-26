@@ -5,12 +5,16 @@ import { Toast } from '../ui/Toast';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+
 export function PublicLayout() {
-  const isHome = useLocation().pathname === '/';
+  const location = useLocation();
+  const isHome = location.pathname === '/';
+  const isAuth = AUTH_PATHS.includes(location.pathname);
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden">
-      <Header overlay={isHome} />
-      <main className={isHome ? 'flex-1' : 'mx-auto w-full max-w-6xl flex-1 p-4'}>
+      <Header overlay={isHome} dark={isAuth} />
+      <main className={isHome || isAuth ? 'flex-1' : 'mx-auto w-full max-w-6xl flex-1 p-4'}>
         <Outlet />
       </main>
       <Footer />
