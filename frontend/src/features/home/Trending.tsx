@@ -5,7 +5,7 @@ export function Trending() {
   const { data } = useProducts({ sort: 'top-sold' });
   const items = data?.items ?? [];
   return (
-    <section className="mx-auto max-w-6xl px-5 py-16 max-h-screen overflow-y-auto">
+    <section className="mx-auto max-w-6xl px-5 py-16">
       <div className="mb-6 flex items-center gap-2">
         <span className="text-xl text-[#c9a96e]">★</span>
         <h2 className="text-2xl font-black text-[#333a4a]">Trending Now</h2>

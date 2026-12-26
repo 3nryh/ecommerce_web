@@ -23,5 +23,5 @@ button, input, select, textarea { font: inherit; }
 
 .hero-zoom { zoom: 1.25; }
 @media (max-width: 639px) {
-  .hero-zoom { zoom: 0.9; }
+  .hero-zoom { zoom: 1.1; }
 }
