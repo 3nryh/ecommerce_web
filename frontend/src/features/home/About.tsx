@@ -1,44 +1,28 @@
+import { ShieldCheck, MessageCircle, Truck, RotateCcw } from 'lucide-react';
+
 const promises = [
   {
     title: 'Authenticated',
     desc: 'Every product verified for genuine quality.',
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfb13f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-      </svg>
-    ),
+    Icon: ShieldCheck,
   },
   {
     title: 'Personal Service',
     desc: 'Direct WhatsApp support. No bots, no queues.',
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfb13f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M17 12v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5z" />
-        <path d="M3 17v-5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v5z" />
-      </svg>
-    ),
+    Icon: MessageCircle,
   },
   {
     title: 'Nationwide',
     desc: 'Delivered to your door, anywhere in Nigeria.',
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfb13f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 10v4c0 1-1 2-2 2h-2c-1 0-2-1-2-2v-4c0-1-1-2-2-2h-2c-1 0-2 1-2 2v4c0 1-1 2-2 2H7c-1 0-2-1-2-2v-4c0-1-1-2-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3z" />
-        <path d="m9 8 1.5 1.5L14 11l3-3L21 8z" />
-      </svg>
-    ),
+    Icon: Truck,
   },
   {
     title: 'Easy Returns',
     desc: 'Hassle-free returns within 7 days of delivery.',
-    icon: (
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#cfb13f" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M1 4l4 6m0 0L4 10m9 14l9-9" />
-        <path d="M4 10l2 4m-2-4L8 14m-4-4L4 10z" />
-      </svg>
-    ),
+    Icon: RotateCcw,
   },
 ];
+
 export const About = () => (
   <section className="w-full bg-navy py-16 border-t border-white/5">
     <div className="mx-auto max-w-6xl px-5 text-center">
@@ -51,11 +35,13 @@ export const About = () => (
         service, genuine pieces. No shortcuts.
       </p>
       <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-4">
-        {promises.map((p) => (
-          <div key={p.title} className="relative group rounded-xl border border-white/10 bg-white/5 p-8 hover:bg-white/10 hover:border-gold/30 transition-all duration-300">
-            <div className="mb-4">{p.icon}</div>
-            <h3 className="mb-2 font-bold text-white">{p.title}</h3>
-            <p className="text-sm text-white/60 leading-relaxed">{p.desc}</p>
+        {promises.map(({ title, desc, Icon }) => (
+          <div key={title} className="relative group rounded-xl border border-white/10 bg-white/5 p-8 hover:bg-white/10 hover:border-gold/30 transition-all duration-300 flex flex-col items-center">
+            <div className="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto mb-4 group-hover:bg-amber-500/20 transition-colors duration-300">
+              <Icon className="w-5 h-5 text-gold" />
+            </div>
+            <h3 className="mb-2 font-bold text-white">{title}</h3>
+            <p className="text-sm text-white/60 text-center leading-relaxed">{desc}</p>
           </div>
         ))}
       </div>
