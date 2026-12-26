@@ -8,7 +8,7 @@ import { Header } from './Header';
 export function PublicLayout() {
   const isHome = useLocation().pathname === '/';
   return (
-    <div className="flex min-h-screen flex-col overflow-x-hidden bg-navy text-cream">
+    <div className="flex min-h-screen flex-col overflow-x-hidden">
       <Header overlay={isHome} />
       <main className={isHome ? 'flex-1' : 'mx-auto w-full max-w-6xl flex-1 p-4'}>
         <Outlet />

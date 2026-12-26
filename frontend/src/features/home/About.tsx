@@ -7,8 +7,8 @@ const promises = [
 
 export const About = () => (
   <section className="mx-auto max-w-3xl px-5 py-16 text-center">
-    <h2 className="mb-4 text-xl font-black text-white">Our Story</h2>
-    <p className="mb-8 text-sm text-white/70">
+    <h2 className="mb-4 text-xl font-black text-navy">Our Story</h2>
+    <p className="mb-8 text-sm text-gray-600">
       HBstudio started from a simple frustration: great products were either impossible to find in
       Nigeria, or came with ridiculous markups. We set out to fix that. From wears and jewelry to
       appliances and electronics, we bring you authentic products at fair prices. Small team, personal
@@ -17,8 +17,8 @@ export const About = () => (
     <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-4">
       {promises.map(([title, desc]) => (
         <div key={title}>
-          <h3 className="font-bold text-white">{title}</h3>
-          <p className="text-sm text-white/60">{desc}</p>
+          <h3 className="font-bold text-navy">{title}</h3>
+          <p className="text-sm text-gray-500">{desc}</p>
         </div>
       ))}
     </div>
