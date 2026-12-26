@@ -20,7 +20,7 @@ export const CollectionStrip = () => (
       {/* Left: featured big tile */}
       <a
         href="/products"
-        className="group relative overflow-hidden rounded-3xl bg-navy shadow-xl"
+        className="group relative hidden overflow-hidden rounded-3xl bg-navy shadow-xl md:flex"
         style={{ minHeight: '420px' }}
       >
         <img
