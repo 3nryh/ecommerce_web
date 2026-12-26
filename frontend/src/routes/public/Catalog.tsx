@@ -56,12 +56,12 @@ export function Catalog() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-10 max-w-7xl mx-auto px-6">
             {data.items.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>
-          <div className="mt-12 flex justify-center gap-4">
-            <button disabled={page <= 1} onClick={() => go(page - 1)} className="disabled:opacity-30 disabled:cursor-not-allowed px-3 py-1.5 text-sm border border-slate-200 rounded-lg text-navy hover:bg-slate-50">
+          <div className="flex items-center justify-center gap-3 my-10">
+            <button disabled={page <= 1} onClick={() => go(page - 1)} className={`inline-flex items-center justify-center h-9 px-4 rounded-xl border border-slate-200 text-xs font-semibold transition-colors ${page <= 1 ? 'opacity-40 cursor-not-allowed' : 'text-navy hover:bg-slate-50'}`}>
               Previous
             </button>
-            <span className="text-sm font-semibold text-navy">{page} of {data.pages}</span>
-            <button disabled={page >= data.pages} onClick={() => go(page + 1)} className="disabled:opacity-30 disabled:cursor-not-allowed px-3 py-1.5 text-sm border border-slate-200 rounded-lg text-navy hover:bg-slate-50">
+            <span className="inline-flex items-center h-9 px-2 text-xs font-medium text-slate-600">{page} of {data.pages}</span>
+            <button disabled={page >= data.pages} onClick={() => go(page + 1)} className={`inline-flex items-center justify-center h-9 px-4 rounded-xl border border-slate-200 text-xs font-semibold transition-colors text-navy hover:bg-[#0b1320] hover:text-[#e5b93b] ${page >= data.pages ? 'opacity-40 cursor-not-allowed' : ''}`}>
               Next
             </button>
           </div>
