@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, User } from 'lucide-react';
 import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 import { useCart } from '../../store/cart';
@@ -10,7 +10,8 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
   const { data: me } = useMe();
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
   const openCart = useUi((s) => s.setCartOpen);
-  const [open, setOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const logout = async () => {
     await authClient.signOut();
     localStorage.removeItem('hb_token');
@@ -29,6 +30,30 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
   const menuColor = isLightText ? 'text-white' : 'text-navy';
   const signOutColor = isLightText ? 'text-white underline' : 'text-navy underline';
 
+  const dropdownBg = isLightText ? 'bg-white border border-slate-200' : 'bg-navy border border-white/10';
+  const dropdownItemHover = isLightText ? 'hover:bg-slate-50' : 'hover:bg-white/10';
+  const dropdownLinkText = isLightText ? 'text-slate-700 hover:text-gold' : 'text-white hover:text-gold';
+
+  const accountItems = (
+    <>
+      <Link to="/account/profile" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+        Profile
+      </Link>
+      <Link to="/account/addresses" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+        Addresses
+      </Link>
+      <Link to="/account/orders" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+        Orders
+      </Link>
+      <Link to="/account/wishlist" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+        Wishlist
+      </Link>
+      <button onClick={logout} className={`block w-full px-4 py-2 text-sm font-semibold ${signOutColor} text-left`}>
+        Log out
+      </button>
+    </>
+  );
+
   return (
     <>
       <header className={headerBg}>
@@ -41,6 +66,25 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
             <Link to="/" className={`text-sm font-semibold ${linkColor}`}>Home</Link>
             <Link to="/products" className={`text-sm font-semibold ${linkColor}`}>Catalog</Link>
             <Link to="/contact" className={`text-sm font-semibold ${linkColor}`}>Contact</Link>
+            {me ? (
+              <div className="relative">
+                <button
+                  onClick={() => setAccountOpen((v) => !v)}
+                  className={`text-sm font-semibold flex items-center gap-1 ${linkColor} hover:text-gold`}
+                >
+                  My account <User className="h-3 w-3" />
+                </button>
+                {accountOpen && (
+                  <div className={`${dropdownBg} absolute right-0 mt-2 w-48 rounded-xl shadow-lg py-2 z-50`}>
+                    {accountItems}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">
+                Sign in
+              </Link>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${cartColor}`} aria-label="Cart">
@@ -48,28 +92,25 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
-              <div className="hidden md:flex items-center gap-3">
-                {me.role === 'admin' && <Link to="/admin" className={`text-sm font-semibold ${linkColor}`}>Admin</Link>}
-                <Link to="/account" className={`text-sm font-semibold ${linkColor}`}>My account</Link>
-                <button onClick={logout} className={`text-sm font-semibold ${signOutColor}`}>Log out</button>
-              </div>
+              <button onClick={logout} className={`text-sm font-semibold ${signOutColor}`}>
+                Log out
+              </button>
             ) : (
-              <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">Sign in</Link>
+              <button
+                onClick={() => setMenuOpen((v) => !v)}
+                className={`p-1 text-2xl font-semibold md:hidden ${menuColor}`}
+                aria-label="Menu"
+              >
+                {menuOpen ? '✕' : '☰'}
+              </button>
             )}
-            <button onClick={() => setOpen((v) => !v)} className={`p-1 text-2xl font-semibold md:hidden ${menuColor}`} aria-label="Menu">{open ? '✕' : '☰'}</button>
-            {open && (
+            {menuOpen && (
               <div className="absolute right-4 top-16 z-50 bg-navy border border-white/10 rounded-lg shadow-xl py-3 min-w-[180px] md:hidden">
                 <div className="flex flex-col gap-1">
-                  <Link to="/" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Home</Link>
-                  <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Catalog</Link>
-                  <Link to="/contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</Link>
-                  {me ? (
-                    <>
-                      <Link to="/account" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">My account</Link>
-                      {me.role === 'admin' && <Link to="/admin" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Admin</Link>}
-                      <button onClick={logout} className="block w-full px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 text-left underline">Log out</button>
-                    </>
-                  ) : null}
+                  <Link to="/" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Home</Link>
+                  <Link to="/products" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Catalog</Link>
+                  <Link to="/contact" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</Link>
+                  <Link to="/login" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Sign in</Link>
                 </div>
               </div>
             )}
