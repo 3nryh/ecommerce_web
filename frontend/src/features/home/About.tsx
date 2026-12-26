@@ -2,6 +2,7 @@ const promises = [
   ['Authenticated', 'Every product verified for genuine quality.'],
   ['Personal Service', 'Direct WhatsApp support. No bots, no queues.'],
   ['Nationwide', 'Delivered to your door, anywhere in Nigeria.'],
+  ['Easy Returns', 'Hassle-free returns within 7 days of delivery.'],
 ];
 
 export const About = () => (
@@ -9,10 +10,11 @@ export const About = () => (
     <h2 className="mb-4 text-xl font-black text-navy">Our Story</h2>
     <p className="mb-8 text-sm text-gray-600">
       HBstudio started from a simple frustration: great products were either impossible to find in
-      Nigeria, or came with ridiculous markups. We set out to fix that. Small team, personal service,
-      authentic pieces. No shortcuts.
+      Nigeria, or came with ridiculous markups. We set out to fix that. From wears and jewelry to
+      appliances and electronics, we bring you authentic products at fair prices. Small team, personal
+      service, genuine pieces. No shortcuts.
     </p>
-    <div className="grid gap-6 sm:grid-cols-3">
+    <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-4">
       {promises.map(([title, desc]) => (
         <div key={title}>
           <h3 className="font-bold text-navy">{title}</h3>

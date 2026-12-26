@@ -1,11 +1,11 @@
 import { Card } from '../../components/ui/Card';
 
 const testimonials = [
-  { name: "Chidi O.", location: "Ikeja, Lagos", text: "My Apex Automatic arrived in 4 days. The packaging felt like unboxing a ₦500k watch.", rating: 5 },
-  { name: "Amara K.", location: "Port Harcourt", text: "Finally, a Nigerian store that understands premium. The WhatsApp support was instant.", rating: 5 },
-  { name: "Tunde B.", location: "Abuja", text: "Third purchase this year. Every piece is authenticated and exactly as described.", rating: 5 },
-  { name: "Ngozi E.", location: "Lekki, Lagos", text: "Bought the Summit Gold for my husband. He has not stopped talking about it. Worth every kobo.", rating: 5 },
-  { name: "Ibrahim S.", location: "Kano", text: "Delivery to the North was seamless. The watch arrived in perfect condition with all papers intact.", rating: 5 },
+  { name: "Chidi O.", location: "Ikeja, Lagos", text: "My order arrived in 4 days, perfectly packaged. The quality is exactly as described. Will definitely shop again.", rating: 5 },
+  { name: "Amara K.", location: "Port Harcourt", text: "Finally, a Nigerian store that understands premium. The WhatsApp support was instant and helpful.", rating: 5 },
+  { name: "Tunde B.", location: "Abuja", text: "Third purchase this year. Every product is authentic and exactly as described. Highly recommend.", rating: 5 },
+  { name: "Ngozi E.", location: "Lekki, Lagos", text: "Bought a gift for my husband. He has not stopped talking about it. Worth every kobo.", rating: 5 },
+  { name: "Ibrahim S.", location: "Kano", text: "Delivery to the North was seamless. The product arrived in perfect condition with all papers intact.", rating: 5 },
   { name: "Folake A.", location: "Ibadan", text: "The personal touch is unmatched. They even helped me pick the right size over WhatsApp voice note.", rating: 5 },
 ];
 
