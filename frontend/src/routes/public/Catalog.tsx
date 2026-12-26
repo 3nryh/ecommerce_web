@@ -10,7 +10,7 @@ export function Catalog() {
   const { data, error } = useProducts(filters);
   const page = data?.page ?? 1;
   const go = (n: number) => setFilters({ ...filters, page: String(n) });
-  const itemCount = data?.items.length ?? 0;
+  const itemCount = data?.total ?? 0;
   return (
     <>
       <section className="bg-[#0b1320] border-t border-white/10 py-14 relative overflow-hidden">
