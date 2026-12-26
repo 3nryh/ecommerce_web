@@ -4,7 +4,7 @@ import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 import { useCart } from '../../store/cart';
 import { useUi } from '../../store/ui';
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 
 export function Header({ overlay = false, dark = false }: { overlay?: boolean; dark?: boolean }) {
   const { data: me } = useMe();
@@ -12,11 +12,22 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
   const openCart = useUi((s) => s.setCartOpen);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
   const logout = async () => {
     await authClient.signOut();
     localStorage.removeItem('hb_token');
     window.location.assign('/');
   };
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
+        setAccountOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const isLightText = overlay || dark;
   const headerBg = overlay
@@ -28,7 +39,6 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
   const cartColor = isLightText ? 'text-slate-200 hover:text-white' : 'text-navy hover:text-gold';
   const brandColor = isLightText ? 'text-white' : 'text-navy';
   const menuColor = isLightText ? 'text-white' : 'text-navy';
-  const signOutColor = isLightText ? 'text-white underline' : 'text-navy underline';
 
   const dropdownBg = isLightText ? 'bg-white border border-slate-200' : 'bg-navy border border-white/10';
   const dropdownItemHover = isLightText ? 'hover:bg-slate-50' : 'hover:bg-white/10';
@@ -53,7 +63,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
       <Link to="/account/wishlist" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
         Wishlist
       </Link>
-      <button onClick={logout} className={`block w-full px-4 py-2 text-sm font-semibold ${signOutColor} text-left`}>
+      <button onClick={logout} className={`block w-full px-4 py-2 text-sm font-semibold text-[#e5b93b] hover:text-[#0b1320] hover:bg-white/20 rounded-lg transition-colors text-left`}>
         Log out
       </button>
     </>
@@ -72,7 +82,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
             <Link to="/products" className={`text-sm font-semibold ${linkColor}`}>Catalog</Link>
             <Link to="/contact" className={`text-sm font-semibold ${linkColor}`}>Contact</Link>
             {me ? (
-              <div className="relative">
+              <div ref={accountRef} className="relative">
                 <button
                   onClick={() => setAccountOpen((v) => !v)}
                   className={`text-sm font-semibold flex items-center gap-1 ${linkColor} hover:text-gold`}
@@ -93,7 +103,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-gold px-1.5 text-xs font-bold text-navy">{count}</span>}
             </button>
             {me ? (
-              <button onClick={logout} className={`text-sm font-semibold ${signOutColor}`}>
+              <button onClick={logout} className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">
                 Log out
               </button>
             ) : (
