@@ -36,6 +36,11 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
 
   const accountItems = (
     <>
+      {me && me.role === 'admin' && (
+        <Link to="/admin" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+          Dashboard
+        </Link>
+      )}
       <Link to="/account/profile" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
         Profile
       </Link>
