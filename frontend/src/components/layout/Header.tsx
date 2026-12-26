@@ -80,11 +80,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
                   </div>
                 )}
               </div>
-            ) : (
-              <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">
-                Sign in
-              </Link>
-            )}
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${cartColor}`} aria-label="Cart">
@@ -96,6 +92,11 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
                 Log out
               </button>
             ) : (
+              <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">
+                Sign in
+              </Link>
+            )}
+            {!me && (
               <button
                 onClick={() => setMenuOpen((v) => !v)}
                 className={`p-1 text-2xl font-semibold md:hidden ${menuColor}`}
