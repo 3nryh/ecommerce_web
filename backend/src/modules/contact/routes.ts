@@ -5,6 +5,17 @@ import { db } from '../../db/client';
 import { contactMessages } from '../../db/schema';
 import { loadSecrets } from '../../lib/secrets';
 
+const contactTarget = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine(
+    (value) =>
+      z.string().email().safeParse(value).success || /^[\d\s+()-]{7,}$/.test(value),
+    'Enter a valid email or phone number',
+  );
+
 export const contactRoutes = new Hono()
   .get('/', async (c) => {
     const { phone } = await loadSecrets();
@@ -19,7 +30,7 @@ export const contactRoutes = new Hono()
       'json',
       z.object({
         name: z.string().min(1),
-        email: z.string().email(),
+        email: contactTarget,
         message: z.string().min(1),
       }),
     ),

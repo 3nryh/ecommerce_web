@@ -26,7 +26,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
             <Link to="/" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Home</Link>
             <Link to="/products" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Catalog</Link>
-            <Link to="/" hash="#contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</Link>
+            <a href="/#contact" className={`text-sm font-semibold hover:text-gold ${overlay ? 'text-white' : 'text-navy'}`}>Contact</a>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => openCart(true)} className={`relative p-1.5 text-lg font-semibold ${overlay ? 'text-white' : 'text-navy'}`} aria-label="Cart">
@@ -48,7 +48,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
                 <div className="flex flex-col gap-1">
                   <Link to="/" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Home</Link>
                   <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Catalog</Link>
-                  <Link to="/" hash="#contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</Link>
+                  <a href="/#contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</a>
                   {me ? (
                     <>
                       <Link to="/account" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">My account</Link>

@@ -32,28 +32,28 @@ export const Faq = () => {
   const [open, setOpen] = useState<number | null>(0);
 
   return (
-    <section className="w-full bg-navy py-16 border-t border-white/5">
+    <section id="faq" className="w-full bg-white py-16 border-b border-slate-200">
       <div className="mx-auto max-w-3xl px-5">
-        <p className="mb-4 text-center text-xs font-bold uppercase tracking-widest text-gold">Support &amp; FAQ</p>
-        <h2 className="mb-10 text-center text-3xl font-black text-white">Common Questions</h2>
+        <p className="mb-4 text-center text-xs font-bold uppercase tracking-widest text-[#b4860b]">Support &amp; FAQ</p>
+        <h2 className="mb-10 text-center text-3xl font-black text-[#0b1320]">Common Questions</h2>
         <div className="space-y-3">
           {faqs.map((f, i) => {
             const isOpen = open === i;
             return (
-              <div key={f.q} className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
+              <div key={f.q} className="rounded-xl border border-slate-200 bg-slate-50 overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setOpen(isOpen ? null : i)}
                   className="flex w-full items-center justify-between gap-4 px-6 py-4 text-left"
                 >
-                  <span className="text-sm font-bold text-white">{f.q}</span>
-                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gold/30 text-gold transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
+                  <span className="text-sm font-bold text-[#0b1320]">{f.q}</span>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#b4860b]/30 text-[#b4860b] transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`}>
                     <ChevronDown size={16} />
                   </span>
                 </button>
                 <div className={`grid transition-all duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                   <div className="overflow-hidden">
-                    <p className="px-6 pb-5 text-sm leading-relaxed text-white/70">{f.a}</p>
+                    <p className="px-6 pb-5 text-sm leading-relaxed text-slate-600">{f.a}</p>
                   </div>
                 </div>
               </div>
