@@ -25,7 +25,7 @@ export function Hero() {
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/60"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16 pt-20 scale-[0.85] origin-center lg:scale-100">
+      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16 pt-20" style={{ zoom: 1.25 }}>
         <div className="space-y-6 max-w-xl">
           <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
           <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
