@@ -21,6 +21,7 @@ import { Login } from './routes/public/Login';
 import { ProductDetail } from './routes/public/ProductDetail';
 import { Register } from './routes/public/Register';
 import { ResetPassword } from './routes/public/ResetPassword';
+import { VerifyCode } from './routes/public/VerifyCode';
 import { VerifyEmail } from './routes/public/VerifyEmail';
 
 const root = createRootRoute({ component: PublicLayout });
@@ -47,6 +48,7 @@ export const router = createRouter({
     page('/login', Login),
     page('/register', Register),
     page('/forgot-password', ForgotPassword),
+    page('/verify-code', VerifyCode),
     page('/reset-password', ResetPassword),
     page('/verify-email', VerifyEmail),
     member.addChildren([

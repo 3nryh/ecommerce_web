@@ -5,7 +5,7 @@ import { Toast } from '../ui/Toast';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
-const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/verify-code', '/reset-password'];
 
 export function PublicLayout() {
   const location = useLocation();

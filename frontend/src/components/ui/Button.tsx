@@ -1,8 +1,15 @@
 import type { ButtonHTMLAttributes } from 'react';
 
-export const Button = (props: ButtonHTMLAttributes<HTMLButtonElement>) => (
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  onClick?: () => void;
+};
+
+export const Button = ({ onClick, className, children, ...props }: ButtonProps) => (
   <button
+    onClick={onClick}
     {...props}
-    className="w-full rounded-xl bg-[#e5b93b] px-4 py-3 font-semibold text-[#0b1320] hover:bg-[#d4a72c] transition-all duration-200 shadow-sm disabled:opacity-50 disabled:pointer-events-none"
-  />
+    className={`w-full py-3.5 rounded-full bg-[#e5b93b] hover:bg-[#d4a72c] text-[#0b1320] text-xs font-extrabold tracking-widest uppercase shadow-sm transition-all disabled:opacity-50 disabled:pointer-events-none ${className ?? ''}`}
+  >
+    {children}
+  </button>
 );
