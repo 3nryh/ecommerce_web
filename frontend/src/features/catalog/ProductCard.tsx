@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Star } from 'lucide-react';
+import { Star, ShoppingCart } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 
@@ -63,9 +63,14 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-2 flex items-start justify-between">
           <span className="text-sm font-bold text-[#0b1320]">{formatPrice(product.priceKobo)}</span>
           {!soldOut && (
-            <button className="bg-[#e5b93b] hover:bg-[#b38910] text-[#0b1320] text-[10px] sm:text-xs font-bold px-3 py-1.5 sm:py-2 rounded-lg transition-colors shadow-sm whitespace-nowrap">
-              Buy Now
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              <button className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#e5b93b] text-[#0b1320] flex items-center justify-center transition-colors" aria-label="Add to cart">
+                <ShoppingCart className="h-4 w-4" />
+              </button>
+              <button className="bg-[#e5b93b] hover:bg-[#b38910] text-[#0b1320] text-[10px] sm:text-xs font-bold px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg transition-colors shadow-sm whitespace-nowrap">
+                Buy Now
+              </button>
+            </div>
           )}
         </div>
 
