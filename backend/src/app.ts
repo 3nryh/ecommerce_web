@@ -24,7 +24,15 @@ import { wishlistRoutes } from './modules/wishlist/routes';
 const base = new Hono();
 base.use(requestLogger);
 base.use('*', bodyLimit({ maxSize: 100 * 1024 }));
-base.use(cors({ origin: env.FRONTEND_URL, exposeHeaders: ['set-auth-token'] }));
+base.use(
+  cors({
+    origin:
+      env.NODE_ENV === 'development'
+        ? [env.FRONTEND_URL, 'http://localhost:5173']
+        : env.FRONTEND_URL,
+    exposeHeaders: ['set-auth-token'],
+  }),
+);
 base.use(rateLimit(120));
 base.use('/api/auth/*', authRateLimit);
 base.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));

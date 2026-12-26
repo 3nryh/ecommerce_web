@@ -123,7 +123,7 @@ await db.insert(account).values({
     accountId: adminId,
   providerId: 'credential',
   password: adminPassword,
-}).onConflictDoUpdate({ target: account.id, set: { accountId: 'henrysmart7878@gmail.com', password: adminPassword } });
+}).onConflictDoUpdate({ target: account.id, set: { accountId: adminId, password: adminPassword } });
 
 console.log('Seeded admin: henrysmart7878@gmail.com / tolulope');
 console.log('Seeded sample collections and products');
