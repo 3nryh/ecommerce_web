@@ -54,11 +54,6 @@ export function ProductCard({ product }: { product: Product }) {
           >
             Quick View
           </button>
-          {!soldOut && (
-            <button className="bg-[#e5b93b] text-[#0b1320] px-3 py-1.5 rounded-lg text-[10px] font-bold hover:bg-[#b38910] transition-colors">
-              Buy Now
-            </button>
-          )}
         </div>
       </div>
 
@@ -73,12 +68,17 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="ml-1 text-[10px] text-slate-500">{rating.toFixed(1)}</span>
         </div>
 
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-2 flex items-start justify-between">
           <span className="text-sm font-bold text-[#0b1320]">{formatPrice(product.priceKobo)}</span>
           {!soldOut && (
-            <button className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#e5b93b] text-[#0b1320] flex items-center justify-center transition-colors" aria-label="Add to cart">
-              <ShoppingCart className="h-4 w-4" />
-            </button>
+            <div className="flex flex-col items-end gap-1">
+              <button className="w-8 h-8 rounded-full bg-slate-100 hover:bg-[#e5b93b] text-[#0b1320] flex items-center justify-center transition-colors" aria-label="Add to cart">
+                <ShoppingCart className="h-4 w-4" />
+              </button>
+              <button className="text-[10px] font-bold text-[#e5b93b] hover:text-[#b38910] underline underline-offset-2 hover:underline transition-colors">
+                Buy Now
+              </button>
+            </div>
           )}
         </div>
 
