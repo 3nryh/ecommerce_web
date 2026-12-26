@@ -1,11 +1,13 @@
 const categories = [
-  { label: 'Wears', slug: 'wears', photo: '1521577668184-7a0d88a7379f', desc: 'Clothing & apparel' },
+  { label: 'Wears & Accessories', slug: 'wears', photo: '1521577668184-7a0d88a7379f', desc: 'Clothing & extras' },
   { label: 'Jewelry', slug: 'jewelry', photo: '1515562138970-1439250c2c06', desc: 'Rings, chains & more' },
   { label: 'Appliances', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Home & kitchen' },
   { label: 'Footwear', slug: 'footwear', photo: '1542291026-7eec264c27ff', desc: 'Shoes & sandals' },
   { label: 'Bags', slug: 'bags', photo: '1553062407-98eeb64c6a62', desc: 'Handbags & luggage' },
   { label: 'Electronics', slug: 'electronics', photo: '1505740420928-5e560c06d30e', desc: 'Gadgets & tech' },
-  { label: 'Accessories', slug: 'accessories', photo: '1596687052775-47054c7a509f', desc: 'Everyday essentials' },
+  { label: 'Beauty', slug: 'accessories', photo: '1596687052775-47054c7a509f', desc: 'Care & cosmetics' },
+  { label: 'Sports', slug: 'footwear', photo: '1517836357463-d25dfeac3438', desc: 'Active & fitness' },
+  { label: 'Home & Living', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Decor & living' },
 ];
 
 export const CollectionStrip = () => (
@@ -42,11 +44,11 @@ export const CollectionStrip = () => (
         </div>
       </a>
 
-      {/* Right: category list grid */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      {/* Right: 3x3 category grid */}
+      <div className="grid grid-cols-3 gap-3">
         {categories.map((c) => (
           <a
-            key={c.slug}
+            key={c.label}
             href={`/products?collection=${c.slug}`}
             className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl"
           >
@@ -58,9 +60,8 @@ export const CollectionStrip = () => (
               />
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
-            <div className="absolute bottom-3 left-0 right-0 text-center">
-              <p className="text-sm font-bold text-white drop-shadow">{c.label}</p>
-              <p className="text-[10px] text-white/70">{c.desc}</p>
+            <div className="absolute bottom-2 left-0 right-0 text-center">
+              <p className="text-xs font-bold text-white drop-shadow">{c.label}</p>
             </div>
           </a>
         ))}

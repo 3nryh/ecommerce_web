@@ -9,8 +9,8 @@ import { NewArrivals } from '../../features/home/NewArrivals';
 export const Home = () => (
   <>
     <Hero />
-    <NewArrivals />
     <CollectionStrip />
+    <NewArrivals />
     <Testimonials />
     <CareGuide />
     <About />
