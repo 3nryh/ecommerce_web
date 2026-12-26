@@ -20,3 +20,8 @@ button, input, select, textarea { font: inherit; }
 @keyframes strip { to { transform: translateX(-33.333%); } }
 .strip { animation: strip 30s linear infinite; }
 .strip:hover { animation-play-state: paused; }
+
+.hero-zoom { zoom: 1.25; }
+@media (max-width: 639px) {
+  .hero-zoom { zoom: 0.9; }
+}
