@@ -10,7 +10,7 @@ const testimonials = [
 ];
 
 export const Testimonials = () => (
-  <section className="bg-navy px-5 py-16 text-white/80">
+  <section className="bg-navy w-full py-16 text-white/80">
     <h2 className="mb-8 text-center text-xl font-black text-white">What They Say</h2>
     <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
       {testimonials.map((t) => (
