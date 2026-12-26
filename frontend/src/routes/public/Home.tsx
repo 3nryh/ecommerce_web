@@ -5,12 +5,14 @@ import { CollectionStrip } from '../../features/home/CollectionStrip';
 import { Faq } from '../../features/home/Faq';
 import { Hero } from '../../features/home/Hero';
 import { Testimonials } from '../../features/home/Testimonials';
+import { NewArrivals } from '../../features/home/NewArrivals';
 
 export const Home = () => (
   <>
     <Hero />
-    <Trending />
     <CollectionStrip />
+    <NewArrivals />
+    <Trending />
     <Testimonials />
     <CareGuide />
     <About />
