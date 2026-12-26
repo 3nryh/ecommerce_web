@@ -29,8 +29,8 @@ export const IconInput = ({
         )}
         <input
           required
-          type={passwordToggle ? (show ? 'text' : 'password') : props.type}
           {...props}
+          type={passwordToggle ? (show ? 'text' : 'password') : props.type}
           className={`w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-[#0b1320] focus:ring-2 focus:ring-amber-400/25 outline-none transition-all ${
             passwordToggle ? 'pr-10 pl-10' : 'pl-10'
           }`}

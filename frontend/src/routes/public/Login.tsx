@@ -49,7 +49,10 @@ export function Login() {
             passwordToggle
           />
           <div className="flex items-start">
-            <Link to="/forgot-password" className="text-xs font-medium text-slate-500 hover:text-[#0b1320]">
+            <Link
+              to="/forgot-password"
+              className="text-xs font-semibold text-[#b47d11] hover:text-[#0b1320] transition-colors"
+            >
               Forgot Password?
             </Link>
           </div>
@@ -64,7 +67,7 @@ export function Login() {
             Don't have an Account?{' '}
             <Link
               to="/register"
-              className="font-semibold text-[#0b1320] hover:text-[#e5b93b] underline"
+              className="font-semibold text-[#b47d11] hover:text-[#0b1320] transition-colors underline"
             >
               Create Account
             </Link>

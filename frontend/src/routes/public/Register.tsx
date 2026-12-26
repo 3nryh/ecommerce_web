@@ -53,7 +53,7 @@ export function Register() {
               className="w-4 h-4 rounded border-slate-300 text-[#e5b93b] focus:ring-[#0b1320] bg-slate-50/50"
             />
             <label htmlFor="terms" className="text-xs text-slate-600 leading-none">
-              I agree with the Terms and Conditions
+              I agree with the <span className="text-[#b47d11] hover:text-[#0b1320] font-semibold transition-colors underline cursor-pointer">Terms and Conditions</span>
             </label>
           </div>
           <p role="alert" className="text-sm text-red-600">{message}</p>
@@ -67,7 +67,7 @@ export function Register() {
             Already have an Account?{' '}
             <Link
               to="/login"
-              className="font-semibold text-[#0b1320] hover:text-[#e5b93b] underline"
+              className="font-semibold text-[#b47d11] hover:text-[#0b1320] transition-colors underline"
             >
               Log in to Account
             </Link>

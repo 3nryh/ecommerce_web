@@ -41,7 +41,10 @@ export function ResetPassword() {
             <Button onClick={() => window.location.assign('/login')}>CHANGE PASSWORD</Button>
           </div>
           <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-            <Link to="/login" className="text-xs font-semibold text-slate-600 hover:text-[#0b1320] underline">
+            <Link
+              to="/login"
+              className="font-semibold text-[#b47d11] hover:text-[#0b1320] transition-colors underline"
+            >
               Cancel Change
             </Link>
           </div>
@@ -89,7 +92,7 @@ export function ResetPassword() {
           <p className="text-sm text-slate-600 text-center">
             <Link
               to="/login"
-              className="text-xs font-semibold text-slate-600 hover:text-[#0b1320] underline"
+              className="font-semibold text-[#b47d11] hover:text-[#0b1320] transition-colors underline"
             >
               Cancel Change
             </Link>
