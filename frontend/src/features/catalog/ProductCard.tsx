@@ -29,7 +29,7 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <div className="group bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
-      <div className="relative aspect-[4/5] w-full bg-slate-50 overflow-hidden">
+      <div className="relative aspect-square w-full bg-slate-50 overflow-hidden">
         <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
           <img
             src={(product.media?.images ?? [''])[0]}
@@ -65,7 +65,7 @@ export function ProductCard({ product }: { product: Product }) {
         </button>
       </div>
 
-      <div className="p-4">
+      <div className="p-3.5">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{product.brand}</p>
         <h3 className="mt-0.5 text-sm font-bold text-slate-900 truncate">{product.title}</h3>
 
