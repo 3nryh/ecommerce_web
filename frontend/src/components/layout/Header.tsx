@@ -30,7 +30,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   }, []);
 
   const headerBg = overlay
-    ? `h-16 absolute top-0 left-0 right-0 z-50 bg-[#0b1320]`
+    ? 'h-16 absolute top-0 left-0 right-0 z-50'
     : 'h-16 bg-[#0b1320] border-b border-white/10 sticky top-0 z-40 shadow-sm';
 
   const brandColor = 'text-white';
