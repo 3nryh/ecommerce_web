@@ -15,7 +15,6 @@ import { AdminOrders } from './routes/admin/Orders';
 import { AdminMessages } from './routes/admin/Messages';
 import { AdminProducts } from './routes/admin/Products';
 import { Catalog } from './routes/public/Catalog';
-import { Contact } from './routes/public/Contact';
 import { Home } from './routes/public/Home';
 import { ForgotPassword } from './routes/public/ForgotPassword';
 import { Login } from './routes/public/Login';
@@ -41,7 +40,6 @@ export const router = createRouter({
   routeTree: root.addChildren([
     page('/', Home),
     page('/products', Catalog),
-    page('/contact', Contact),
     checkoutRoute,
     page('/checkout/mock', MockCheckout),
     page('/checkout/result', PaymentResult),

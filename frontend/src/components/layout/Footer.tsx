@@ -12,7 +12,7 @@ export const Footer = () => (
         <p className="font-bold text-white">Quick links</p>
         <ul className="mt-3 space-y-1">
           <li><a href="/products" className="hover:text-gold">Catalog</a></li>
-          <li><a href="/contact" className="hover:text-gold">Contact</a></li>
+          <li><a href="/#contact" className="hover:text-gold">Contact</a></li>
           <li><a href="/login" className="hover:text-gold">Sign in</a></li>
         </ul>
       </div>
