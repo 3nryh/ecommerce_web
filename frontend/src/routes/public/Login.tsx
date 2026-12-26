@@ -11,7 +11,7 @@ export function Login() {
     const f = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
     const { error } = await authClient.signIn.email({ email: f.email, password: f.password });
     if (error) return setMessage(error.message ?? 'Login failed');
-    window.location.assign('/');
+    window.location.assign('/products');
   };
   return (
     <form onSubmit={submit} className="mx-auto max-w-sm space-y-4 py-8">
