@@ -13,6 +13,7 @@ import { Wishlist } from './routes/member/Wishlist';
 import { Admin as AdminIndex } from './routes/admin/Index';
 import { AdminOrders } from './routes/admin/Orders';
 import { AdminMessages } from './routes/admin/Messages';
+import { AdminProducts } from './routes/admin/Products';
 import { Catalog } from './routes/public/Catalog';
 import { Contact } from './routes/public/Contact';
 import { Home } from './routes/public/Home';
@@ -59,6 +60,7 @@ export const router = createRouter({
       account('/account/wishlist', Wishlist),
     ]),
     page('/admin', AdminIndex),
+    page('/admin/products', AdminProducts),
     page('/admin/orders', AdminOrders),
     page('/admin/messages', AdminMessages),
   ]),

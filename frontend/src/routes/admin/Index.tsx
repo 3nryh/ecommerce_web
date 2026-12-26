@@ -52,6 +52,7 @@ export function Admin() {
         <div className="p-4 rounded-xl border border-navy/10 bg-navy/5">
           <p className="text-sm font-bold text-navy/70 mb-3">Quick Actions</p>
           <div className="space-y-2">
+            <Link to="/admin/products" className="block border p-3 rounded-lg text-center font-bold hover:bg-navy/5">Products</Link>
             <Link to="/admin/orders" className="block border p-3 rounded-lg text-center font-bold hover:bg-navy/5">Orders</Link>
             <Link to="/admin/messages" className="block border p-3 rounded-lg text-center font-bold hover:bg-navy/5">Messages</Link>
           </div>
