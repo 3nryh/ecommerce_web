@@ -8,12 +8,13 @@ const categories = [
 ];
 
 export const CollectionStrip = () => (
-  <section className="mx-auto max-w-6xl px-5 py-16 bg-navy">
-    <div className="mb-8 text-center">
-      <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-      <h2 className="text-3xl font-black text-white">Collections</h2>
-      <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
-    </div>
+  <section className="w-full bg-navy py-16">
+    <div className="mx-auto max-w-6xl px-5">
+      <div className="mb-8 text-center">
+        <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
+        <h2 className="text-3xl font-black text-white">Collections</h2>
+        <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
+      </div>
 
     {/* Two-section vertical split */}
     <div className="grid gap-6 md:grid-cols-2">
@@ -77,5 +78,6 @@ export const CollectionStrip = () => (
       </div>
       <span className="text-4xl font-black text-navy transition-transform group-hover:translate-x-2">→</span>
     </a>
+    </div>
   </section>
 );
