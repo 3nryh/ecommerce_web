@@ -16,21 +16,23 @@ export function ProductDetail() {
   const openCart = useUi((s) => s.setCartOpen);
   const notify = useUi((s) => s.notify);
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
+  const [qty, setQty] = useState(1);
 
   if (error) return <p className="text-center py-16 text-red-600">{error.message}</p>;
   if (!data || !data.product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
 
-  const { product, related = [] } = data;
+  const product = data.product ?? null;
+  const related = data.related ?? [];
+  if (!product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
+
   const saved = isSaved(product.id);
   const soldOut = (product.stockCount ?? 10) <= 0;
-
-  const [qty, setQty] = useState(1);
 
   const images = product.media?.images ?? [];
   const hasMultiple = images.length > 1;
 
-  const compareAt = product.compareAtKobo;
-  const hasDiscount = compareAt && compareAt > product.priceKobo;
+  const compareAt = product.compareAtKobo ?? null;
+  const hasDiscount = compareAt != null && compareAt > product.priceKobo;
   const discount = hasDiscount
     ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
     : null;
