@@ -80,19 +80,19 @@ export function ProductCard({ product }: { product: Product }) {
           <span className="ml-1 text-[10px] text-slate-500">{rating.toFixed(1)}</span>
         </div>
 
-        <div className="flex items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2 pt-2 border-t border-slate-100">
           <span className="text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap">
             {formatPrice(product.priceKobo)}
           </span>
           {!soldOut && (
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0 sm:w-auto w-full">
               <button
-                className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-[#0b1320] flex items-center justify-center shrink-0 transition-colors"
+                className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0b1320] flex items-center justify-center shrink-0 transition-colors"
                 aria-label="Add to cart"
               >
                 <ShoppingCart className="h-3.5 w-3.5" />
               </button>
-              <button className="bg-[#e5b93b] hover:bg-[#d4a72c] text-[#0b1320] text-[11px] font-bold px-2.5 py-1.5 rounded-lg whitespace-nowrap transition-colors">
+              <button className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors">
                 Buy Now
               </button>
             </div>
