@@ -23,6 +23,7 @@ import { Register } from './routes/public/Register';
 import { ResetPassword } from './routes/public/ResetPassword';
 import { VerifyCode } from './routes/public/VerifyCode';
 import { VerifyEmail } from './routes/public/VerifyEmail';
+import { Contact } from './routes/public/Contact';
 
 const root = createRootRoute({ component: PublicLayout });
 const page = <T extends string>(path: T, component: () => JSX.Element) =>
@@ -47,6 +48,7 @@ export const router = createRouter({
     page('/products/$slug', ProductDetail),
     page('/login', Login),
     page('/register', Register),
+    page('/contact', Contact),
     page('/forgot-password', ForgotPassword),
     page('/verify-code', VerifyCode),
     page('/reset-password', ResetPassword),

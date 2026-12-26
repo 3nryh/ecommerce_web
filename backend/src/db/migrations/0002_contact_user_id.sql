@@ -1,0 +1,1 @@
+ALTER TABLE contact_messages ADD COLUMN user_id TEXT REFERENCES "user"(id) ON DELETE SET NULL;

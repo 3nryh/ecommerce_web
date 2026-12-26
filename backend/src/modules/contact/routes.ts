@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { requireAuth, type AuthEnv } from '../../middleware/auth';
 import { db } from '../../db/client';
 import { contactMessages } from '../../db/schema';
 import { loadSecrets } from '../../lib/secrets';
@@ -16,7 +17,7 @@ const contactTarget = z
     'Enter a valid email or phone number',
   );
 
-export const contactRoutes = new Hono()
+export const contactRoutes = new Hono<AuthEnv>()
   .get('/', async (c) => {
     const { phone } = await loadSecrets();
     return c.json({
@@ -26,6 +27,7 @@ export const contactRoutes = new Hono()
   })
   .post(
     '/',
+    requireAuth,
     zValidator(
       'json',
       z.object({
@@ -36,7 +38,11 @@ export const contactRoutes = new Hono()
     ),
     async (c) => {
       const input = c.req.valid('json');
-      const [message] = await db.insert(contactMessages).values(input).returning();
+      const userId = c.get('user').id;
+      const [message] = await db
+        .insert(contactMessages)
+        .values({ ...input, userId })
+        .returning();
       return c.json(message, 201);
     },
   );

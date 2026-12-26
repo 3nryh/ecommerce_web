@@ -40,7 +40,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
           <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
             <Link to="/" className={`text-sm font-semibold ${linkColor}`}>Home</Link>
             <Link to="/products" className={`text-sm font-semibold ${linkColor}`}>Catalog</Link>
-            <a href="/#contact" className={`text-sm font-semibold ${linkColor}`}>Contact</a>
+            <Link to="/contact" className={`text-sm font-semibold ${linkColor}`}>Contact</Link>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${cartColor}`} aria-label="Cart">
@@ -62,7 +62,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
                 <div className="flex flex-col gap-1">
                   <Link to="/" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Home</Link>
                   <Link to="/products" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Catalog</Link>
-                  <a href="/#contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</a>
+                  <Link to="/contact" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">Contact</Link>
                   {me ? (
                     <>
                       <Link to="/account" onClick={() => setOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-gold">My account</Link>
