@@ -2,7 +2,7 @@ import { hashPassword } from 'better-auth/crypto';
 import { db, pool } from './client';
 import { collections as collectionsTable, products, user, account } from './schema';
 
-const images = (id: string) => `https://images.unsplash.com/photo-${id}?w=800&auto=format&fit=crop&q=80`;
+const images = (id: string) => `https://images.unsplash.com/photo-${id}?w=1200&auto=format&fit=crop&q=85`;
 
 const rows = [
   {
@@ -20,7 +20,7 @@ const rows = [
     brand: 'HomeTech',
     tags: ['Exclusive'],
     price: 85000,
-    photo: '1570222094114-d054a817f626',
+    photo: '1654064754916-e3edeb09c042',
     collection: 'appliances',
   },
   {
@@ -38,7 +38,7 @@ const rows = [
     brand: 'CarryAll',
     tags: ['Limited'],
     price: 18000,
-    photo: '1553062407-98eeb64c6a62',
+    photo: '1535981444082-2a5dc0548ef3',
     collection: 'bags',
   },
   {
@@ -47,7 +47,7 @@ const rows = [
     brand: 'SoundWave',
     tags: ['Hot'],
     price: 49000,
-    photo: '1505740420928-5e560c06d30e',
+    photo: '1755182529034-189a6051faae',
     collection: 'electronics',
   },
   {
@@ -68,6 +68,51 @@ const rows = [
     photo: '1584917865442-de89df76afd3',
     collection: 'accessories',
   },
+  {
+    title: 'Gold Hoop Earrings',
+    slug: 'gold-hoop-earrings',
+    brand: 'Lumina',
+    tags: ['Hot'],
+    price: 28000,
+    photo: '1632525231035-c054cd5019db',
+    collection: 'accessories',
+  },
+  {
+    title: 'Vanguard Steel',
+    slug: 'vanguard-steel',
+    brand: 'Vanguard',
+    tags: ['Classic'],
+    price: 65000,
+    photo: '1522312346375-d1a52e2b99b3',
+    collection: 'accessories',
+  },
+  {
+    title: 'Titan Horizon',
+    slug: 'titan-horizon',
+    brand: 'Titan',
+    tags: ['Hot'],
+    price: 75000,
+    photo: '1612817159949-195b6eb9e31a',
+    collection: 'accessories',
+  },
+  {
+    title: 'Nocturne Black',
+    slug: 'nocturne-black',
+    brand: 'Nocturne',
+    tags: ['Exclusive'],
+    price: 120000,
+    photo: '1619134778706-7015533a6150',
+    collection: 'accessories',
+  },
+  {
+    title: 'Lumina Dive',
+    slug: 'lumina-dive',
+    brand: 'Lumina',
+    tags: ['Exclusive'],
+    price: 110000,
+    photo: '1589391943533-d6856910b7a8',
+    collection: 'accessories',
+  },
 ];
 
 const seedCollections = [
@@ -82,24 +127,27 @@ const seedCollections = [
 await db.insert(collectionsTable).values(seedCollections).onConflictDoNothing();
 const saved = await db.select().from(collectionsTable);
 
-await db.insert(products).values(
-  rows.map((row) => {
-    const collection = saved.find((c) => c.slug === row.collection);
-    return {
-      title: row.title,
-      slug: row.slug,
-      brand: row.brand,
-      description: `Sample ${row.brand} item.`,
-      tags: row.tags,
-      media: { images: [images(row.photo)], videos: [] },
-      priceKobo: row.price * 100,
-      stockCount: 10,
-      collectionId: collection?.id ?? null,
-      isActive: true,
-      isFeatured: row.slug === 'apex-automatic',
-    };
-  }),
-).onConflictDoNothing();
+const productValues = (row: (typeof rows)[number], collectionId: string | null) => ({
+  title: row.title,
+  slug: row.slug,
+  brand: row.brand,
+  description: `Sample ${row.brand} item.`,
+  tags: row.tags,
+  media: { images: [images(row.photo)], videos: [] },
+  priceKobo: row.price * 100,
+  stockCount: 10,
+  collectionId,
+  isActive: true,
+  isFeatured: row.slug === 'apex-automatic',
+});
+
+for (const row of rows) {
+  const collection = saved.find((c) => c.slug === row.collection);
+  await db.insert(products).values(productValues(row, collection?.id ?? null)).onConflictDoUpdate({
+    target: products.slug,
+    set: productValues(row, collection?.id ?? null),
+  });
+}
 
 const adminPassword = await hashPassword('tolulope');
 const adminId = 'admin-00000000-0000-0000-0000-000000000001';
