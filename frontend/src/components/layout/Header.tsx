@@ -64,7 +64,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
         Wishlist
       </Link>
       <button onClick={logout} className={`block w-full px-4 py-2 text-sm font-semibold text-[#e5b93b] hover:text-[#0b1320] hover:bg-white/20 rounded-lg transition-colors text-left`}>
-        Log out
+        Sign out
       </button>
     </>
   );
@@ -104,7 +104,7 @@ export function Header({ overlay = false, dark = false }: { overlay?: boolean; d
             </button>
             {me ? (
               <button onClick={logout} className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">
-                Log out
+                Sign out
               </button>
             ) : (
               <Link to="/login" className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-navy hover:bg-gold-hover">
