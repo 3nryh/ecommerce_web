@@ -21,6 +21,7 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   (product.media?.videos ?? []).forEach((src) => media.push({ type: 'video', src }));
   if (media.length === 0 && (product.media as { imageUrl?: string })?.imageUrl) media.push({ type: 'image', src: (product.media as { imageUrl?: string }).imageUrl as string });
   const [active, setActive] = useState(0);
+  const [videoError, setVideoError] = useState(false);
   const saved = isSaved(product.id);
   const rating = product.ratingAvg ?? 0;
   const actual = product.compareAtKobo ?? null;
@@ -46,11 +47,8 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
 
   const relatedNav = () => {
     onClose();
-    const p = product as unknown as { collection?: string; collectionSlug?: string };
-    const collection = p.collection ?? p.collectionSlug;
     const brand = product.brand;
-    if (collection) navigate({ to: '/products', search: { collection } });
-    else if (brand) navigate({ to: '/products', search: { brand } });
+    if (brand) navigate({ to: '/products', search: { brand } });
     else navigate({ to: '/products' });
   };
 
@@ -60,10 +58,10 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
         <div className="grid md:grid-cols-2 gap-0">
           <div className="p-4">
             <div className="relative aspect-square rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden">
-              {current?.type === 'video' ? (
-                <video controls autoPlay muted playsInline className="w-full h-full object-cover" src={current.src} />
+              {current?.type === 'video' && !videoError ? (
+                <video controls autoPlay muted playsInline className="w-full h-full object-cover" src={current.src} onError={() => setVideoError(true)} />
               ) : (
-                <img src={current?.src} alt={product.title} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
+                <img src={current?.type === 'video' ? PLACEHOLDER : current?.src ?? PLACEHOLDER} alt={product.title} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
               )}
               {product.tags?.[0] && (
                 <span className="absolute top-3 left-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm bg-amber-400 text-slate-950">

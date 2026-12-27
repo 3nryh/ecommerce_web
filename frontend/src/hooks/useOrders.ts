@@ -11,14 +11,21 @@ async function fail(res: { json: () => Promise<unknown> }): Promise<never> {
 export const useCheckout = () =>
   useMutation({
     mutationFn: async (json: {
-      items: { productId: string; quantity: number }[];
-      shipping: Shipping;
+      orderId?: string;
+      items?: { productId: string; quantity: number }[];
+      shipping?: Shipping;
       note?: string;
     }) => {
-      const orderRes = await api.orders.$post({ json });
-      if (!orderRes.ok) return fail(orderRes);
-      const order = await orderRes.json();
-      const payRes = await api.payments.$post({ json: { orderId: order.id } });
+      let orderId: string;
+      if (json.orderId) {
+        orderId = json.orderId;
+      } else {
+        const orderRes = await api.orders.$post({ json: { items: json.items!, shipping: json.shipping!, note: json.note } });
+        if (!orderRes.ok) return fail(orderRes);
+        const order = await orderRes.json();
+        orderId = order.id;
+      }
+      const payRes = await api.payments.$post({ json: { orderId } });
       if (!payRes.ok) return fail(payRes);
       return payRes.json();
     },
