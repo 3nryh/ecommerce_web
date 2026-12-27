@@ -116,7 +116,17 @@ export function ProductCard({ product }: { product: Product }) {
               >
                 {checked ? <span className="text-emerald-600 font-bold">✓</span> : <ShoppingCart className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
               </button>
-              <button className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  add(product);
+                  notify(`Added ${product.title} to cart`);
+                  useUi.getState().setCartOpen(true);
+                }}
+                className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
+              >
                 Buy Now
               </button>
             </div>
