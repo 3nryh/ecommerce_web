@@ -127,18 +127,25 @@ export function Messages() {
                   const latest = replies[replies.length - 1];
                   const snippet = latest?.body ?? t.adminReply ?? t.message;
                   const isProduct = !!t.productTitle;
-                  const hasReply = Boolean(t.adminReply || t.repliedAt);
                   return (
                     <div
                       key={t.id}
                       className="w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === t.id ? 'bg-amber-50/60' : ''}"
                     >
-                      <div
-                        className="flex-1 min-w-0 cursor-pointer group"
-                        onClick={() => {
-                          setOpenId(t.id);
-                        }}
-                      >
+                    <div
+                      className="flex-1 min-w-0 cursor-pointer group"
+                      onClick={async () => {
+                        if (t.status === 'open') {
+                          try {
+                            await api.account.messages[':id'].read.$patch({ param: { id: t.id } });
+                          } catch {
+                            // ignore read errors; still open the thread
+                          }
+                          await qc.invalidateQueries({ queryKey: ['messages'] });
+                        }
+                        setOpenId(t.id);
+                      }}
+                    >
                         <div className="flex items-start gap-2 mb-1">
                           {isProduct && t.productImage ? (
                             <img
@@ -163,9 +170,11 @@ export function Messages() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-2 pl-11">
-                          <span className={`text-[10px] font-bold rounded-full px-2 py-0.5 ${hasReply ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                            {hasReply ? 'Replied' : 'Open'}
-                          </span>
+                          {t.status === 'open' && (
+                            <span className="text-[10px] font-bold rounded-full px-2 py-0.5 bg-red-100 text-red-700 border border-red-200">
+                              1
+                            </span>
+                          )}
                           <span className="text-[10px] text-slate-400">{new Date(t.lastActivity).toLocaleDateString()}</span>
                         </div>
                       </div>
@@ -210,9 +219,6 @@ export function Messages() {
                     <p className="font-bold text-[#0b1320] text-sm truncate">{openThread.name}</p>
                     <p className="text-xs text-slate-500 truncate">{openThread.email}</p>
                   </div>
-                  <span className={`text-[10px] font-bold rounded-full px-2 py-0.5 ${openThread.adminReply || openThread.repliedAt ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                    {openThread.adminReply || openThread.repliedAt ? 'Replied' : 'Open'}
-                  </span>
                 </div>
                 {openThread.productTitle && (
                   <div className="px-4 py-3 border-b border-slate-200">
