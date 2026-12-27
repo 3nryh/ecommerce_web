@@ -3,6 +3,7 @@ import { authClient } from '../../lib/authClient';
 import { useMe } from '../../hooks/useMe';
 import { useProfile, useRefresh } from '../../hooks/useProfile';
 import { api } from '../../lib/api';
+import { Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 
 const STATES = ['Lagos', 'Abuja FCT', 'Rivers', 'Oyo', 'Kano', 'Anambra', 'Delta', 'Enugu', 'Kaduna', 'Ogun'];
@@ -139,7 +140,9 @@ export function Profile() {
                 <label className="block text-sm font-bold text-[#0b1320] capitalize">{k === 'current' ? 'Current Password' : k === 'next' ? 'New Password' : 'Confirm New Password'}</label>
                 <div className="relative">
                   <input type={show[k] ? 'text' : 'password'} value={cp[k]} onChange={(e) => setCp({ ...cp, [k]: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 p-2 pr-10" />
-                  <button type="button" onClick={() => setShow({ ...show, [k]: !show[k] })} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500">{show[k] ? '🙈' : '👁'}</button>
+                  <button type="button" onClick={() => setShow({ ...show, [k]: !show[k] })} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0b1320]">
+                    {show[k] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
             ))}
