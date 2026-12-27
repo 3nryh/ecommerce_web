@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useMessages } from '../../hooks/useProfile';
 import { Spinner } from '../../components/ui/Spinner';
-import { ArrowLeft, Mail, Plus, Send } from 'lucide-react';
+import { ArrowLeft, Mail, Send, Trash2 } from 'lucide-react';
 import type { MessageThread } from '../../hooks/useProfile';
 
 const PLACEHOLDER =
@@ -14,13 +14,13 @@ const dateTime = (value: string) => new Date(value).toLocaleString();
 export function Messages() {
   const { data: threads = [], isLoading, error, refetch } = useMessages();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<'list' | 'chat' | 'compose'>('list');
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
   );
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendStatus, setSendStatus] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const initialized = useRef(false);
   const qc = useQueryClient();
@@ -39,7 +39,6 @@ export function Messages() {
     if (!initialized.current && threads.length > 0 && isDesktop) {
       initialized.current = true;
       setOpenId(threads[0].id);
-      setMobileView('chat');
     }
   }, [threads, isLoading, error, isDesktop]);
 
@@ -60,7 +59,6 @@ export function Messages() {
       setDraft('');
       setSendStatus('Sent.');
       setOpenId(data.threadId);
-      setMobileView('chat');
       await qc.invalidateQueries({ queryKey: ['messages'] });
     } catch {
       setSendStatus('Unable to send. Try again.');
@@ -69,16 +67,19 @@ export function Messages() {
     }
   };
 
-  const startNew = () => {
-    setOpenId(null);
-    setDraft('');
-    setSendStatus(null);
-    setMobileView('compose');
-  };
-
-  const backToThreads = () => {
-    setOpenId(null);
-    setMobileView('list');
+  const deleteThread = async (id: string) => {
+    if (!window.confirm('Delete this conversation thread?')) return;
+    setDeleting(id);
+    try {
+      const res = await api.account.messages[':id'].$delete({ param: { id } });
+      if (!res.ok) throw new Error('Failed to delete');
+      setOpenId(null);
+      await qc.invalidateQueries({ queryKey: ['messages'] });
+    } catch {
+      setSendStatus('Unable to delete thread. Try again.');
+    } finally {
+      setDeleting(null);
+    }
   };
 
   if (isLoading) return <Spinner />;
@@ -94,8 +95,8 @@ export function Messages() {
     </div>
   );
 
-  const showListOnMobile = openThread === null && mobileView !== 'compose';
-  const showContentOnMobile = openThread !== null || mobileView === 'compose';
+  const showListOnMobile = openThread === null;
+  const showContentOnMobile = openThread !== null;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -109,29 +110,15 @@ export function Messages() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
           <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="font-bold text-[#0b1320]">Inbox</h2>
-              <button
-                onClick={startNew}
-                aria-label="Start a new message"
-                title="New message"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-[#0b1320] hover:bg-slate-100"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
             </div>
             <div className="overflow-y-auto divide-y divide-slate-100">
               {threads.length === 0 ? (
                 <div className="p-6 text-center">
                   <Mail className="h-10 w-10 mx-auto mb-2 text-slate-300" />
                   <p className="text-sm text-slate-500">No messages yet.</p>
-                  <p className="mt-1 text-xs text-slate-400">Have a question about a product or order?</p>
-                  <button
-                    onClick={startNew}
-                    className="mt-4 inline-flex items-center justify-center rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]"
-                  >
-                    Start a Conversation
-                  </button>
+                  <p className="mt-1 text-xs text-slate-400">Inquire on any product or use our Contact form to start a chat.</p>
                 </div>
               ) : (
                 threads.map((t) => {
@@ -141,15 +128,16 @@ export function Messages() {
                   const isProduct = !!t.productTitle;
                   const hasReply = Boolean(t.adminReply || t.repliedAt);
                   return (
-                    <button
+                    <div
                       key={t.id}
-                      onClick={() => {
-                        setOpenId(t.id);
-                        setMobileView('chat');
-                      }}
-                      className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors ${openId === t.id ? 'bg-amber-50/60' : ''}`}
+                      className="w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === t.id ? 'bg-amber-50/60' : ''}"
                     >
-                      <div className="flex-1 min-w-0">
+                      <div
+                        className="flex-1 min-w-0 cursor-pointer group"
+                        onClick={() => {
+                          setOpenId(t.id);
+                        }}
+                      >
                         <div className="flex items-start gap-2 mb-1">
                           {isProduct && t.productImage ? (
                             <img
@@ -180,7 +168,18 @@ export function Messages() {
                           <span className="text-[10px] text-slate-400">{new Date(t.lastActivity).toLocaleDateString()}</span>
                         </div>
                       </div>
-                    </button>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void deleteThread(t.id);
+                        }}
+                        disabled={deleting === t.id}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                        aria-label="Delete conversation"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   );
                 })
               )}
@@ -192,11 +191,19 @@ export function Messages() {
               <div className="flex flex-col h-full min-h-0">
                 <div className="p-4 border-b border-slate-200 flex items-center gap-3">
                   <button
-                    onClick={backToThreads}
+                    onClick={() => setOpenId(null)}
                     className="md:hidden inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold text-[#0b1320] hover:bg-slate-100"
                     aria-label="Back to messages"
                   >
                     <ArrowLeft className="h-4 w-4" /> Back
+                  </button>
+                  <button
+                    onClick={() => void deleteThread(openThread.id)}
+                    disabled={deleting === openThread.id}
+                    className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                    aria-label="Delete conversation"
+                  >
+                    <Trash2 className="h-4 w-4" />
                   </button>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-[#0b1320] text-sm truncate">{openThread.name}</p>
@@ -279,34 +286,10 @@ export function Messages() {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col h-full min-h-0">
-                <div className="p-4 border-b border-slate-200">
-                  <p className="font-bold text-[#0b1320]">New Message</p>
-                  <p className="text-xs text-slate-500">Start a conversation with the HBstudio team.</p>
-                </div>
-                <div className="flex-1 overflow-y-auto p-4">
-                  <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="space-y-3">
-                    <textarea
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Type your message…"
-                      rows={4}
-                      className="w-full resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sending || !draft.trim()}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-6 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]"
-                    >
-                      {sending ? 'Sending…' : <><Send className="h-3.5 w-3.5" /> Send Message</>}
-                    </button>
-                  </form>
-                  {sendStatus && (
-                    <p className={`mt-2 text-xs text-center ${sendStatus.startsWith('Unable') ? 'text-red-600' : 'text-emerald-600'}`}>
-                      {sendStatus}
-                    </p>
-                  )}
-                </div>
+              <div className="flex flex-col h-full min-h-0 items-center justify-center text-center p-8">
+                <Mail className="h-12 w-12 mb-3 opacity-30 text-slate-300" />
+                <p className="font-bold text-[#0b1320] text-sm">No messages yet.</p>
+                <p className="mt-1 text-xs text-slate-500">Inquire on any product or use our Contact form to start a chat.</p>
               </div>
             )}
           </div>

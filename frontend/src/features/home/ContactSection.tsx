@@ -20,9 +20,13 @@ export const ContactSection = () => {
     setSending(true);
     setStatus(null);
     try {
-      const response = await api.contact.$post({
-        json: { name: form.name, email: form.contact, message: form.message },
-      });
+      const response = isLoggedIn && me
+        ? await api.account.messages.$post({
+            json: { message: form.message },
+          })
+        : await api.contact.$post({
+            json: { name: form.name, email: form.contact, message: form.message },
+          });
       if (!response.ok) throw new Error('Failed');
       setStatus('Message received. Thank you — we will get back to you soon.');
       setForm({ name: '', contact: '', message: '' });

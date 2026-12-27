@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMe } from '../../hooks/useMe';
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Play, Share2, Star, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Mail, Play, Share2, Star, X } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
+import { api } from '../../lib/api';
 import { useUi } from '../../store/ui';
 import { useWishlist } from '../../store/wishlist';
 
@@ -22,7 +23,10 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   if (media.length === 0 && (product.media as { imageUrl?: string })?.imageUrl) media.push({ type: 'image', src: (product.media as { imageUrl?: string }).imageUrl as string });
   const [active, setActive] = useState(0);
   const [videoError, setVideoError] = useState(false);
+  const [inquireSending, setInquireSending] = useState(false);
+  const [inquireStatus, setInquireStatus] = useState<string | null>(null);
   const saved = isSaved(product.id);
+  const soldOut = (product.stockCount ?? 10) <= 0;
   const rating = product.ratingAvg ?? 0;
   const actual = product.compareAtKobo ?? null;
   const selling = product.priceKobo;
@@ -50,6 +54,34 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
     const brand = product.brand;
     if (brand) navigate({ to: '/products', search: { brand } });
     else navigate({ to: '/products' });
+  };
+
+  const handleInquire = async () => {
+    if (!me) {
+      navigate({ to: '/login', search: { redirect: `/products/${product.slug}` } });
+      onClose();
+      return;
+    }
+    setInquireSending(true);
+    setInquireStatus(null);
+    try {
+      const res = await api.account.messages.$post({
+        json: {
+          message: `I am interested in "${product.title}" (${product.slug}). Could you please share more details or availability?`,
+          productId: product.id,
+          productTitle: product.title,
+          productImage: product.media?.images?.[0] ?? null,
+          productPrice: String(product.priceKobo),
+        },
+      });
+      if (!res.ok) throw new Error('Failed');
+      setInquireStatus('Inquiry sent. We will get back to you soon.');
+      onClose();
+    } catch {
+      setInquireStatus('Unable to send your inquiry. Please try again.');
+    } finally {
+      setInquireSending(false);
+    }
   };
 
   return (
@@ -127,6 +159,14 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
                 className="whitespace-nowrap rounded-lg bg-[#e5b93b] px-3 py-1.5 text-xs font-bold text-[#0b1320] hover:bg-[#b38910]"
               >
                 Buy Now
+              </button>
+              {inquireStatus && <p className="mt-2 text-xs text-center text-slate-600">{inquireStatus}</p>}
+              <button
+                onClick={handleInquire}
+                disabled={inquireSending || !me || soldOut}
+                className="mt-3 w-full h-10 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-xs font-semibold text-[#0b1320] transition-colors hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {inquireSending ? 'Sending…' : <><Mail className="h-3.5 w-3.5" /> Inquire About This Product</>}
               </button>
               <button onClick={() => { toggleWishlist(product); notify(saved ? 'Removed from wishlist' : 'Saved to wishlist'); }} className={`p-1.5 rounded-full ${saved ? 'text-rose-500' : 'text-slate-600'}`} aria-label="Wishlist">
                 <Heart className="h-4 w-4" fill={saved ? 'rose-500' : 'none'} />

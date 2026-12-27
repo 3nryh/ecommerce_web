@@ -47,6 +47,8 @@ export const contactRoutes = new Hono<AuthEnv>()
         productId: z.string().optional(),
         productTitle: z.string().optional(),
         productSlug: z.string().optional(),
+        productImage: z.string().optional(),
+        productPrice: z.string().optional(),
       }),
     ),
     async (c) => {

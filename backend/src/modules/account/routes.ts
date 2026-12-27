@@ -169,4 +169,23 @@ export const accountRoutes = new Hono<AuthEnv>()
 
       return c.json({ threadId: thread.id, thread }, 201);
     },
+  )
+  .delete(
+    '/messages/:id',
+    requireAuth,
+    zValidator('param', z.object({ id: z.string().uuid() })),
+    async (c) => {
+      const userId = c.get('user').id;
+      const { id } = c.req.valid('param');
+
+      const [existing] = await db
+        .select()
+        .from(contactMessages)
+        .where(and(eq(contactMessages.id, id), eq(contactMessages.userId, userId)));
+      if (!existing) throw new AppError('Thread not found', 404);
+
+      await db.delete(contactMessages).where(eq(contactMessages.id, id));
+
+      return c.json({ ok: true });
+    },
   );

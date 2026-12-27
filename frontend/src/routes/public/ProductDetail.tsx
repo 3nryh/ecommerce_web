@@ -78,14 +78,13 @@ export function ProductDetail() {
     setInquireSending(true);
     setInquireStatus(null);
     try {
-      const res = await api.contact.$post({
+      const res = await api.account.messages.$post({
         json: {
-          name: me.name ?? '',
-          email: me.email ?? '',
           message: `I am interested in "${product.title}" (${product.slug}). Could you please share more details or availability?`,
           productId: product.id,
           productTitle: product.title,
-          productSlug: product.slug,
+          productImage: product.media?.images?.[0] ?? null,
+          productPrice: String(product.priceKobo),
         },
       });
       if (!res.ok) throw new Error('Failed');
