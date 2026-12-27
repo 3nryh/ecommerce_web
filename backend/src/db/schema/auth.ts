@@ -14,6 +14,8 @@ export const user = pgTable('user', {
   image: text('image'),
   role: text('role', { enum: ['customer', 'admin'] }).notNull().default('customer'),
   status: text('status', { enum: ['active', 'suspended'] }).notNull().default('active'),
+  suspendedUntil: timestamp('suspended_until', { withTimezone: true }),
+  suspensionReason: text('suspension_reason'),
   ...stamps(),
 });
 
