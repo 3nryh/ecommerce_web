@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router';
+import { ArrowRight } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { ProductCard } from '../catalog/ProductCard';
 
@@ -15,7 +16,7 @@ export function NewArrivals() {
           to="/products"
           className="whitespace-nowrap pb-1 text-sm font-semibold text-navy hover:text-gold"
         >
-          View All Products <span aria-hidden="true">→</span>
+          View All Products <ArrowRight className="inline h-3.5 w-3.5" aria-hidden="true" />
         </Link>
       </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
