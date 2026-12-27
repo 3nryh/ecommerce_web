@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useMessages } from '../../hooks/useProfile';
 import { Spinner } from '../../components/ui/Spinner';
-import { ArrowLeft, Mail, Send, Trash2 } from 'lucide-react';
+import { ArrowLeft, Mail, Send, Trash2, XCircle } from 'lucide-react';
 import type { MessageThread } from '../../hooks/useProfile';
 
 const PLACEHOLDER =
@@ -95,6 +95,17 @@ export function Messages() {
       setSendStatus('Unable to delete thread. Try again.');
     } finally {
       setDeleting(null);
+    }
+  };
+
+  const closeThread = async (id: string) => {
+    if (!window.confirm('Close this conversation? You won\'t be able to send new messages.')) return;
+    try {
+      const res = await api.account.messages[':id'].close.$patch({ param: { id } });
+      if (!res.ok) throw new Error('Failed to close');
+      await qc.invalidateQueries({ queryKey: ['messages'] });
+    } catch {
+      setSendStatus('Unable to close conversation. Try again.');
     }
   };
 
@@ -193,13 +204,18 @@ export function Messages() {
                           <span className="text-[10px] text-slate-400">{new Date(snippetDate).toLocaleDateString()}</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {!t.userHasRead && t.adminReply && (
-                          <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                            1
-                          </span>
-                        )}
-                        <button
+                        <div className="flex items-center gap-2">
+                          {t.status === 'closed' && (
+                            <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
+                              Closed
+                            </span>
+                          )}
+                          {!t.userHasRead && t.adminReply && t.status !== 'closed' && (
+                            <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                              1
+                            </span>
+                          )}
+                          <button
                           onClick={(e) => {
                             e.stopPropagation();
                             void deleteThread(t.id);
@@ -230,6 +246,14 @@ export function Messages() {
                     <ArrowLeft className="h-4 w-4" /> Back
                   </button>
                   <button
+                    onClick={() => void closeThread(openThread.id)}
+                    disabled={openThread.status === 'closed'}
+                    className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-red-300 hover:text-red-600 text-xs font-semibold text-slate-600 transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                    aria-label="Close chat"
+                  >
+                    <XCircle className="h-3.5 w-3.5" /> Close Chat
+                  </button>
+                  <button
                     onClick={() => void deleteThread(openThread.id)}
                     disabled={deleting === openThread.id}
                     className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
@@ -238,7 +262,14 @@ export function Messages() {
                     <Trash2 className="h-4 w-4" />
                   </button>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-[#0b1320] text-sm truncate">{openThread.name}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-[#0b1320] text-sm truncate">{openThread.name}</p>
+                      {openThread.status === 'closed' && (
+                        <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
+                          Closed
+                        </span>
+                      )}
+                    </div>
                     <p className="text-xs text-slate-500 truncate">{openThread.email}</p>
                   </div>
                 </div>
@@ -291,22 +322,28 @@ export function Messages() {
                     })}
                 </div>
                 <div className="border-t border-slate-200 p-4 bg-white">
-                  <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex flex-col sm:flex-row gap-2">
-                    <textarea
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      placeholder="Type your reply…"
-                      rows={2}
-                      className="flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0"
-                    />
-                    <button
-                      type="submit"
-                      disabled={sending || !draft.trim()}
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]"
-                    >
-                      {sending ? 'Sending…' : <><Send className="h-3.5 w-3.5" /> Send</>}
-                    </button>
-                  </form>
+                  {openThread.status === 'closed' ? (
+                    <div className="bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
+                      This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
+                    </div>
+                  ) : (
+                    <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex flex-col sm:flex-row gap-2">
+                      <textarea
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        placeholder="Type your reply…"
+                        rows={2}
+                        className="flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0"
+                      />
+                      <button
+                        type="submit"
+                        disabled={sending || !draft.trim()}
+                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]"
+                      >
+                        {sending ? 'Sending…' : <><Send className="h-3.5 w-3.5" /> Send</>}
+                      </button>
+                    </form>
+                  )}
                   {sendStatus && (
                     <p className={`mt-2 text-xs text-center ${sendStatus.startsWith('Unable') ? 'text-red-600' : 'text-emerald-600'}`}>
                       {sendStatus}

@@ -10,6 +10,7 @@ import {
   User,
   Video,
   X,
+  XCircle,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
@@ -711,6 +712,17 @@ function MessagesTab() {
     await load();
   };
 
+  const closeChat = async (id: string) => {
+    if (!window.confirm('Close this conversation?')) return;
+    try {
+      await api.admin.messages[':id'].close.$patch({ param: { id } });
+      await load();
+      setOpen(null);
+    } catch {
+      setError('Failed to close conversation.');
+    }
+  };
+
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
 
@@ -745,6 +757,7 @@ function MessagesTab() {
                       <p className="text-sm text-slate-600 line-clamp-1 mt-1">{snippet}</p>
                     </div>
                     <span className={`text-xs font-bold rounded-full px-2 py-0.5 shrink-0 ${isUnread ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{isUnread ? 'Unread' : 'Read'}</span>
+                    {m.status === 'closed' && <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>}
                   </button>
                 );
               })}
@@ -760,6 +773,9 @@ function MessagesTab() {
               <p className="text-sm text-slate-600 mb-2">{open.email}</p>
               {open.productTitle && (
                 <p className="text-xs text-[#b47d11] font-bold mb-2">Product inquiry: {open.productTitle}</p>
+              )}
+              {open.status === 'closed' && (
+                <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
               )}
             </div>
             <div className="flex-1 overflow-y-auto space-y-4 pr-1">
@@ -789,13 +805,24 @@ function MessagesTab() {
               )}
             </div>
             <div className="mt-auto border-t border-slate-200 pt-4">
-              <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" className="w-full rounded-xl border border-slate-200 p-3 min-h-[80px] focus:ring-0" />
-              <div className="mt-2 flex gap-2">
-                <button onClick={sendReply} disabled={sending || !reply.trim()} className="flex-1 rounded-xl bg-[#e5b93b] px-6 py-2.5 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
-                  {sending ? 'Sending…' : 'Send Reply'}
-                </button>
-                <button onClick={() => setOpen(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-bold text-[#0b1320] hover:bg-slate-50">Close</button>
-              </div>
+              {open.status === 'closed' ? (
+                <div className="bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
+                  This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
+                </div>
+              ) : (
+                <>
+                  <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" className="w-full rounded-xl border border-slate-200 p-3 min-h-[80px] focus:ring-0" />
+                  <div className="mt-2 flex gap-2">
+                    <button onClick={sendReply} disabled={sending || !reply.trim()} className="flex-1 rounded-xl bg-[#e5b93b] px-6 py-2.5 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
+                      {sending ? 'Sending…' : 'Send Reply'}
+                    </button>
+                    <button onClick={() => setOpen(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-bold text-[#0b1320] hover:bg-slate-50">Close</button>
+                    <button onClick={() => closeChat(open.id)} className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-red-300 hover:text-red-600 text-xs font-semibold text-slate-600 transition-colors flex items-center gap-1">
+                      <XCircle className="h-3.5 w-3.5" /> Close Chat
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         ) : (

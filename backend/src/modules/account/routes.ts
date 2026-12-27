@@ -135,6 +135,7 @@ export const accountRoutes = new Hono<AuthEnv>()
             and(eq(contactMessages.id, input.threadId), eq(contactMessages.userId, userId)),
           );
         if (!thread) throw new AppError('Thread not found', 404);
+        if (thread.status === 'closed') throw new AppError('This conversation has been closed', 400);
 
         const [reply] = await db
           .insert(messageReplies)
@@ -210,6 +211,28 @@ export const accountRoutes = new Hono<AuthEnv>()
       await db
         .update(contactMessages)
         .set({ status: 'read', userHasRead: true })
+        .where(eq(contactMessages.id, id));
+
+      return c.json({ ok: true });
+    },
+  )
+  .patch(
+    '/messages/:id/close',
+    requireAuth,
+    zValidator('param', z.object({ id: z.string().uuid() })),
+    async (c) => {
+      const userId = c.get('user').id;
+      const { id } = c.req.valid('param');
+
+      const [existing] = await db
+        .select()
+        .from(contactMessages)
+        .where(and(eq(contactMessages.id, id), eq(contactMessages.userId, userId)));
+      if (!existing) throw new AppError('Thread not found', 404);
+
+      await db
+        .update(contactMessages)
+        .set({ status: 'closed' })
         .where(eq(contactMessages.id, id));
 
       return c.json({ ok: true });

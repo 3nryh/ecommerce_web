@@ -335,8 +335,20 @@ export const updateMessageStatus = async (id: string, status: 'new' | 'read') =>
   return message;
 };
 
+export const closeMessage = async (id: string) => {
+  const [message] = await db
+    .update(contactMessages)
+    .set({ status: 'closed' })
+    .where(eq(contactMessages.id, id))
+    .returning();
+  return message;
+};
+
 export const updateMessageReply = async (messageId: string, actorUserId: string, adminReply: string) => {
   return db.transaction(async (tx) => {
+    const [existing] = await tx.select().from(contactMessages).where(eq(contactMessages.id, messageId));
+    if (!existing) throw new AppError('Message not found', 404);
+    if (existing.status === 'closed') throw new AppError('This conversation has been closed', 400);
     const [message] = await tx
       .update(contactMessages)
       .set({ adminReply, repliedAt: new Date(), status: 'read', userHasRead: false })

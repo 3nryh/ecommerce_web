@@ -121,7 +121,7 @@ export function Orders() {
             const extra = (o.items?.length ?? 0) - 3;
             return (
               <div key={o.id} className="rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 bg-white">
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-3">
+                <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="flex flex-col gap-1">
                     <p className="font-bold text-[#0b1320] text-sm sm:text-base">Order #{o.id.slice(0, 8)}</p>
                     <span className="text-[11px] text-slate-400">{new Date(o.createdAt).toLocaleString()}</span>
@@ -151,10 +151,10 @@ export function Orders() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-2 sm:justify-end">
+                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                     <button
                       onClick={() => navigate({ to: '/account/orders/$id', params: { id: o.id } })}
-                      className="rounded-xl border border-slate-300 text-[#0b1320] font-bold text-xs sm:text-sm h-10 py-2 whitespace-nowrap hover:bg-slate-50 transition-colors"
+                      className="rounded-xl border border-slate-300 text-[#0b1320] font-bold px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs whitespace-nowrap flex items-center justify-center hover:bg-slate-50 transition-colors"
                     >
                       View Details
                     </button>
@@ -162,7 +162,7 @@ export function Orders() {
                       <button
                         onClick={() => pay(o.id)}
                         disabled={payingId === o.id || checkout.isPending}
-                        className="rounded-xl bg-[#e5b93b] px-4 py-2 font-bold text-xs sm:text-sm h-10 text-[#0b1320] hover:bg-[#d4a72c] whitespace-nowrap transition-colors disabled:opacity-50"
+                        className="rounded-xl bg-[#e5b93b] px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs font-bold text-[#0b1320] hover:bg-[#d4a72c] whitespace-nowrap flex items-center justify-center transition-colors disabled:opacity-50"
                       >
                         {payingId === o.id ? 'Processing…' : 'Complete Payment'}
                       </button>
@@ -170,7 +170,7 @@ export function Orders() {
                     {o.status === 'shipped' && (
                       <button
                         onClick={() => markDelivered(o.id)}
-                        className="rounded-xl bg-emerald-600 text-white px-4 py-2 font-bold text-xs sm:text-sm h-10 hover:bg-emerald-700 whitespace-nowrap transition-colors"
+                        className="rounded-xl bg-emerald-600 text-white px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs font-bold hover:bg-emerald-700 whitespace-nowrap flex items-center justify-center transition-colors"
                       >
                         Mark as Delivered
                       </button>
@@ -178,7 +178,7 @@ export function Orders() {
                     {(expired || o.status === 'cancelled' || o.status === 'refunded' || o.status === 'failed') && (
                       <button
                         onClick={() => navigate({ to: '/products' })}
-                        className="rounded-xl border border-red-200 text-red-600 px-4 py-2 font-bold text-xs sm:text-sm h-10 hover:bg-red-50 whitespace-nowrap transition-colors"
+                        className="rounded-xl border border-red-200 text-red-600 px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs font-bold hover:bg-red-50 whitespace-nowrap flex items-center justify-center transition-colors"
                       >
                         <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reorder Items
                       </button>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { Spinner } from '../../components/ui/Spinner';
-import { Send } from 'lucide-react';
+import { Send, XCircle } from 'lucide-react';
 
 type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
 
@@ -79,6 +79,17 @@ export function AdminMessages() {
     }
   };
 
+  const closeChat = async (id: string) => {
+    if (!window.confirm('Close this conversation?')) return;
+    try {
+      await api.admin.messages[':id'].close.$patch({ param: { id } });
+      await load();
+      setOpenId(null);
+    } catch {
+      setError('Failed to close conversation.');
+    }
+  };
+
   return (
     <div className="space-y-4 p-4 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -109,6 +120,11 @@ export function AdminMessages() {
                     {message.status} · {new Date(message.createdAt).toLocaleString()}
                   </span>
                 </div>
+                {message.status === 'closed' && (
+                  <span className="mt-1 inline-block bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
+                    Closed
+                  </span>
+                )}
                 <p className="mt-2 text-sm text-slate-700 line-clamp-2">
                   {[...message.replies, ...(message.adminReply ? [{ body: message.adminReply, createdAt: message.repliedAt ?? message.createdAt }] : [])]
                     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]?.body ?? message.message}
@@ -126,6 +142,11 @@ export function AdminMessages() {
                 <h2 className="text-lg font-bold text-[#0b1320]">{open.name}</h2>
                 <p className="text-sm text-slate-600">{open.email}</p>
                 {open.productTitle && <p className="mt-1 text-xs font-bold text-[#b47d11]">Product: {open.productTitle}</p>}
+                {open.status === 'closed' && (
+                  <span className="mt-1 inline-block bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
+                    Closed
+                  </span>
+                )}
               </div>
               <div className="max-h-[45vh] space-y-4 overflow-y-auto rounded-xl bg-slate-50 p-4">
                 {[
@@ -155,21 +176,38 @@ export function AdminMessages() {
                 }}
                 className="flex flex-col gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:items-end"
               >
-                <textarea
-                  value={draft}
-                  onChange={(event) => setDraft(event.target.value)}
-                  placeholder="Type your reply…"
-                  rows={3}
-                  className="w-full flex-1 resize-none rounded-xl border border-slate-200 p-3 text-sm focus:ring-0"
-                />
-                <button
-                  type="submit"
-                  disabled={sending || !draft.trim()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e5b93b] px-5 py-2.5 text-sm font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]"
-                >
-                  {sending ? 'Sending…' : <><Send className="h-4 w-4" /> Send Reply</>}
-                </button>
+                {open.status === 'closed' ? (
+                  <div className="w-full bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
+                    This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
+                  </div>
+                ) : (
+                  <>
+                    <textarea
+                      value={draft}
+                      onChange={(event) => setDraft(event.target.value)}
+                      placeholder="Type your reply…"
+                      rows={3}
+                      className="w-full flex-1 resize-none rounded-xl border border-slate-200 p-3 text-sm focus:ring-0"
+                    />
+                    <button
+                      type="submit"
+                      disabled={sending || !draft.trim()}
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e5b93b] px-5 py-2.5 text-sm font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]"
+                    >
+                      {sending ? 'Sending…' : <><Send className="h-4 w-4" /> Send Reply</>}
+                    </button>
+                  </>
+                )}
               </form>
+              <div className="flex justify-end mt-2">
+                <button
+                  onClick={() => void closeChat(open.id)}
+                  disabled={open.status === 'closed'}
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-red-300 hover:text-red-600 text-xs font-semibold text-slate-600 transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <XCircle className="h-3.5 w-3.5" /> Close Chat
+                </button>
+              </div>
             </div>
           ) : (
             <div className="flex h-full min-h-[320px] items-center justify-center text-slate-500">Select a message to read.</div>

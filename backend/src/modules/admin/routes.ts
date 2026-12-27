@@ -8,6 +8,7 @@ import {
   createCollection,
   createProduct,
   getOverview,
+  closeMessage,
   listAdminCollections,
   listAdminProducts,
   listAuditLogs,
@@ -96,6 +97,11 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('param', idParam),
     zValidator('json', z.object({ adminReply: z.string().min(1) })),
     async (c) => c.json(await updateMessageReply(c.req.valid('param').id, c.get('user').id, c.req.valid('json').adminReply)),
+  )
+  .patch(
+    '/messages/:id/close',
+    zValidator('param', idParam),
+    async (c) => c.json(await closeMessage(c.req.valid('param').id)),
   )
   .get('/users', async (c) => c.json(await listUsers()))
   .patch(
