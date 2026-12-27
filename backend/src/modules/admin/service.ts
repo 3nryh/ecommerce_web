@@ -1,9 +1,9 @@
-import { desc, eq, sql } from 'drizzle-orm';
+import { asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
-import { auditLogs, collections, contactMessages, orderItems, orders, products, user } from '../../db/schema';
+import { auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, user } from '../../db/schema';
 import { AppError } from '../../lib/errors';
-import { logAudit, type Tx } from '../../lib/audit';
+import { logAudit } from '../../lib/audit';
 import { setOrderStatus } from '../orders/service';
 import {
   collectionInput,
@@ -228,7 +228,89 @@ export const listAllOrders = () =>
 export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
   setOrderStatus(id, status, actorUserId);
 
-export const listMessages = () => db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
+export type AdminMessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
+
+export type AdminMessage = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  userId: string | null;
+  productId: string | null;
+  productTitle: string | null;
+  productSlug: string | null;
+  productImage: string | null;
+  productPrice: string | null;
+  adminReply: string | null;
+  repliedAt: string | null;
+  status: string;
+  createdAt: string;
+  replies: AdminMessageReply[];
+};
+
+// Every message a user ever sent — including follow-ups stored in message_replies —
+// is attached to its thread. Orphan replies (no parent thread) are surfaced as their
+// own entries so no message is ever dropped from the admin inbox.
+export const listMessages = async (): Promise<AdminMessage[]> => {
+  const rows = await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
+  const replyRows = await db.select().from(messageReplies).orderBy(asc(messageReplies.createdAt));
+
+  const repliesByThread = new Map<string, typeof replyRows>();
+  for (const r of replyRows) {
+    const arr = repliesByThread.get(r.messageId) ?? [];
+    arr.push(r);
+    repliesByThread.set(r.messageId, arr);
+  }
+  const threadIds = new Set(rows.map((r) => r.id));
+
+  const toReply = (r: (typeof replyRows)[number]): AdminMessageReply => ({
+    id: r.id,
+    senderRole: r.senderRole as 'user' | 'admin',
+    body: r.body,
+    createdAt: new Date(r.createdAt).toISOString(),
+  });
+
+  const result: AdminMessage[] = rows.map((row) => ({
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    message: row.message,
+    userId: row.userId,
+    productId: row.productId,
+    productTitle: row.productTitle,
+    productSlug: row.productSlug,
+    productImage: row.productImage,
+    productPrice: row.productPrice,
+    adminReply: row.adminReply,
+    repliedAt: row.repliedAt ? new Date(row.repliedAt).toISOString() : null,
+    status: row.status,
+    createdAt: new Date(row.createdAt).toISOString(),
+    replies: (repliesByThread.get(row.id) ?? []).map(toReply),
+  }));
+
+  for (const r of replyRows) {
+    if (threadIds.has(r.messageId)) continue;
+    result.push({
+      id: r.id,
+      name: 'Unknown',
+      email: '',
+      message: r.body,
+      userId: null,
+      productId: null,
+      productTitle: null,
+      productSlug: null,
+      productImage: null,
+      productPrice: null,
+      adminReply: null,
+      repliedAt: null,
+      status: 'new',
+      createdAt: new Date(r.createdAt).toISOString(),
+      replies: [],
+    });
+  }
+
+  return result;
+};
 
 export const updateMessageStatus = async (id: string, status: 'new' | 'read') => {
   const [message] = await db
@@ -240,19 +322,22 @@ export const updateMessageStatus = async (id: string, status: 'new' | 'read') =>
 };
 
 export const updateMessageReply = async (messageId: string, actorUserId: string, adminReply: string) => {
-  const [message] = await db
-    .update(contactMessages)
-    .set({ adminReply, repliedAt: new Date(), status: 'read' })
-    .where(eq(contactMessages.id, messageId))
-    .returning();
-  await logAudit(db as Tx, {
-    actorUserId,
-    action: 'message.reply',
-    entityType: 'message',
-    entityId: messageId,
-    afterJson: { adminReply },
+  return db.transaction(async (tx) => {
+    const [message] = await tx
+      .update(contactMessages)
+      .set({ adminReply, repliedAt: new Date(), status: 'read' })
+      .where(eq(contactMessages.id, messageId))
+      .returning();
+    if (!message) throw new AppError('Message not found', 404);
+    await logAudit(tx, {
+      actorUserId,
+      action: 'message.reply',
+      entityType: 'message',
+      entityId: messageId,
+      afterJson: { adminReply },
+    });
+    return message;
   });
-  return message;
 };
 
 export const listUsers = () =>

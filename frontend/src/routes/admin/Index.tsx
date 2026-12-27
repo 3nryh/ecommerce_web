@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ChevronRight,
   Plus,
@@ -23,7 +23,24 @@ const TABS: TabId[] = ['overview', 'products', 'orders', 'messages', 'members'];
 type Product = { id: string; title: string; slug: string; brand: string; description: string; tags: string[]; media: { images: string[]; videos: string[] }; priceKobo: number; compareAtKobo: number | null; stockCount: number; collectionId: string | null; isActive: boolean; createdAt: string };
 type Shipping = { fullName?: string; phone?: string; line?: string; city?: string; state?: string };
 type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: Shipping | null; note: string | null; itemCount: number; createdAt: string; updatedAt: string };
-type Message = { id: string; name: string; email: string; message: string; userId: string | null; status: string; createdAt: string; productId?: string | null; productTitle?: string | null; productSlug?: string | null; adminReply?: string | null; repliedAt?: string | null };
+type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
+type Message = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  userId: string | null;
+  status: string;
+  createdAt: string;
+  productId: string | null;
+  productTitle: string | null;
+  productSlug: string | null;
+  productImage: string | null;
+  productPrice: string | null;
+  adminReply: string | null;
+  repliedAt: string | null;
+  replies: MessageReply[];
+};
 type Me = { id: string; email: string; name?: string; role?: string };
 type Member = { id: string; name: string; email: string; role: string; status: string; createdAt: string; phone?: string };
 
@@ -641,28 +658,47 @@ function MessagesTab() {
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
 
+  const load = useCallback(async (): Promise<Message[] | null> => {
+    try {
+      setError(null);
+      const res = await api.admin.messages.$get();
+      if (!res.ok) {
+        setError('Failed to load messages.');
+        return null;
+      }
+      const data = (await res.json()) as Message[];
+      setMsgs(data);
+      return data;
+    } catch {
+      setError('Failed to load messages.');
+      return null;
+    }
+  }, []);
+
   useEffect(() => {
     (async () => {
-      try {
-        setError(null);
-        const res = await api.admin.messages.$get();
-        if (res.ok) { setMsgs(await res.json()); } else { setError('Failed to load messages.'); }
-      } catch { setError('Failed to load messages.'); } finally { setLoading(false); }
+      await load();
+      setLoading(false);
     })();
-  }, []);
+  }, [load]);
 
   const sendReply = async () => {
     if (!open || !reply.trim()) return;
     setSending(true);
     try {
       const res = await api.admin.messages[':id'].reply.$patch({ param: { id: open.id }, json: { adminReply: reply.trim() } });
-      if (res.ok) {
-        const updated: Message = (await res.json()) as Message;
-        setMsgs(msgs.map((m) => m.id === open.id ? updated : m));
-        setOpen(updated);
-        setReply('');
-      } else { setError('Failed to send reply.'); }
-    } catch { setError('Failed to send reply.'); } finally { setSending(false); }
+      if (!res.ok) {
+        setError('Failed to send reply.');
+        return;
+      }
+      const fresh = await load();
+      if (fresh) setOpen(fresh.find((m) => m.id === open.id) ?? null);
+      setReply('');
+    } catch {
+      setError('Failed to send reply.');
+    } finally {
+      setSending(false);
+    }
   };
 
   if (loading) return <Spinner />;
@@ -670,7 +706,7 @@ function MessagesTab() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 h-[70vh]">
-      <div className="lg:w-1/3 border-r border-slate-200 flex flex-col">
+      <div className="lg:w-1/3 border-r border-slate-200 flex flex-col min-w-0">
         <div className="p-4 border-b border-slate-200 flex items-center gap-2">
           <h2 className="text-lg font-bold text-[#0b1320]">Inbox</h2>
           <span className={`rounded-full px-2 py-0.5 text-xs font-bold bg-amber-50 text-amber-700`}>{msgs.filter((m) => m.status === 'new').length} unread</span>
@@ -678,26 +714,30 @@ function MessagesTab() {
         <div className="overflow-y-auto">
           {msgs.length === 0 ? <p className="p-5 text-center text-slate-500">No messages.</p> : (
             <div className="space-y-1">
-              {msgs.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setOpen(m)}
-                  className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start ${m.status === 'new' ? 'border-l-4 border-[#e5b93b]' : ''}`}
-                >
-                  <div>
-                    <p className="font-bold text-[#0b1320]">{m.name}</p>
-                    <p className="text-xs text-slate-500">{m.email}</p>
-                    {m.productTitle && <p className="text-xs text-[#b47d11] font-bold mt-1">Re: {m.productTitle}</p>}
-                    <p className="text-sm text-slate-600 line-clamp-1 mt-1">{m.message}</p>
-                  </div>
-                  <span className={`text-xs font-bold rounded-full px-2 py-0.5 ${m.status === 'new' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{m.status === 'new' ? 'Unread' : 'Read'}</span>
-                </button>
-              ))}
+              {msgs.map((m) => {
+                const latest = [...m.replies].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).pop();
+                const snippet = latest?.body ?? m.adminReply ?? m.message;
+                return (
+                  <button
+                    key={m.id}
+                    onClick={() => setOpen(m)}
+                    className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start gap-3 ${m.status === 'new' ? 'border-l-4 border-[#e5b93b]' : ''}`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-[#0b1320]">{m.name}</p>
+                      <p className="text-xs text-slate-500 truncate">{m.email}</p>
+                      {m.productTitle && <p className="text-xs text-[#b47d11] font-bold mt-1">Re: {m.productTitle}</p>}
+                      <p className="text-sm text-slate-600 line-clamp-1 mt-1">{snippet}</p>
+                    </div>
+                    <span className={`text-xs font-bold rounded-full px-2 py-0.5 shrink-0 ${m.status === 'new' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{m.status === 'new' ? 'Unread' : 'Read'}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
-      <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm p-6">
+      <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 min-w-0">
         {open ? (
           <div className="flex flex-col h-full">
             <div className="mb-4">
@@ -706,12 +746,27 @@ function MessagesTab() {
               {open.productTitle && (
                 <p className="text-xs text-[#b47d11] font-bold mb-2">Product inquiry: {open.productTitle}</p>
               )}
-              <p className="text-slate-700 leading-relaxed mb-4 bg-slate-50 p-4 rounded-xl">{open.message}</p>
-              {open.adminReply && (
-                <div className="mt-4 p-4 bg-emerald-50 rounded-xl border border-emerald-200">
-                  <p className="text-xs font-bold text-emerald-700 mb-1">Admin Reply</p>
-                  <p className="text-sm text-emerald-600">{open.adminReply}</p>
-                </div>
+            </div>
+            <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+              {[...open.replies, ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : [])]
+                .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+                .map((r) => {
+                  const isAdmin = r.senderRole === 'admin';
+                  return (
+                    <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
+                      <p className="text-[10px] font-bold text-slate-500 uppercase">
+                        {isAdmin ? 'HBstudio' : 'Customer'} · {new Date(r.createdAt).toLocaleString()}
+                      </p>
+                      <div className={`max-w-[85%] ${isAdmin ? 'self-start' : 'self-end'}`}>
+                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-tl-none' : 'bg-slate-100 text-slate-800 rounded-tr-none'}`}>
+                          {r.body}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              {open.replies.length === 0 && !open.adminReply && (
+                <p className="text-sm text-slate-500">No replies yet.</p>
               )}
             </div>
             <div className="mt-auto border-t border-slate-200 pt-4">

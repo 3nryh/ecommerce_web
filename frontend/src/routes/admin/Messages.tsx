@@ -1,70 +1,174 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { Spinner } from '../../components/ui/Spinner';
+import { Send } from 'lucide-react';
+
+type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
 
 type Message = {
   id: string;
   name: string;
   email: string;
   message: string;
+  userId: string | null;
   status: string;
   createdAt: string;
+  productId: string | null;
+  productTitle: string | null;
+  productSlug: string | null;
+  productImage: string | null;
+  productPrice: string | null;
+  adminReply: string | null;
+  repliedAt: string | null;
+  replies: MessageReply[];
 };
 
 export function AdminMessages() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const response = await api.admin.messages.$get();
       if (!response.ok) throw new Error('Unable to load messages');
-      setMessages(await response.json());
+      setMessages((await response.json()) as Message[]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load messages');
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [load]);
 
-  async function markRead(id: string) {
+  const open = messages.find((message) => message.id === openId) ?? null;
+
+  const markRead = async (id: string) => {
     const response = await api.admin.messages[':id'].status.$patch({
       param: { id },
-      json: { status: 'read' } as { status: 'read' },
+      json: { status: 'read' },
     });
     if (!response.ok) return;
     setMessages((current) => current.map((message) => (message.id === id ? { ...message, status: 'read' } : message)));
-  }
+  };
+
+  const sendReply = async () => {
+    if (!open || !draft.trim()) return;
+    setSending(true);
+    try {
+      const response = await api.admin.messages[':id'].reply.$patch({
+        param: { id: open.id },
+        json: { adminReply: draft.trim() },
+      });
+      if (!response.ok) throw new Error('Failed to send reply');
+      setDraft('');
+      await load();
+    } catch {
+      setError('Failed to send reply.');
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
-    <div className="space-y-4 p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black">Messages</h1>
-        <button onClick={() => void load()} className="underline">Refresh</button>
+    <div className="space-y-4 p-4 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-black text-[#0b1320]">Messages</h1>
+        <button onClick={() => void load()} className="text-sm font-bold text-[#0b1320] underline">
+          Refresh
+        </button>
       </div>
       {loading && <Spinner />}
       {error && <p className="text-red-600">{error}</p>}
-      <div className="space-y-3">
-        {messages.map((message) => (
-          <div key={message.id} className="border p-4">
-            <div className="flex justify-between text-sm">
-              <span className="font-bold">{message.name}</span>
-              <span>{message.status} · {new Date(message.createdAt).toLocaleString()}</span>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:items-start">
+        <div className="space-y-3 lg:max-h-[70vh] lg:overflow-y-auto">
+          {messages.length === 0 ? (
+            <p className="text-slate-500">No messages.</p>
+          ) : (
+            messages.map((message) => (
+              <button
+                key={message.id}
+                onClick={() => {
+                  setOpenId(message.id);
+                  void markRead(message.id);
+                }}
+                className={`w-full rounded-xl border p-4 text-left transition-colors ${openId === message.id ? 'border-[#e5b93b] bg-amber-50/60' : 'border-slate-200 bg-white hover:bg-slate-50'}`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-bold text-[#0b1320]">{message.name}</span>
+                  <span className="text-xs text-slate-500">
+                    {message.status} · {new Date(message.createdAt).toLocaleString()}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-slate-700 line-clamp-2">
+                  {message.replies[message.replies.length - 1]?.body ?? message.adminReply ?? message.message}
+                </p>
+                <p className="mt-1 text-xs text-slate-500">{message.email}</p>
+              </button>
+            ))
+          )}
+        </div>
+
+        <div className="min-h-[320px] rounded-2xl border border-slate-200 bg-white p-4 sm:p-6">
+          {open ? (
+            <div className="flex flex-col gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-[#0b1320]">{open.name}</h2>
+                <p className="text-sm text-slate-600">{open.email}</p>
+                {open.productTitle && <p className="mt-1 text-xs font-bold text-[#b47d11]">Product: {open.productTitle}</p>}
+              </div>
+              <div className="max-h-[45vh] space-y-4 overflow-y-auto rounded-xl bg-slate-50 p-4">
+                {[...open.replies, ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : [])]
+                  .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+                  .map((reply) => {
+                    const isAdmin = reply.senderRole === 'admin';
+                    return (
+                      <div key={reply.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
+                        <p className="text-[10px] font-bold uppercase text-slate-500">
+                          {isAdmin ? 'HBstudio' : 'Customer'} · {new Date(reply.createdAt).toLocaleString()}
+                        </p>
+                        <div className={`max-w-[85%] rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-emerald-50 text-emerald-900 border border-emerald-200' : 'bg-white text-slate-800 border border-slate-200'}`}>
+                          {reply.body}
+                        </div>
+                      </div>
+                    );
+                  })}
+              </div>
+              <form
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void sendReply();
+                }}
+                className="flex flex-col gap-2 border-t border-slate-200 pt-4 sm:flex-row sm:items-end"
+              >
+                <textarea
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  placeholder="Type your reply…"
+                  rows={3}
+                  className="w-full flex-1 resize-none rounded-xl border border-slate-200 p-3 text-sm focus:ring-0"
+                />
+                <button
+                  type="submit"
+                  disabled={sending || !draft.trim()}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e5b93b] px-5 py-2.5 text-sm font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]"
+                >
+                  {sending ? 'Sending…' : <><Send className="h-4 w-4" /> Send Reply</>}
+                </button>
+              </form>
             </div>
-            <p className="mt-2 text-sm">{message.message}</p>
-            <p className="text-xs text-gray-600">{message.email}</p>
-            {message.status === 'new' && (
-              <button onClick={() => void markRead(message.id)} className="mt-2 underline">Mark read</button>
-            )}
-          </div>
-        ))}
+          ) : (
+            <div className="flex h-full min-h-[320px] items-center justify-center text-slate-500">Select a message to read.</div>
+          )}
+        </div>
       </div>
     </div>
   );
