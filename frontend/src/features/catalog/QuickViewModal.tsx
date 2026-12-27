@@ -57,6 +57,7 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   };
 
   const handleInquire = async () => {
+    if (inquireSending) return;
     if (!me) {
       navigate({ to: '/login', search: { redirect: `/products/${product.slug}` } });
       onClose();

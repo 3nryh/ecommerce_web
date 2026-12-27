@@ -71,6 +71,7 @@ export function ProductDetail() {
   };
 
   const handleInquire = async () => {
+    if (inquireSending) return;
     if (!me) {
       navigate({ to: '/login', search: { redirect: `/products/${product.slug}` } });
       return;

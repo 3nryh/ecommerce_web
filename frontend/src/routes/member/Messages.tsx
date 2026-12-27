@@ -47,6 +47,7 @@ export function Messages() {
   }, [openThread?.id]);
 
   const sendReply = async () => {
+    if (sending) return;
     if (!draft.trim()) return;
     setSending(true);
     setSendStatus(null);

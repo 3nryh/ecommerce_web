@@ -683,6 +683,7 @@ function MessagesTab() {
   }, [load]);
 
   const sendReply = async () => {
+    if (sending) return;
     if (!open || !reply.trim()) return;
     setSending(true);
     try {

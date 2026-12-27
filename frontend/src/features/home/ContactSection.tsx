@@ -17,6 +17,7 @@ export const ContactSection = () => {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (sending) return;
     setSending(true);
     setStatus(null);
     try {

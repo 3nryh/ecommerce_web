@@ -61,6 +61,7 @@ export function AdminMessages() {
   };
 
   const sendReply = async () => {
+    if (sending) return;
     if (!open || !draft.trim()) return;
     setSending(true);
     try {
