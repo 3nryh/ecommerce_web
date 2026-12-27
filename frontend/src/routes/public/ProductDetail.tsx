@@ -1,8 +1,7 @@
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { Plus, Minus, Heart, Star, ShieldCheck, Truck, RotateCcw, ShoppingCart } from 'lucide-react';
 import { useState } from 'react';
 import { Spinner } from '../../components/ui/Spinner';
-import { ProductCard } from '../../features/catalog/ProductCard';
 import { useProduct } from '../../hooks/useProducts';
 import { formatPrice } from '../../lib/format';
 import { useCart } from '../../store/cart';
@@ -11,6 +10,7 @@ import { useWishlist } from '../../store/wishlist';
 
 export function ProductDetail() {
   const { slug } = useParams({ strict: false });
+  const navigate = useNavigate();
   const { data, error } = useProduct(slug!);
   const add = useCart((s) => s.add);
   const openCart = useUi((s) => s.setCartOpen);
@@ -188,7 +188,7 @@ export function ProductDetail() {
             </div>
             <div className="flex flex-col items-center gap-1">
               <Truck className="h-4 w-4 text-[#e5b93b]" />
-              <span className="text-xs text-slate-600">24–48hr Lagos / Nationwide</span>
+              <span className="text-xs text-slate-600">Nationwide Delivery</span>
             </div>
             <div className="flex flex-col items-center gap-1">
               <RotateCcw className="h-4 w-4 text-[#e5b93b]" />
@@ -197,12 +197,14 @@ export function ProductDetail() {
           </div>
 
           {related.length > 0 && (
-            <>
-              <h2 className="mt-14 mb-4 text-sm font-bold uppercase tracking-wider text-[#0b1320]">You May Also Like</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                {related.map((p) => <ProductCard key={p.id} product={p} />)}
-              </div>
-            </>
+            <div className="mt-14 pt-6 border-t border-slate-200 flex items-center justify-center">
+              <button
+                onClick={() => navigate({ to: '/products', search: { brand: product.brand } })}
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-[#b47d11] hover:text-[#0b1320] transition-colors"
+              >
+                View Similar Products <span aria-hidden="true">→</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

@@ -91,11 +91,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
               Wishlist
             </Link>
           </>
-        ) : (
-          <Link to="/login" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
-            Sign in
-          </Link>
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { useUi } from '../../store/ui';
 import { useWishlist } from '../../store/wishlist';
+import { useCart } from '../../store/cart';
 import { QuickViewModal } from './QuickViewModal';
 
 const badgeStyles: Record<string, string> = {
@@ -18,7 +19,9 @@ const badgeStyles: Record<string, string> = {
 export function ProductCard({ product }: { product: Product }) {
   const notify = useUi((s) => s.notify);
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
+  const add = useCart((s) => s.add);
   const [qv, setQv] = useState(false);
+  const [checked, setChecked] = useState(false);
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
   const soldOut = (product.stockCount ?? 10) <= 0;
@@ -99,10 +102,19 @@ export function ProductCard({ product }: { product: Product }) {
           {!soldOut && (
             <div className="flex items-center gap-1.5 shrink-0 sm:w-auto w-full">
               <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  add(product);
+                  notify(`Added ${product.title} to cart`);
+                  setChecked(true);
+                  setTimeout(() => setChecked(false), 900);
+                }}
                 className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0b1320] flex items-center justify-center shrink-0 transition-colors"
                 aria-label="Add to cart"
               >
-                <ShoppingCart className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                {checked ? <span className="text-emerald-600 font-bold">✓</span> : <ShoppingCart className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
               </button>
               <button className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors">
                 Buy Now
