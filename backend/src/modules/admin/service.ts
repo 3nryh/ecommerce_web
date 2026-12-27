@@ -1,7 +1,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
-import { auditLogs, collections, contactMessages, orders, products } from '../../db/schema';
+import { auditLogs, collections, contactMessages, orderItems, orders, products, user } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { logAudit } from '../../lib/audit';
 import { setOrderStatus } from '../orders/service';
@@ -207,7 +207,21 @@ export const softDeleteCollection = (actorUserId: string, id: string) =>
 export const listAuditLogs = (limit = 100) =>
   db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
 
-export const listAllOrders = () => db.select().from(orders).orderBy(desc(orders.createdAt));
+export const listAllOrders = () =>
+  db
+    .select({
+      id: orders.id,
+      userId: orders.userId,
+      status: orders.status,
+      totalKobo: orders.totalKobo,
+      shipping: orders.shipping,
+      note: orders.note,
+      createdAt: orders.createdAt,
+      updatedAt: orders.updatedAt,
+      itemCount: sql<number>`coalesce((${db.select({ count: sql<number>`count(*)` }).from(orderItems).where(eq(orderItems.orderId, orders.id))} as unknown as number), 0)`,
+    })
+    .from(orders)
+    .orderBy(desc(orders.createdAt));
 
 export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
   setOrderStatus(id, status, actorUserId);
@@ -222,3 +236,14 @@ export const updateMessageStatus = async (id: string, status: 'new' | 'read') =>
     .returning();
   return message;
 };
+
+export const listUsers = () =>
+  db.select({ id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
+
+export const updateUserRole = (actorUserId: string, targetUserId: string, role: 'customer' | 'admin') =>
+  db.transaction(async (tx) => {
+    if (targetUserId === actorUserId && role !== 'admin') throw new AppError('You cannot revoke your own admin role', 400);
+    const [updated] = await tx.update(user).set({ role }).where(eq(user.id, targetUserId)).returning();
+    await logAudit(tx, { actorUserId, action: 'user.role_change', entityType: 'user', entityId: targetUserId, afterJson: { role } });
+    return updated;
+  });

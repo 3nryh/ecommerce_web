@@ -1,7 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import {
-  ArrowRight,
   ChevronRight,
   Plus,
   Search,
@@ -18,16 +17,15 @@ import { Spinner } from '../../components/ui/Spinner';
 import { useUi } from '../../store/ui';
 
 const BADGES = ['None', 'HOT', 'LIMITED', 'CLASSIC', 'EXCLUSIVE', 'NEW'];
-type TabId = 'overview' | 'products' | 'orders' | 'collections' | 'messages' | 'customers';
-const TABS: TabId[] = ['overview', 'products', 'orders', 'collections', 'messages', 'customers'];
+type TabId = 'overview' | 'products' | 'orders' | 'messages' | 'members';
+const TABS: TabId[] = ['overview', 'products', 'orders', 'messages', 'members'];
 
 type Product = { id: string; title: string; slug: string; brand: string; description: string; tags: string[]; media: { images: string[]; videos: string[] }; priceKobo: number; compareAtKobo: number | null; stockCount: number; collectionId: string | null; isActive: boolean; createdAt: string };
 type Shipping = { fullName?: string; phone?: string; line?: string; city?: string; state?: string };
-type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: Shipping | null; note: string | null; items?: LineItem[]; createdAt: string; updatedAt: string };
-type Collection = { id: string; name: string; slug: string; description: string; imageUrl: string | null; sortOrder: number; isActive: boolean; createdAt: string };
+type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: Shipping | null; note: string | null; itemCount: number; createdAt: string; updatedAt: string };
 type Message = { id: string; name: string; email: string; message: string; userId: string | null; status: string; createdAt: string };
 type Me = { id: string; email: string; name?: string; role?: string };
-type LineItem = { id: string; title: string; unitPriceKobo: number; quantity: number; media?: { images: string[] } };
+type Member = { id: string; name: string; email: string; role: string; status: string; createdAt: string; phone?: string };
 
 const badgeColors: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
@@ -83,17 +81,11 @@ export function Admin() {
             </div>
             <div className="flex items-center gap-3">
               <p className="text-sm text-slate-300">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</p>
-              <button
-                onClick={() => setTab('products')}
-                className="rounded-full bg-[#e5b93b] px-4 py-1.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c]"
-              >
-                <Plus className="h-3.5 w-3.5 mr-1.5" /> Add Product
-              </button>
             </div>
           </div>
-          <nav className="grid grid-cols-6 gap-2 my-4">
+          <nav className="grid grid-cols-5 gap-2 my-4">
             {TABS.map((t) => {
-              const label = t === 'overview' ? 'Overview' : t === 'products' ? 'Products' : t === 'orders' ? 'Orders' : t === 'collections' ? 'Collections & Homepage' : t === 'messages' ? 'Messages' : 'Customers';
+              const label = t === 'overview' ? 'Overview' : t === 'products' ? 'Products' : t === 'orders' ? 'Orders' : t === 'messages' ? 'Messages' : 'Members';
               const active = tab === t;
               return (
                 <button
@@ -113,9 +105,8 @@ export function Admin() {
         {tab === 'overview' && <OverviewTab onNotify={notify} />}
         {tab === 'products' && <ProductsTab onNotify={notify} />}
         {tab === 'orders' && <OrdersTab />}
-        {tab === 'collections' && <CollectionsTab />}
         {tab === 'messages' && <MessagesTab />}
-        {tab === 'customers' && <CustomersTab />}
+        {tab === 'members' && <MembersTab me={me} />}
       </div>
     </div>
   );
@@ -183,7 +174,7 @@ function OverviewTab({ onNotify }: { onNotify: (s: string) => void }) {
                     <tr key={o.id} className="border-b">
                       <td className="p-2 font-bold">#{o.id.slice(0, 8)}</td>
                       <td className="p-2">{o.shipping?.fullName ?? 'Customer'}</td>
-                      <td className="p-2">{o.items?.length ?? 0}</td>
+                      <td className="p-2">{o.itemCount ?? 0}</td>
                       <td className="p-2 font-bold">{formatPrice(o.totalKobo ?? 0)}</td>
                       <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusColor(o.status)}`}>{o.status}</span></td>
                       <td className="p-2"><button className="text-xs font-bold text-[#e5b93b] underline">Inspect</button></td>
@@ -230,7 +221,6 @@ function KpiCard({ label, value, sub, color, badge }: { label: string; value: st
 
 function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
   const [products, setProducts] = useState<Product[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -239,18 +229,14 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
   const [editId, setEditId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
-    title: '', slug: '', brand: '', collectionId: '', description: '', tags: '', status: 'None', stock: '10',
+    title: '', slug: '', brand: '', description: '', tags: '', status: 'None', stock: '10',
     price: '', compareAt: '', images: [''], videos: [''],
   });
 
   useEffect(() => {
     (async () => {
-      const [p, c] = await Promise.all([
-        fetchJson<Product[]>(await api.admin.products.$get()),
-        fetchJson<Collection[]>(await api.admin.collections.$get()),
-      ]);
+      const p = await fetchJson<Product[]>(await api.admin.products.$get());
       setProducts(p ?? []);
-      setCollections(c ?? []);
       setLoading(false);
     })();
   }, []);
@@ -270,7 +256,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
   const openEdit = (p: Product) => {
     setEditId(p.id);
     setForm({
-      title: p.title, slug: p.slug, brand: p.brand, collectionId: p.collectionId ?? '', description: p.description ?? '',
+      title: p.title, slug: p.slug, brand: p.brand, description: p.description ?? '',
       tags: (p.tags ?? []).join(', '), status: (p.tags ?? [])[0] ?? 'None', stock: String(p.stockCount),
       price: String((p.priceKobo ?? 0) / 100), compareAt: p.compareAtKobo ? String(p.compareAtKobo / 100) : '',
       images: (p.media?.images ?? []).slice(), videos: (p.media?.videos ?? []).slice(),
@@ -329,7 +315,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
             <option value="low">Low Stock</option>
             <option value="out">Out of Stock</option>
           </select>
-          <button onClick={() => { setForm({ title: '', slug: '', brand: '', collectionId: '', description: '', tags: '', status: 'None', stock: '10', price: '', compareAt: '', images: [''], videos: [''] }); setEditId(null); setModal('add'); }} className="rounded-full bg-[#e5b93b] px-5 py-2 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c]">
+          <button onClick={() => { setForm({ title: '', slug: '', brand: '', description: '', tags: '', status: 'None', stock: '10', price: '', compareAt: '', images: [''], videos: [''] }); setEditId(null); setModal('add'); }} className="rounded-full bg-[#e5b93b] px-5 py-2 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c]">
             <Plus className="h-3.5 w-3.5 mr-1.5" /> Add New Product
           </button>
         </div>
@@ -339,7 +325,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
           <thead>
             <tr className="border-b text-slate-500">
               <th className="p-3 text-left">Product</th>
-              <th className="p-3 text-left">Collection &amp; Badge</th>
+              <th className="p-3 text-left">Badge</th>
               <th className="p-3 text-left">Pricing</th>
               <th className="p-3 text-left">Stock</th>
               <th className="p-3 text-left">Actions</th>
@@ -350,7 +336,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
               const tag = (p.tags ?? [])[0];
               const actual = p.compareAtKobo ?? null;
               const selling = p.priceKobo ?? 0;
-              const pc = actual && actual > 0 ? pct(actual, selling) : null;
+              const pc = actual && actual > 0 && actual !== selling ? pct(actual, selling) : null;
               return (
                 <tr key={p.id} className="border-b group">
                   <td className="p-3">
@@ -358,13 +344,14 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
                       <img src={(p.media?.images ?? [''])[0]} className="w-12 h-12 rounded-xl object-cover" alt="" />
                       <div>
                         <p className="font-bold text-[#0b1320]">{p.title}</p>
+                        {tag && <p className={`text-xs font-bold ${tag === 'HOT' ? 'text-red-600' : tag === 'LIMITED' ? 'text-amber-600' : tag === 'CLASSIC' ? 'text-[#0b1320]' : tag === 'EXCLUSIVE' ? 'text-[#b47d11]' : 'text-emerald-600'}`}>{tag}</p>}
                         <p className="text-xs text-slate-500">{p.brand}</p>
                         {p.media?.videos?.length && <span className="mt-1 flex items-center gap-1 text-xs text-[#b47d11]"><Video className="h-3 w-3" /> Video attached</span>}
                       </div>
                     </div>
                   </td>
                   <td className="p-3">
-                    <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${badgeColors[tag?.toUpperCase() ?? 'none'] || 'bg-slate-200 text-slate-600'}`}>{tag ?? '—'}</span>
+                    {tag ? <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${badgeColors[tag.toUpperCase()] || 'bg-slate-200 text-slate-600'}`}>{tag}</span> : <span className="text-xs text-slate-400">—</span>}
                   </td>
                   <td className="p-3">
                     <p className="font-bold text-[#0b1320]">{formatPrice(selling)}</p>
@@ -421,21 +408,6 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
                   <div>
                     <label className="block text-sm font-bold text-[#0b1320] mb-1">Brand Name</label>
                     <input value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2" />
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-bold text-[#0b1320] mb-1">Collection / Category</label>
-                    <select value={form.collectionId} onChange={(e) => setForm({ ...form, collectionId: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2">
-                      <option value="">None</option>
-                      {collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-bold text-[#0b1320] mb-1">Status Badge</label>
-                    <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2">
-                      {BADGES.map((b) => <option key={b}>{b}</option>)}
-                    </select>
                   </div>
                 </div>
                 <div>
@@ -525,7 +497,7 @@ function OrdersTab() {
   const setStatus = async (id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') => {
     const res = await api.admin.orders[':id'].status.$patch({ param: { id }, json: { status } });
       if (res.ok) {
-      const updated: Order = (await res.json()) as Order;
+      const updated: Order = (await res.json()) as unknown as Order;
       setOrders(orders.map((o) => o.id === id ? updated : o));
       setDrawer(null);
     }
@@ -575,7 +547,7 @@ function OrdersTab() {
                 <td className="p-3 text-slate-600">{new Date(o.createdAt).toLocaleString()}</td>
                 <td className="p-3">{o.shipping?.fullName ?? 'Customer'}</td>
                 <td className="p-3 text-slate-600">{o.shipping?.city ?? '—'}, {o.shipping?.state ?? '—'}</td>
-                <td className="p-3 text-slate-600">{o.items?.length ?? 0} item(s)</td>
+                <td className="p-3 text-slate-600">{o.itemCount ?? 0} item(s)</td>
                 <td className="p-3 font-bold">{formatPrice(o.totalKobo ?? 0)}</td>
                 <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusColor(o.status)}`}>{o.status}</span></td>
                 <td className="p-3"><ChevronRight className="h-4 w-4 text-slate-400" /></td>
@@ -605,21 +577,6 @@ function OrdersTab() {
                   <p className="text-sm">{drawer.shipping?.city}, {drawer.shipping?.state}</p>
                   <p className="text-sm text-slate-600">Note: {drawer.note ?? 'None'}</p>
                 </div>
-                <div>
-                  <p className="font-bold text-[#0b1320] mb-2">Items</p>
-                  <div className="space-y-2">
-                    {(drawer.items ?? []).map((i) => (
-                      <div key={i.id} className="flex items-center gap-3">
-                        <img src={i.media?.images?.[0]} className="w-10 h-10 rounded-lg object-cover" alt="" />
-                        <div className="flex-1">
-                          <p className="font-bold text-sm">{i.title}</p>
-                          <p className="text-xs text-slate-500">Qty {i.quantity}</p>
-                        </div>
-                        <p className="text-sm font-bold">{formatPrice(i.unitPriceKobo * i.quantity)}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
                 <div className="bg-[#0b1320] text-white rounded-xl p-4">
                   <p className="font-bold">Total</p>
                   <p className="text-2xl font-extrabold">{formatPrice(drawer.totalKobo ?? 0)}</p>
@@ -642,41 +599,6 @@ function OrdersTab() {
           </div>
         </div>
       )}
-    </div>
-  );
-}
-
-function CollectionsTab() {
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [loading, setLoading] = useState(true);
-  useEffect(() => {
-    (async () => {
-      const res = await api.admin.collections.$get();
-      if (res.ok) { setCollections(await res.json()); setLoading(false); }
-    })();
-  }, []);
-  if (loading) return <Spinner />;
-  return (
-    <div className="space-y-5">
-      <h2 className="text-lg font-bold text-[#0b1320]">Homepage Collections</h2>
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {collections.map((c) => (
-          <div key={c.id} className="border border-slate-200 rounded-2xl p-4 flex flex-col">
-            <div className="aspect-[4/3] bg-slate-50 rounded-xl mb-3 overflow-hidden relative">
-              <img src={c.imageUrl ?? 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600'} className="w-full h-full object-cover" alt="" />
-            </div>
-            <h3 className="font-bold text-[#0b1320]">{c.name}</h3>
-            <p className="text-sm text-slate-600">{c.description ?? 'No tagline.'}</p>
-            <div className="mt-auto flex items-center justify-between">
-              <span className="text-xs text-slate-500">Sort: {c.sortOrder}</span>
-              <button className="text-xs font-bold text-red-600 underline">Delete</button>
-            </div>
-          </div>
-        ))}
-        <div className="border-2 border-dashed border-slate-200 rounded-2xl p-4 flex flex-col items-center justify-center hover:bg-slate-50 cursor-pointer">
-          <Plus className="h-5 w-5 text-[#b47d11]" /> <span className="text-sm font-bold text-[#b47d11]">Add Collection</span>
-        </div>
-      </div>
     </div>
   );
 }
@@ -724,8 +646,8 @@ function MessagesTab() {
             <p className="text-sm text-slate-600 mb-4">{open.email}</p>
             <p className="text-slate-700 leading-relaxed mb-6">{open.message}</p>
             <div className="flex gap-3">
-              <button className="text-sm font-bold text-[#b47d11] hover:text-[#0b1320] flex items-center gap-1">Copy Email <ArrowRight className="h-3 w-3" /></button>
-              <button className="text-sm font-bold text-[#b47d11] hover:text-[#0b1320] flex items-center gap-1">Copy Phone <ArrowRight className="h-3 w-3" /></button>
+              <button className="text-sm font-bold text-[#b47d11] hover:text-[#0b1320] flex items-center gap-1">Copy Email <span aria-hidden="true">→</span></button>
+              <button className="text-sm font-bold text-[#b47d11] hover:text-[#0b1320] flex items-center gap-1">Copy Phone <span aria-hidden="true">→</span></button>
               <button className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-bold text-[#0b1320] hover:bg-slate-50">Mark {open.status === 'new' ? 'as Read' : 'as Unread'}</button>
               <button className="px-4 py-2 rounded-lg border border-red-200 text-sm font-bold text-red-600 hover:bg-red-50">Delete Message</button>
             </div>
@@ -738,43 +660,72 @@ function MessagesTab() {
   );
 }
 
-function CustomersTab() {
-  const [users, setUsers] = useState<Me[]>([]);
+function MembersTab({ me }: { me: Me }) {
+  const [users, setUsers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
+  const [savingRole, setSavingRole] = useState<{ [id: string]: boolean }>({});
+
   useEffect(() => {
     (async () => {
-      const res = await api.me.$get();
-      if (res.ok) { setUsers([await res.json()]); setLoading(false); }
+      const res = await api.admin.users.$get();
+      if (res.ok) { setUsers(await res.json()); setLoading(false); }
     })();
   }, []);
+
+  const filtered = users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()));
+
+  const toggleRole = async (u: Member) => {
+    if (u.id === me.id) return;
+    const newRole = u.role === 'admin' ? 'customer' : 'admin';
+    setSavingRole((prev) => ({ ...prev, [u.id]: true }));
+    try {
+      const res = await api.admin.users[':id'].role.$patch({ param: { id: u.id }, json: { role: newRole } });
+      if (res.ok) {
+        setUsers(users.map((x) => x.id === u.id ? { ...x, role: newRole } : x));
+      }
+    } finally {
+      setSavingRole((prev) => { const rest = { ...prev }; delete rest[u.id]; return rest; });
+    }
+  };
+
   if (loading) return <Spinner />;
-  const filtered = users.filter((u) => u.name?.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()));
+
   return (
     <div className="space-y-5">
       <div className="flex gap-4">
         <div className="relative flex-1 min-w-[240px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
-          <input placeholder="Search customers by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2" />
+          <input placeholder="Search members by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2" />
         </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b text-slate-500">
-              <th className="p-3 text-left">Customer</th>
+              <th className="p-3 text-left">Member</th>
               <th className="p-3 text-left">Email</th>
               <th className="p-3 text-left">Role</th>
               <th className="p-3 text-left">Joined</th>
+              <th className="p-3 text-left">Action</th>
             </tr>
           </thead>
           <tbody>
             {filtered.map((u) => (
               <tr key={u.id} className="border-b">
-                <td className="p-3 font-bold">{u.name ?? 'Customer'}</td>
+                <td className="p-3 font-bold">{u.name}</td>
                 <td className="p-3">{u.email}</td>
-                <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>{u.role ?? 'customer'}</span></td>
-                <td className="p-3 text-slate-600">—</td>
+                <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>{u.role}</span></td>
+                <td className="p-3 text-slate-600">{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td className="p-3">
+                  <button
+                    onClick={() => toggleRole(u)}
+                    disabled={savingRole[u.id] || u.id === me.id}
+                    className={`w-full py-1.5 rounded-lg text-xs font-bold transition-colors ${u.role === 'admin' ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
+                  >
+                    {savingRole[u.id] ? 'Saving…' : u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>

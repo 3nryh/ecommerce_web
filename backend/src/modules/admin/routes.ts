@@ -11,14 +11,16 @@ import {
   listAdminCollections,
   listAdminProducts,
   listAuditLogs,
-  listMessages,
   listAllOrders,
+  listMessages,
+  listUsers,
   softDeleteCollection,
   softDeleteProduct,
   updateCollection,
   updateMessageStatus,
   updateOrderStatus,
   updateProduct,
+  updateUserRole,
 } from './service';
 import {
   collectionInput,
@@ -87,4 +89,11 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('param', idParam),
     zValidator('json', z.object({ status: z.enum(['new', 'read']) })),
     async (c) => c.json(await updateMessageStatus(c.req.valid('param').id, c.req.valid('json').status)),
+  )
+  .get('/users', async (c) => c.json(await listUsers()))
+  .patch(
+    '/users/:id/role',
+    zValidator('param', idParam),
+    zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
+    async (c) => c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role)),
   );

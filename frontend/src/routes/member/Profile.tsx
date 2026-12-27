@@ -71,40 +71,40 @@ export function Profile() {
 
   return (
     <div>
-      <section className="bg-[#0b1320] py-10">
-        <div className="max-w-5xl mx-auto px-6">
+      <section className="bg-[#0b1320] py-10 w-full">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold uppercase tracking-widest text-[#b4860b]">ACCOUNT SETTINGS</p>
           <h1 className="mt-1 text-3xl font-black text-white">My Profile</h1>
         </div>
       </section>
-      <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
-        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 bg-white">
           <h2 className="text-lg font-bold text-[#0b1320] mb-4">Personal Information</h2>
           <form onSubmit={savePersonal} className="space-y-4">
             <div>
               <label className="block text-sm font-bold text-[#0b1320]">Full Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-2" />
+              <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-2 sm:p-3" />
             </div>
             <div>
               <label className="block text-sm font-bold text-[#0b1320]">Phone Number</label>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234..." className="mt-1 w-full rounded-xl border border-slate-200 p-2" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234..." className="mt-1 w-full rounded-xl border border-slate-200 p-2 sm:p-3" />
             </div>
             <div>
               <label className="block text-sm font-bold text-[#0b1320]">Email Address</label>
-              <input value={me.email} disabled className="mt-1 w-full rounded-xl border border-slate-200 p-2 bg-slate-50" />
+              <input value={me.email} disabled className="mt-1 w-full rounded-xl border border-slate-200 p-2 sm:p-3 bg-slate-50" />
             </div>
-            <button disabled={saving} className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50">
+            <button disabled={saving} className="w-full sm:w-auto rounded-xl bg-[#e5b93b] px-6 py-3 sm:px-8 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
               {saving ? 'Saving…' : 'Save Changes'}
             </button>
             {msg && <p className="text-sm text-slate-600">{msg}</p>}
           </form>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 bg-white">
           <h2 className="text-lg font-bold text-[#0b1320] mb-4">Billing & Delivery Addresses</h2>
-          <div className="space-y-3 mb-4">
+          <div className="space-y-3 mb-6">
             {(profile?.addresses ?? []).map((a) => (
-              <div key={a.id} className="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+              <div key={a.id} className="rounded-xl border border-slate-200 p-4 sm:p-5 flex items-center justify-between">
                 <div>
                   <p className="font-bold text-[#0b1320]">{a.fullName} {a.isDefault && <span className="text-xs text-emerald-600">(Default)</span>}</p>
                   <p className="text-sm text-slate-600">{a.line}, {a.city}, {a.state}</p>
@@ -115,26 +115,26 @@ export function Profile() {
             ))}
           </div>
           <form onSubmit={addAddress} className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <input placeholder="Label (Home/Office)" value={addr.label} onChange={(e) => setAddr({ ...addr, label: e.target.value })} className="rounded-xl border border-slate-200 p-2" />
-              <input placeholder="Recipient Name" value={addr.fullName} onChange={(e) => setAddr({ ...addr, fullName: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
-              <input placeholder="Phone" value={addr.phone} onChange={(e) => setAddr({ ...addr, phone: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
-              <input placeholder="Street Address" value={addr.line} onChange={(e) => setAddr({ ...addr, line: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
-              <input placeholder="City" value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
-              <select value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })} className="rounded-xl border border-slate-200 p-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input placeholder="Label (Home/Office)" value={addr.label} onChange={(e) => setAddr({ ...addr, label: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" />
+              <input placeholder="Recipient Name" value={addr.fullName} onChange={(e) => setAddr({ ...addr, fullName: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" required />
+              <input placeholder="Phone" value={addr.phone} onChange={(e) => setAddr({ ...addr, phone: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" required />
+              <input placeholder="Street Address" value={addr.line} onChange={(e) => setAddr({ ...addr, line: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" required />
+              <input placeholder="City" value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" required />
+              <select value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3">
                 {STATES.map((s) => <option key={s}>{s}</option>)}
               </select>
             </div>
-            <button className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Add Address</button>
+            <button className="w-full sm:w-auto rounded-xl bg-[#e5b93b] px-6 py-3 sm:px-8 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]">Add Address</button>
             {addrMsg && <p className="text-sm text-red-600">{addrMsg}</p>}
           </form>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 bg-white">
           <h2 className="text-lg font-bold text-[#0b1320] mb-2">Saved Payment Cards (Optional)</h2>
           <p className="text-sm text-slate-600 mb-4">Optional — save a debit card for quick reference, or pay directly at checkout via Paystack (Card, Bank Transfer, or USSD).</p>
           {!showCardForm ? (
-            <button onClick={() => setShowCardForm(true)} className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">+ Add Debit Card</button>
+            <button onClick={() => setShowCardForm(true)} className="w-full sm:w-auto rounded-xl bg-[#e5b93b] px-6 py-3 sm:px-8 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]">+ Add Debit Card</button>
           ) : (
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -144,13 +144,13 @@ export function Profile() {
               setCardForm({ name: '', number: '', expiry: '', cvv: '' });
               setShowCardForm(false);
             }} className="space-y-3">
-              <input placeholder="Cardholder Name" value={cardForm.name} onChange={(e) => setCardForm({ ...cardForm, name: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2" required />
-              <input placeholder="Card Number" value={cardForm.number} onChange={(e) => setCardForm({ ...cardForm, number: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2" required />
-              <div className="grid grid-cols-2 gap-3">
-                <input placeholder="Expiry MM/YY" value={cardForm.expiry} onChange={(e) => setCardForm({ ...cardForm, expiry: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
-                <input placeholder="CVV" type="password" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+              <input placeholder="Cardholder Name" value={cardForm.name} onChange={(e) => setCardForm({ ...cardForm, name: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 sm:p-3" required />
+              <input placeholder="Card Number" value={cardForm.number} onChange={(e) => setCardForm({ ...cardForm, number: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 sm:p-3" required />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input placeholder="Expiry MM/YY" value={cardForm.expiry} onChange={(e) => setCardForm({ ...cardForm, expiry: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" required />
+                <input placeholder="CVV" type="password" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} className="rounded-xl border border-slate-200 p-2 sm:p-3" required />
               </div>
-              <button className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Save Card</button>
+              <button className="w-full rounded-xl bg-[#e5b93b] px-6 py-3 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]">Save Card</button>
             </form>
           )}
           <div className="mt-4 space-y-2">
@@ -166,21 +166,21 @@ export function Profile() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 bg-white">
           <h2 className="text-lg font-bold text-[#0b1320] mb-4">Change Password</h2>
           <form onSubmit={changePassword} className="space-y-4">
             {(['current', 'next', 'confirm'] as const).map((k) => (
               <div key={k}>
                 <label className="block text-sm font-bold text-[#0b1320] capitalize">{k === 'current' ? 'Current Password' : k === 'next' ? 'New Password' : 'Confirm New Password'}</label>
                 <div className="relative">
-                  <input type={show[k] ? 'text' : 'password'} value={cp[k]} onChange={(e) => setCp({ ...cp, [k]: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 p-2 pr-10" />
+                  <input type={show[k] ? 'text' : 'password'} value={cp[k]} onChange={(e) => setCp({ ...cp, [k]: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 p-2 sm:p-3 pr-10" />
                   <button type="button" onClick={() => setShow({ ...show, [k]: !show[k] })} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0b1320]">
                     {show[k] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
               </div>
             ))}
-            <button className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Update Password</button>
+            <button className="w-full rounded-xl bg-[#e5b93b] px-6 py-3 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]">Update Password</button>
             {cpMsg && <p className="text-sm text-slate-600">{cpMsg}</p>}
           </form>
         </div>
