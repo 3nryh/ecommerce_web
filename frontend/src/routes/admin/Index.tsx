@@ -989,7 +989,7 @@ function MembersTab({ me }: { me: Me }) {
   const notify = useUi((s) => s.notify);
 
   const setSavingFlag = (key: 'role' | 'suspend' | 'delete' | 'message', id: string | null, value: boolean) => {
-    setSaving(prev) => {
+    setSaving((prev) => {
       const next = { ...prev, [key]: { ...prev[key] } };
       if (id === null) next[key] = {};
       else if (value) next[key][id] = true;
