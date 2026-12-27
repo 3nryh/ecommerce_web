@@ -55,6 +55,7 @@ const badgeColors: Record<string, string> = {
 
 function statusColor(s: string) {
   if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+  if (s === 'paid') return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
   if (s === 'shipped') return 'bg-blue-50 text-blue-700 border border-blue-200';
   if (s === 'pending') return 'bg-amber-50 text-amber-700 border border-amber-200';
   if (s === 'cancelled' || s === 'refunded' || s === 'failed') return 'bg-red-50 text-red-600 border border-red-200';
@@ -518,7 +519,7 @@ function OrdersTab() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tabFilter, setTabFilter] = useState<'all' | 'pending' | 'shipped' | 'delivered' | 'failed'>('all');
+  const [tabFilter, setTabFilter] = useState<'all' | 'pending' | 'paid' | 'shipped' | 'delivered' | 'failed'>('all');
   const [q, setQ] = useState('');
   const [drawer, setDrawer] = useState<Order | null>(null);
 
@@ -535,9 +536,10 @@ function OrdersTab() {
   const matchStatus = (o: Order) => {
     if (tabFilter === 'all') return true;
     if (tabFilter === 'pending') return o.status === 'pending';
+    if (tabFilter === 'paid') return o.status === 'paid';
     if (tabFilter === 'shipped') return o.status === 'shipped';
     if (tabFilter === 'delivered') return o.status === 'delivered';
-    return o.status === 'cancelled' || o.status === 'refunded';
+    return o.status === 'cancelled' || o.status === 'refunded' || o.status === 'failed';
   };
   const filtered = orders.filter((o) => matchStatus(o) && (o.shipping?.fullName?.toLowerCase().includes(q.toLowerCase()) || o.id.slice(0, 8).includes(q.toUpperCase())));
 
@@ -553,13 +555,13 @@ function OrdersTab() {
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
 
-  const tabLabel = (t: string) => t === 'all' ? 'All' : t === 'pending' ? 'Pending' : t === 'shipped' ? 'In Delivery' : t === 'delivered' ? 'Delivered' : 'Failed';
+  const tabLabel = (t: string) => t === 'all' ? 'All' : t === 'pending' ? 'Pending' : t === 'paid' ? 'Paid' : t === 'shipped' ? 'In Delivery' : t === 'delivered' ? 'Delivered' : 'Failed';
 
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
         <div className="flex gap-2 overflow-x-auto overflow-hidden pb-2 no-scrollbar">
-          {(['all', 'pending', 'shipped', 'delivered', 'failed'] as const).map((t) => {
+          {(['all', 'pending', 'paid', 'shipped', 'delivered', 'failed'] as const).map((t) => {
             const active = tabFilter === t;
             const count = filtered.filter((o) => matchStatus(o)).length;
             return (
@@ -632,6 +634,9 @@ function OrdersTab() {
                 <div>
                   <p className="font-bold text-[#0b1320] mb-2">Fulfillment</p>
                   <p className="text-sm text-slate-600 mb-3">Current status: <span className={`font-bold ${statusColor(drawer.status)}`}>{drawer.status}</span></p>
+                  {drawer.status === 'paid' && (
+                    <button onClick={() => setStatus(drawer.id, 'shipped')} className="rounded-lg bg-[#e5b93b] px-4 py-2 font-bold text-[#0b1320] hover:bg-[#d4a72c] mr-2">Dispatch (Mark In Delivery)</button>
+                  )}
                   {drawer.status === 'pending' && (
                     <>
                       <button onClick={() => setStatus(drawer.id, 'shipped')} className="rounded-lg bg-[#e5b93b] px-4 py-2 font-bold text-[#0b1320] hover:bg-[#d4a72c] mr-2">Dispatch Order (Mark In Delivery)</button>

@@ -33,6 +33,7 @@ type Order = {
 
 function statusColor(s: string) {
   if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+  if (s === 'paid') return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
   if (s === 'pending') return 'bg-amber-50 text-amber-700 border border-amber-200';
   if (s === 'shipped') return 'bg-blue-50 text-blue-700 border border-blue-200';
   if (s === 'cancelled' || s === 'refunded' || s === 'failed') return 'bg-red-50 text-red-600 border border-red-200';
@@ -41,6 +42,7 @@ function statusColor(s: string) {
 
 function statusLabel(s: string) {
   if (s === 'pending') return 'Pending';
+  if (s === 'paid') return 'Paid';
   if (s === 'shipped') return 'In Delivery';
   if (s === 'delivered') return 'Delivered';
   if (s === 'cancelled') return 'Cancelled';
@@ -92,6 +94,7 @@ export function OrderDetail() {
 
   const isExpired = order.status === 'pending' && Date.now() - new Date(order.createdAt).getTime() >= 48 * 60 * 60 * 1000;
   const isPending = order.status === 'pending' && !isExpired;
+  const isPaid = order.status === 'paid';
   const isInDelivery = order.status === 'shipped';
   const isDelivered = order.status === 'delivered';
   const isFailed = order.status === 'cancelled' || order.status === 'refunded' || order.status === 'failed' || isExpired;
@@ -136,6 +139,11 @@ export function OrderDetail() {
             <div className="rounded-2xl border border-red-200 bg-red-50 p-5 shadow-sm">
               <p className="font-bold text-red-900">Payment Failed</p>
               <p className="text-sm text-red-700 mt-1">Your payment did not go through. You can retry from the orders list.</p>
+            </div>
+          ) : isPaid ? (
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm">
+              <p className="font-bold text-indigo-900">Paid</p>
+              <p className="text-sm text-indigo-700 mt-1">Payment confirmed — we are packing your order</p>
             </div>
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

@@ -166,12 +166,6 @@ export const accountRoutes = new Hono<AuthEnv>()
           })
         .returning();
 
-      await db.insert(messageReplies).values({
-        messageId: thread.id,
-        senderRole: 'user',
-        body: input.message,
-      });
-
       return c.json({ threadId: thread.id, thread }, 201);
     },
   )

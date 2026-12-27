@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useMessages } from '../../hooks/useProfile';
 import { Spinner } from '../../components/ui/Spinner';
-import { ArrowLeft, Mail, Send, Trash2, XCircle } from 'lucide-react';
+import { ArrowLeft, Mail, Send, Trash2 } from 'lucide-react';
 import type { MessageThread } from '../../hooks/useProfile';
 
 const PLACEHOLDER =
@@ -95,17 +95,6 @@ export function Messages() {
       setSendStatus('Unable to delete thread. Try again.');
     } finally {
       setDeleting(null);
-    }
-  };
-
-  const closeThread = async (id: string) => {
-    if (!window.confirm('Close this conversation? You won\'t be able to send new messages.')) return;
-    try {
-      const res = await api.account.messages[':id'].close.$patch({ param: { id } });
-      if (!res.ok) throw new Error('Failed to close');
-      await qc.invalidateQueries({ queryKey: ['messages'] });
-    } catch {
-      setSendStatus('Unable to close conversation. Try again.');
     }
   };
 
@@ -246,12 +235,12 @@ export function Messages() {
                     <ArrowLeft className="h-4 w-4" /> Back
                   </button>
                   <button
-                    onClick={() => void closeThread(openThread.id)}
-                    disabled={openThread.status === 'closed'}
-                    className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-red-300 hover:text-red-600 text-xs font-semibold text-slate-600 transition-colors flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-                    aria-label="Close chat"
+                    onClick={() => setOpenId(null)}
+                    className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors"
+                    title="Back to Inbox"
+                    aria-label="Back to Inbox"
                   >
-                    <XCircle className="h-3.5 w-3.5" /> Close Chat
+                    <ArrowLeft className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => void deleteThread(openThread.id)}

@@ -25,7 +25,7 @@ type Order = {
   items?: OrderItem[];
 };
 
-const TABS = ['All', 'Pending', 'In Delivery', 'Delivered', 'Failed'] as const;
+const TABS = ['All', 'Pending', 'Paid', 'In Delivery', 'Delivered', 'Failed'] as const;
 
 const PLACEHOLDER =
   'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"%3E%3Crect fill="%23e2e8f0" width="80" height="80"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="10" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EN/A%3C/text%3E%3C/svg%3E';
@@ -33,6 +33,7 @@ const PLACEHOLDER =
 function statusColor(s: string) {
   if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
   if (s === 'pending') return 'bg-amber-50 text-amber-700 border border-amber-200';
+  if (s === 'paid') return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
   if (s === 'shipped') return 'bg-blue-50 text-blue-700 border border-blue-200';
   if (s === 'cancelled' || s === 'refunded' || s === 'failed') return 'bg-red-50 text-red-600 border border-red-200';
   return 'bg-slate-50 text-slate-600 border border-slate-200';
@@ -40,6 +41,7 @@ function statusColor(s: string) {
 
 function statusLabel(s: string) {
   if (s === 'pending') return 'Pending';
+  if (s === 'paid') return 'Paid';
   if (s === 'shipped') return 'In Delivery';
   if (s === 'delivered') return 'Delivered';
   if (s === 'cancelled') return 'Cancelled';
@@ -50,6 +52,7 @@ function statusLabel(s: string) {
 function matchTab(o: Order, t: (typeof TABS)[number]) {
   if (t === 'All') return true;
   if (t === 'Pending') return o.status === 'pending';
+  if (t === 'Paid') return o.status === 'paid';
   if (t === 'In Delivery') return o.status === 'shipped';
   if (t === 'Delivered') return o.status === 'delivered';
   return o.status === 'cancelled' || o.status === 'refunded' || o.status === 'failed';
@@ -74,7 +77,7 @@ export function Orders() {
 
   const counts = TABS.reduce<Record<(typeof TABS)[number], number>>(
     (acc, t) => ({ ...acc, [t]: orders.filter((o) => matchTab(o, t)).length }),
-    { All: orders.length, Pending: 0, 'In Delivery': 0, Delivered: 0, Failed: 0 },
+    { All: orders.length, Pending: 0, Paid: 0, 'In Delivery': 0, Delivered: 0, Failed: 0 },
   );
 
   const filtered = orders.filter((o) => matchTab(o, tab));
@@ -152,6 +155,9 @@ export function Orders() {
                   </div>
 
                   <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+                    {o.status === 'paid' && (
+                      <p className="col-span-2 text-xs font-semibold text-indigo-700">Payment confirmed — we are packing your order</p>
+                    )}
                     <button
                       onClick={() => navigate({ to: '/account/orders/$id', params: { id: o.id } })}
                       className="rounded-xl border border-slate-300 text-[#0b1320] font-bold px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs whitespace-nowrap flex items-center justify-center hover:bg-slate-50 transition-colors"
