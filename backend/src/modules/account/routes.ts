@@ -1,0 +1,172 @@
+import { zValidator } from '@hono/zod-validator';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { desc, eq, and, inArray } from 'drizzle-orm';
+import { requireAuth, type AuthEnv } from '../../middleware/auth';
+import { db } from '../../db/client';
+import { contactMessages, messageReplies } from '../../db/schema';
+import { AppError } from '../../lib/errors';
+
+type MessageReply = {
+  id: string;
+  messageId: string;
+  senderRole: string;
+  body: string;
+  createdAt: string | Date;
+};
+
+const messageInput = z.object({
+  message: z.string().min(1).max(5000),
+  threadId: z.string().uuid().optional(),
+  productId: z.string().optional(),
+  productTitle: z.string().optional(),
+  productImage: z.string().optional(),
+  productPrice: z.string().optional(),
+});
+
+type ThreadWithReplies = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  userId: string | null;
+  productId: string | null;
+  productTitle: string | null;
+  productSlug: string | null;
+  productImage: string | null;
+  productPrice: string | null;
+  adminReply: string | null;
+  repliedAt: string | null;
+  status: string;
+  createdAt: string;
+  replies: {
+    id: string;
+    senderRole: 'user' | 'admin';
+    body: string;
+    createdAt: string;
+  }[];
+  lastActivity: string;
+};
+
+export const accountRoutes = new Hono<AuthEnv>()
+  .get('/messages', requireAuth, async (c) => {
+    const userId = c.get('user').id;
+
+    const threads = await db
+      .select()
+      .from(contactMessages)
+      .where(eq(contactMessages.userId, userId))
+      .orderBy(desc(contactMessages.createdAt));
+
+    const threadIds = threads.map((t) => t.id);
+    let allReplies: MessageReply[] = [];
+    if (threadIds.length > 0) {
+      allReplies = await db
+        .select()
+        .from(messageReplies)
+        .where(inArray(messageReplies.messageId, threadIds))
+        .orderBy(desc(messageReplies.createdAt));
+    }
+
+    const repliesByThread = new Map<string, MessageReply[]>();
+    for (const r of allReplies) {
+      const arr = repliesByThread.get(r.messageId) ?? [];
+      arr.push(r);
+      repliesByThread.set(r.messageId, arr);
+    }
+
+    const result: ThreadWithReplies[] = threads.map((t) => {
+      const threadReplies = (repliesByThread.get(t.id) ?? []).sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      );
+      const lastActivity =
+        threadReplies.length > 0
+          ? threadReplies[threadReplies.length - 1].createdAt
+          : t.createdAt;
+      return {
+        id: t.id,
+        name: t.name,
+        email: t.email,
+        message: t.message,
+        userId: t.userId,
+        productId: t.productId,
+        productTitle: t.productTitle,
+        productSlug: t.productSlug,
+        productImage: t.productImage,
+        productPrice: t.productPrice,
+        adminReply: t.adminReply,
+        repliedAt: t.repliedAt ? new Date(t.repliedAt).toISOString() : null,
+        status: t.status,
+        createdAt: new Date(t.createdAt).toISOString(),
+        replies: threadReplies.map((r) => ({
+          id: r.id,
+          senderRole: r.senderRole as 'user' | 'admin',
+          body: r.body,
+          createdAt: new Date(r.createdAt).toISOString(),
+        })),
+        lastActivity: new Date(lastActivity).toISOString(),
+      };
+    });
+
+    result.sort(
+      (a, b) => new Date(b.lastActivity).getTime() - new Date(a.lastActivity).getTime(),
+    );
+
+    return c.json(result);
+  })
+  .post(
+    '/messages',
+    requireAuth,
+    zValidator('json', messageInput),
+    async (c) => {
+      const input = c.req.valid('json');
+      const userId = c.get('user').id;
+      const userEmail = c.get('user').email;
+      const userName = c.get('user').name ?? userEmail ?? 'Customer';
+
+      if (input.threadId) {
+        const [thread] = await db
+          .select()
+          .from(contactMessages)
+          .where(
+            and(eq(contactMessages.id, input.threadId), eq(contactMessages.userId, userId)),
+          );
+        if (!thread) throw new AppError('Thread not found', 404);
+
+        const [reply] = await db
+          .insert(messageReplies)
+          .values({ messageId: input.threadId, senderRole: 'user', body: input.message })
+          .returning();
+
+        await db
+          .update(contactMessages)
+          .set({ status: 'open' })
+          .where(eq(contactMessages.id, input.threadId));
+
+        return c.json({ threadId: input.threadId, reply }, 201);
+      }
+
+      const [thread] = await db
+        .insert(contactMessages)
+        .values({
+          name: userName,
+          email: userEmail,
+          message: input.message,
+          userId,
+          productId: input.productId ?? null,
+          productTitle: input.productTitle ?? null,
+          productImage: input.productImage ?? null,
+          productPrice: input.productPrice ?? null,
+          status: 'open',
+        })
+        .returning();
+
+      await db.insert(messageReplies).values({
+        messageId: thread.id,
+        senderRole: 'user',
+        body: input.message,
+      });
+
+      return c.json({ threadId: thread.id, thread }, 201);
+    },
+  );

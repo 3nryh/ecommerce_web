@@ -13,9 +13,19 @@ export const contactMessages = pgTable('contact_messages', {
   productId: text('product_id').references(() => products.id, { onDelete: 'set null' }),
   productTitle: text('product_title'),
   productSlug: text('product_slug'),
+  productImage: text('product_image'),
+  productPrice: text('product_price'),
   adminReply: text('admin_reply'),
   repliedAt: timestamp('replied_at', { withTimezone: true }),
-  status: text('status').notNull().default('new'),
+  status: text('status').notNull().default('open'),
+  createdAt: createdAt(),
+});
+
+export const messageReplies = pgTable('message_replies', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  messageId: uuid('message_id').notNull().references(() => contactMessages.id, { onDelete: 'cascade' }),
+  senderRole: text('sender_role').notNull(), // 'user' | 'admin'
+  body: text('body').notNull(),
   createdAt: createdAt(),
 });
 

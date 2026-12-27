@@ -15,6 +15,13 @@
       "when": 1798112000000,
       "tag": "0001_catalog_upgrade",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798375037461,
+      "tag": "0002_daily_hardball",
+      "breakpoints": true
     }
   ]
 }
