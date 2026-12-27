@@ -46,14 +46,11 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
     <>
       {me && me.role === 'admin' && (
         <Link to="/admin" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
-          Dashboard
+          Admin
         </Link>
       )}
       <Link to="/account/profile" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
         Profile
-      </Link>
-      <Link to="/account/addresses" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
-        Addresses
       </Link>
       <Link to="/account/orders" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
         Orders
@@ -61,9 +58,6 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
       <Link to="/account/wishlist" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
         Wishlist
       </Link>
-      <button onClick={logout} className={`block w-full px-4 py-2 text-sm font-semibold text-[#e5b93b] hover:text-[#0b1320] hover:bg-white/20 rounded-lg transition-colors text-left`}>
-        Sign out
-      </button>
     </>
   );
 
@@ -81,8 +75,13 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
         </Link>
         {me ? (
           <>
+            {me.role === 'admin' && (
+              <Link to="/admin" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
+                Admin
+              </Link>
+            )}
             <Link to="/account/profile" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
-              My account
+              Profile
             </Link>
             <Link to="/account/orders" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
               Orders
