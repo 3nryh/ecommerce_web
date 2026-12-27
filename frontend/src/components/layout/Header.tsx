@@ -106,10 +106,10 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   return (
     <>
       <header className={headerBg}>
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e5b93b] text-xs font-black text-[#0b1320]">HB</span>
-            <span className={`font-black tracking-wide ${brandColor}`}>HBstudio</span>
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-3 sm:px-4">
+          <Link to="/" className="flex items-center gap-2 shrink-0">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#e5b93b] text-xs font-black text-[#0b1320]">HB</span>
+            <span className={`font-black tracking-wide text-base sm:text-lg ${brandColor}`}>HBstudio</span>
           </Link>
           <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
             <Link to="/" className={`text-sm font-semibold ${linkColor}`}>Home</Link>
@@ -131,26 +131,28 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
               </div>
             ) : null}
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => openCart(true)} className={`relative p-1.5 transition-colors ${cartColor}`} aria-label="Cart">
-              <ShoppingCart className="h-6 w-6" />
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button onClick={() => openCart(true)} className={`relative p-1 transition-colors ${cartColor}`} aria-label="Cart">
+              <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-[#e5b93b] px-1.5 text-xs font-bold text-[#0b1320]">{count}</span>}
             </button>
-            {me ? (
-              <button onClick={logout} className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
-                Sign out
-              </button>
-            ) : (
-              <Link to="/login" className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
-                Sign in
-              </Link>
-            )}
+            <div className="hidden md:flex items-center gap-2">
+              {me ? (
+                <button onClick={logout} className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
+                  Sign out
+                </button>
+              ) : (
+                <Link to="/login" className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
+                  Sign in
+                </Link>
+              )}
+            </div>
             <button
               onClick={() => setMenuOpen((v) => !v)}
               className={`p-1 text-2xl font-semibold md:hidden ${menuColor}`}
               aria-label="Menu"
             >
-              {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
           </div>
         </nav>

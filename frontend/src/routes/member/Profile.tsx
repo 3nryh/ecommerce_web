@@ -7,5 +7,5 @@ export function Profile() {
   const { data: me } = useMe();
   const { data } = useProfile();
   if (!me || !data) return <Spinner />;
-  return <PreferencesForm name={me.name} phone={data.phone} brands={data.favoriteBrands} tags={data.favoriteTags} />;
+  return <PreferencesForm name={me.name ?? ''} phone={data.phone} brands={data.favoriteBrands} tags={data.favoriteTags} />;
 }

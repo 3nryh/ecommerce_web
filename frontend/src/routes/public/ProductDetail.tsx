@@ -22,8 +22,13 @@ export function ProductDetail() {
   if (!data || !data.product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
 
   const product = data.product ?? null;
-  const related = data.related ?? [];
+  const related = (data.related ?? []).slice(0, 5);
   if (!product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
+
+  const description =
+    product.description && product.description.trim().length > 40
+      ? product.description
+      : 'Crafted for everyday durability and effortless style. Every piece is inspected and verified for 100% authenticity by the HBstudio team before dispatch across Nigeria.';
 
   const saved = isSaved(product.id);
   const soldOut = (product.stockCount ?? 10) <= 0;
@@ -129,7 +134,7 @@ export function ProductDetail() {
           </div>
 
           <div className="border-t border-b border-slate-100 py-4 my-5 text-sm text-slate-600 leading-relaxed">
-            {product.description ?? 'Curated with meticulous attention to detail, this piece combines timeless design with enduring quality. Crafted from premium materials and subjected to rigorous quality checks, it is built for everyday durability and lasting style.'}
+            {description}
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
@@ -155,7 +160,7 @@ export function ProductDetail() {
             <button
               onClick={handleAddToCart}
               disabled={soldOut}
-              className={`flex-1 h-11 px-6 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors shadow-sm ${soldOut ? 'opacity-50 cursor-not-allowed' : 'bg-[#0b1320] text-white hover:bg-slate-800'}`}
+              className={`flex-1 h-11 px-6 rounded-xl font-bold whitespace-nowrap flex items-center justify-center gap-2 transition-colors shadow-sm ${soldOut ? 'opacity-50 cursor-not-allowed' : 'bg-[#0b1320] text-white hover:bg-slate-800'}`}
             >
               <ShoppingCart className="h-4 w-4" />
               Add to Cart
@@ -163,13 +168,13 @@ export function ProductDetail() {
             <button
               onClick={handleBuyNow}
               disabled={soldOut}
-              className={`h-11 px-6 rounded-xl font-extrabold flex items-center justify-center gap-2 transition-colors shadow-sm ${soldOut ? 'opacity-50 cursor-not-allowed' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
+              className={`h-11 px-6 rounded-xl font-extrabold whitespace-nowrap flex items-center justify-center gap-2 transition-colors shadow-sm ${soldOut ? 'opacity-50 cursor-not-allowed' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
             >
               Buy Now
             </button>
             <button
               onClick={handleToggleWish}
-              className={`h-11 px-4 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold transition-colors border whitespace-nowrap ${saved ? 'text-rose-600 hover:border-rose-400 border-rose-400/50' : 'border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-600'}`}
+              className={`h-11 px-4 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap transition-colors border ${saved ? 'text-rose-600 hover:border-rose-400 border-rose-400/50' : 'border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-600'}`}
             >
               <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-rose-600 text-rose-600' : 'text-slate-600'}`} />
               {saved ? 'Saved' : 'Wishlist'}

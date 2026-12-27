@@ -11,7 +11,7 @@ export const ContactSection = () => {
 
   useEffect(() => {
     if (me && !form.name) {
-      setForm((prev) => ({ ...prev, name: me.name, contact: me.email }));
+      setForm((prev) => ({ ...prev, name: me.name ?? '', contact: me.email }));
     }
   }, [me, form.name]);
 

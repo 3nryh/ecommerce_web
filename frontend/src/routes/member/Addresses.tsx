@@ -11,7 +11,7 @@ export function Addresses() {
   };
   return (
     <div className="space-y-6">
-      {data?.addresses.map((a) => (
+      {data?.addresses?.map((a) => (
         <div key={a.id} className="flex justify-between gap-3 rounded-lg border p-3 text-sm">
           <p>{a.fullName}, {a.line}, {a.city}, {a.state}. {a.phone} {a.isDefault && <b>(default)</b>}</p>
           <button onClick={() => remove(a.id)} className="underline">Delete</button>
