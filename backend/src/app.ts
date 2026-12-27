@@ -39,6 +39,13 @@ base.use(rateLimit(120));
 base.use('/api/auth/*', authRateLimit);
 base.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
+base.use('*', async (c, next) => {
+  await next();
+  c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+  c.header('Pragma', 'no-cache');
+  c.header('Expires', '0');
+});
+
 export const app = base
   .get('/', (c) => c.json({ status: 'ok', app: 'HBstudio' }))
   .get('/health', async (c) => {

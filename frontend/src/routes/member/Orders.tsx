@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
@@ -66,14 +66,51 @@ export function Orders() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('All');
   const [payingId, setPayingId] = useState<string | null>(null);
   const [deliveringId, setDeliveringId] = useState<string | null>(null);
+  const pollingInterval = useRef<number | null>(null);
+
+  const fetchOrders = async () => {
+    const res = await api.orders.$get();
+    if (res.ok) setOrders((await res.json()) as Order[]);
+  };
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
       try {
-        const res = await api.orders.$get();
-        if (res.ok) setOrders((await res.json()) as Order[]);
-      } finally { setLoading(false); }
+        await fetchOrders();
+      } finally { if (!cancelled) setLoading(false); }
     })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const start = () => {
+      if (pollingInterval.current !== null) return;
+      pollingInterval.current = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void fetchOrders();
+        }
+      }, 15000);
+    };
+    const stop = () => {
+      if (pollingInterval.current !== null) {
+        window.clearInterval(pollingInterval.current);
+        pollingInterval.current = null;
+      }
+    };
+    const onFocus = () => { void fetchOrders(); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    onVisibility();
+    window.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+      stop();
+    };
   }, []);
 
   const counts = TABS.reduce<Record<(typeof TABS)[number], number>>(
@@ -82,11 +119,6 @@ export function Orders() {
   );
 
   const filtered = orders.filter((o) => matchTab(o, tab));
-
-  const refetchOrders = async () => {
-    const res = await api.orders.$get();
-    if (res.ok) setOrders((await res.json()) as Order[]);
-  };
 
   const pay = (id: string) => {
     setPayingId(id);
@@ -99,7 +131,7 @@ export function Orders() {
     try {
       const res = await api.orders[':id'].deliver.$patch({ param: { id } });
       if (!res.ok) throw new Error('Failed to mark delivered');
-      await refetchOrders();
+      await fetchOrders();
     } catch { /* ignored; UI reflects server state on refetch */ }
     finally { setDeliveringId(null); }
   };

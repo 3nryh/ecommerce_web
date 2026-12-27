@@ -24,6 +24,7 @@ export function Messages() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const initialized = useRef(false);
   const isSubmittingRef = useRef(false);
+  const pollingInterval = useRef<number | null>(null);
   const qc = useQueryClient();
 
   const openThread: MessageThread | null = openId ? threads.find((t) => t.id === openId) ?? null : null;
@@ -57,6 +58,33 @@ export function Messages() {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [openThread?.id]);
+
+  useEffect(() => {
+    const start = () => {
+      if (pollingInterval.current !== null) return;
+      pollingInterval.current = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void refetch();
+        }
+      }, 5000);
+    };
+    const stop = () => {
+      if (pollingInterval.current !== null) {
+        window.clearInterval(pollingInterval.current);
+        pollingInterval.current = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    onVisibility();
+    window.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('visibilitychange', onVisibility);
+      stop();
+    };
+  }, [refetch]);
 
   const sendReply = async () => {
     if (isSubmittingRef.current || !draft.trim()) return;

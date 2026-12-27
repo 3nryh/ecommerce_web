@@ -30,21 +30,21 @@ export const useWishlist = create<WishlistState>()((set, get) => ({
     const { items } = get();
     if (items.find((i) => i.id === p.id)) return;
     set({ items: [...items, p] });
-    try { await api.wishlist[':productId'].$put({ param: { productId: p.id } }); } catch { set({ items }); }
+    try { await api.wishlist[':productId'].$put({ param: { productId: p.id } }); } catch { await get().fetchWishlist(); }
   },
   remove: async (id) => {
     const { items } = get();
     set({ items: items.filter((i) => i.id !== id) });
-    try { await api.wishlist[':productId'].$delete({ param: { productId: id } }); } catch { set({ items }); }
+    try { await api.wishlist[':productId'].$delete({ param: { productId: id } }); } catch { await get().fetchWishlist(); }
   },
   toggle: async (p) => {
     const { items } = get();
     if (items.find((i) => i.id === p.id)) {
       set({ items: items.filter((i) => i.id !== p.id) });
-      try { await api.wishlist[':productId'].$delete({ param: { productId: p.id } }); } catch { set({ items }); }
+      try { await api.wishlist[':productId'].$delete({ param: { productId: p.id } }); } catch { await get().fetchWishlist(); }
     } else {
       set({ items: [...items, p] });
-      try { await api.wishlist[':productId'].$put({ param: { productId: p.id } }); } catch { set({ items }); }
+      try { await api.wishlist[':productId'].$put({ param: { productId: p.id } }); } catch { await get().fetchWishlist(); }
     }
   },
   has: (id) => get().items.some((i) => i.id === id),

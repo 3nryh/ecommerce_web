@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronRight,
   Plus,
@@ -522,15 +522,53 @@ function OrdersTab() {
   const [tabFilter, setTabFilter] = useState<'all' | 'pending' | 'paid' | 'shipped' | 'delivered' | 'failed'>('all');
   const [q, setQ] = useState('');
   const [drawer, setDrawer] = useState<Order | null>(null);
+  const pollingInterval = useRef<number | null>(null);
+
+  const fetchOrders = async () => {
+    try {
+      setError(null);
+      const res = await api.admin.orders.$get();
+      if (res.ok) { setOrders((await res.json()) as Order[]); } else { setError('Failed to load orders.'); }
+    } catch { setError('Failed to load orders.'); }
+  };
 
   useEffect(() => {
+    let cancelled = false;
     (async () => {
-      try {
-        setError(null);
-        const res = await api.admin.orders.$get();
-        if (res.ok) { setOrders((await res.json()) as Order[]); } else { setError('Failed to load orders.'); }
-      } catch { setError('Failed to load orders.'); } finally { setLoading(false); }
+      await fetchOrders();
+      if (!cancelled) setLoading(false);
     })();
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const start = () => {
+      if (pollingInterval.current !== null) return;
+      pollingInterval.current = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void fetchOrders();
+        }
+      }, 15000);
+    };
+    const stop = () => {
+      if (pollingInterval.current !== null) {
+        window.clearInterval(pollingInterval.current);
+        pollingInterval.current = null;
+      }
+    };
+    const onFocus = () => { void fetchOrders(); };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    onVisibility();
+    window.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+    return () => {
+      window.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+      stop();
+    };
   }, []);
 
   const matchStatus = (o: Order) => {
@@ -663,6 +701,7 @@ function MessagesTab() {
   const [open, setOpen] = useState<Message | null>(null);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const pollingInterval = useRef<number | null>(null);
 
   const load = useCallback(async (): Promise<Message[] | null> => {
     try {
@@ -686,6 +725,33 @@ function MessagesTab() {
       await load();
       setLoading(false);
     })();
+  }, [load]);
+
+  useEffect(() => {
+    const start = () => {
+      if (pollingInterval.current !== null) return;
+      pollingInterval.current = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          void load();
+        }
+      }, 5000);
+    };
+    const stop = () => {
+      if (pollingInterval.current !== null) {
+        window.clearInterval(pollingInterval.current);
+        pollingInterval.current = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    onVisibility();
+    window.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('visibilitychange', onVisibility);
+      stop();
+    };
   }, [load]);
 
   const sendReply = async () => {
