@@ -1,6 +1,5 @@
 import { jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
-import { products } from './catalog';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
 
@@ -10,7 +9,7 @@ export const contactMessages = pgTable('contact_messages', {
   email: text('email').notNull(),
   message: text('message').notNull(),
   userId: text('user_id').references(() => user.id, { onDelete: 'set null' }),
-  productId: text('product_id').references(() => products.id, { onDelete: 'set null' }),
+  productId: text('product_id'),
   productTitle: text('product_title'),
   productSlug: text('product_slug'),
   productImage: text('product_image'),

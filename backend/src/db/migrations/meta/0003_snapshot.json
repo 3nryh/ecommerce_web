@@ -1474,19 +1474,6 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
-        },
-        "contact_messages_product_id_products_id_fk": {
-          "name": "contact_messages_product_id_products_id_fk",
-          "tableFrom": "contact_messages",
-          "tableTo": "products",
-          "columnsFrom": [
-            "product_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
