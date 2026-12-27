@@ -126,7 +126,11 @@ export function AdminMessages() {
                 {open.productTitle && <p className="mt-1 text-xs font-bold text-[#b47d11]">Product: {open.productTitle}</p>}
               </div>
               <div className="max-h-[45vh] space-y-4 overflow-y-auto rounded-xl bg-slate-50 p-4">
-                {[...open.replies, ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : [])]
+                {[
+                  { id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt },
+                  ...open.replies,
+                  ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : []),
+                ]
                   .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                   .map((reply) => {
                     const isAdmin = reply.senderRole === 'admin';

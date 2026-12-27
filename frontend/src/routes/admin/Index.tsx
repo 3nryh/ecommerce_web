@@ -748,7 +748,11 @@ function MessagesTab() {
               )}
             </div>
             <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-              {[...open.replies, ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : [])]
+              {[
+                { id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt },
+                ...open.replies,
+                ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : []),
+              ]
                 .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                 .map((r) => {
                   const isAdmin = r.senderRole === 'admin';

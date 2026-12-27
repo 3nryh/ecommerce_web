@@ -232,7 +232,11 @@ export function Messages() {
                   </div>
                 )}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
-                  {[...openThread.replies, ...(openThread.adminReply ? [{ id: `admin-${openThread.id}`, senderRole: 'admin' as const, body: openThread.adminReply, createdAt: openThread.repliedAt ?? openThread.createdAt }] : [])]
+                  {[
+                    { id: `root-${openThread.id}`, senderRole: 'user' as const, body: openThread.message, createdAt: openThread.createdAt },
+                    ...openThread.replies,
+                    ...(openThread.adminReply ? [{ id: `admin-${openThread.id}`, senderRole: 'admin' as const, body: openThread.adminReply, createdAt: openThread.repliedAt ?? openThread.createdAt }] : []),
+                  ]
                     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                     .map((r) => {
                       const isAdmin = r.senderRole === 'admin';
