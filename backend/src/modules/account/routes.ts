@@ -21,6 +21,7 @@ const messageInput = z.object({
   threadId: z.string().uuid().optional(),
   productId: z.string().optional(),
   productTitle: z.string().optional(),
+  productSlug: z.string().optional(),
   productImage: z.string().optional(),
   productPrice: z.string().optional(),
 });
@@ -158,7 +159,7 @@ export const accountRoutes = new Hono<AuthEnv>()
             userId,
             productId: input.productId ?? null,
             productTitle: input.productTitle ?? null,
-            productImage: input.productImage ?? null,
+            productSlug: input.productSlug ?? null,
             productPrice: input.productPrice ?? null,
             status: 'open',
             userHasRead: true,

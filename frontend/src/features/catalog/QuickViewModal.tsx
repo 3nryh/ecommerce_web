@@ -71,6 +71,7 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
           message: `I am interested in "${product.title}" (${product.slug}). Could you please share more details or availability?`,
           productId: product.id,
           productTitle: product.title,
+          productSlug: product.slug,
           productImage: product.media?.images?.[0] ?? null,
           productPrice: String(product.priceKobo),
         },

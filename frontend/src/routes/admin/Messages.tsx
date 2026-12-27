@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { Spinner } from '../../components/ui/Spinner';
 import { Send, XCircle } from 'lucide-react';
+import { formatPrice } from '../../lib/format';
 
 type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; isRead: boolean; createdAt: string };
 
@@ -140,7 +141,21 @@ export function AdminMessages() {
               <div>
                 <h2 className="text-lg font-bold text-[#0b1320]">{open.name}</h2>
                 <p className="text-sm text-slate-600">{open.email}</p>
-                {open.productTitle && <p className="mt-1 text-xs font-bold text-[#b47d11]">Product: {open.productTitle}</p>}
+                {open.productTitle && (
+                  <a
+                    href={open.productSlug ? `/products/${open.productSlug}` : undefined}
+                    className="mt-1 flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer"
+                  >
+                    {open.productImage ? (
+                      <img src={open.productImage} alt="" className="w-10 h-10 rounded-lg object-cover" />
+                    ) : null}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-[#b47d11]">Product: {open.productTitle}</p>
+                      {open.productPrice && <p className="text-xs text-slate-500">{formatPrice(Number(open.productPrice))}</p>}
+                    </div>
+                    {open.productSlug && <span className="shrink-0 text-[10px] font-bold text-[#b47d11]">View Product →</span>}
+                  </a>
+                )}
                 {open.status === 'closed' && (
                   <span className="mt-1 inline-block bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
                     Closed

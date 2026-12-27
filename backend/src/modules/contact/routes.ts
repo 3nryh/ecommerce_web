@@ -53,10 +53,23 @@ export const contactRoutes = new Hono<AuthEnv>()
     ),
     async (c) => {
       const input = c.req.valid('json');
-      const userId = c.get('user').id;
+      const sessionUser = c.get('user');
+      const userId = sessionUser.id;
+      const userEmail = sessionUser.email;
+      const userName = sessionUser.name ?? userEmail ?? 'Customer';
       const [message] = await db
         .insert(contactMessages)
-        .values({ ...input, userId })
+        .values({
+          name: userName,
+          email: userEmail,
+          message: input.message,
+          userId,
+          productId: input.productId ?? null,
+          productTitle: input.productTitle ?? null,
+          productSlug: input.productSlug ?? null,
+          productImage: input.productImage ?? null,
+          productPrice: input.productPrice ?? null,
+        })
         .returning();
       return c.json(message, 201);
     },

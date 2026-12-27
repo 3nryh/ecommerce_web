@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../../hooks/useMe';
-import { Send } from 'lucide-react';
+import { Send, Lock } from 'lucide-react';
 
 export const ContactSection = () => {
   const [form, setForm] = useState({ name: '', contact: '', message: '' });
@@ -80,13 +80,15 @@ export const ContactSection = () => {
               <input
                 id="contact-name"
                 required
+                readOnly={isLoggedIn}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="Your full name"
                 className={`w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
-                  isLoggedIn ? 'bg-white/10' : ''
+                  isLoggedIn ? 'bg-white/10 opacity-75 cursor-not-allowed select-none' : ''
                 }`}
               />
+              {isLoggedIn && <p className="mt-1 flex items-center gap-1 text-xs text-slate-400"><Lock className="h-3 w-3" /> Linked to your signed-in account</p>}
             </div>
             <div>
               <label htmlFor="contact-email" className="mb-1.5 block text-sm font-semibold text-slate-200">
@@ -96,13 +98,15 @@ export const ContactSection = () => {
                 id="contact-email"
                 required
                 type="email"
+                readOnly={isLoggedIn}
                 value={form.contact}
                 onChange={(e) => setForm({ ...form, contact: e.target.value })}
                 placeholder="you@example.com"
                 className={`w-full rounded-lg border border-white/15 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 ${
-                  isLoggedIn ? 'bg-white/10' : ''
+                  isLoggedIn ? 'bg-white/10 opacity-75 cursor-not-allowed select-none' : ''
                 }`}
               />
+              {isLoggedIn && <p className="mt-1 flex items-center gap-1 text-xs text-slate-400"><Lock className="h-3 w-3" /> Linked to your signed-in account</p>}
             </div>
             <div>
               <label htmlFor="contact-message" className="mb-1.5 block text-sm font-semibold text-slate-200">

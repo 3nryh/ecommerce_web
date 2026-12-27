@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useMessages } from '../../hooks/useProfile';
 import { Spinner } from '../../components/ui/Spinner';
 import { ArrowLeft, Mail, Send, Trash2 } from 'lucide-react';
+import { formatPrice } from '../../lib/format';
 import type { MessageThread } from '../../hooks/useProfile';
 
 const PLACEHOLDER =
@@ -176,10 +177,12 @@ export function Messages() {
                           )}
                           <div className="min-w-0 flex-1">
                             <p className="font-bold text-[#0b1320] text-sm truncate">
-                              {isProduct ? `Re: ${t.productTitle}` : t.name}
+                              {isProduct ? `Re: ${t.productTitle}` : 'Admin'}
                             </p>
-                            {t.productTitle && (
-                              <p className="text-[10px] font-bold text-[#b47d11] truncate">{t.productTitle}</p>
+                            {isProduct ? (
+                              <p className="text-[10px] font-bold text-[#b47d11] truncate">Admin</p>
+                            ) : (
+                              <p className="text-[10px] font-bold text-[#b47d11] truncate">HBstudio Support</p>
                             )}
                             <p className="text-xs text-slate-500 line-clamp-2 mt-1">{snippet}</p>
                           </div>
@@ -240,41 +243,60 @@ export function Messages() {
                   </button>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-bold text-[#0b1320] text-sm truncate">{openThread.name}</p>
+                      <p className="font-bold text-[#0b1320] text-sm truncate">Admin</p>
+                      <span className="inline-flex items-center rounded-full bg-[#e5b93b] text-[#0b1320] text-[10px] font-bold px-2 py-0.5">HB</span>
                       {openThread.status === 'closed' && (
                         <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
                           Closed
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 truncate">{openThread.email}</p>
+                    <p className="text-xs text-slate-500 truncate">HBstudio Support</p>
+                    {openThread.productTitle && (
+                      <div className="mt-1 inline-flex items-center gap-2 rounded-full bg-[#e5b93b]/15 border border-[#e5b93b]/40 px-2.5 py-0.5">
+                        {openThread.productImage ? (
+                          <img src={openThread.productImage} alt="" className="w-4 h-4 rounded object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
+                        ) : null}
+                        <span className="text-[10px] font-bold text-[#b47d11] truncate max-w-[180px]">{openThread.productTitle}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
-                {openThread.productTitle && (
-                  <div className="px-4 py-3 border-b border-slate-200">
-                    <p className="text-[10px] font-bold text-[#b47d11] mb-1">Product Inquiry</p>
-                    <div className="flex items-center gap-3">
-                      {openThread.productImage ? (
-                        <img
-                          src={openThread.productImage}
-                          alt=""
-                          className="w-10 h-10 rounded-lg object-cover"
-                          onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
-                          <Mail className="h-4 w-4 text-slate-400" />
-                        </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0b1320] truncate">{openThread.productTitle}</p>
-                        {openThread.productPrice && (
-                          <p className="text-xs text-slate-500">₦{openThread.productPrice}</p>
+                {openThread.productTitle && (() => {
+                  const slug =
+                    openThread.productSlug ||
+                    openThread.message.match(/\(([a-z0-9-]+)\)/i)?.[1] ||
+                    openThread.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                  return (
+                    <div className="px-4 py-3 border-b border-slate-200">
+                      <p className="text-[10px] font-bold text-[#b47d11] mb-1">Product Inquiry</p>
+                      <a
+                        href={`/products/${slug}`}
+                        className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer"
+                      >
+                        {openThread.productImage ? (
+                          <img
+                            src={openThread.productImage}
+                            alt=""
+                            className="w-10 h-10 rounded-lg object-cover"
+                            onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
+                          />
+                        ) : (
+                          <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+                            <Mail className="h-4 w-4 text-slate-400" />
+                          </div>
                         )}
-                      </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-[#0b1320] truncate">{openThread.productTitle}</p>
+                          {openThread.productPrice && (
+                            <p className="text-xs text-slate-500">{formatPrice(Number(openThread.productPrice))}</p>
+                          )}
+                        </div>
+                        <span className="ml-auto text-xs font-bold text-[#b47d11]">View Product →</span>
+                      </a>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
                   {[
                     { id: `root-${openThread.id}`, senderRole: 'user' as const, body: openThread.message, createdAt: openThread.createdAt },
