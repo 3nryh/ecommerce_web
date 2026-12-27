@@ -58,6 +58,9 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
       <Link to="/account/wishlist" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
         Wishlist
       </Link>
+      <Link to="/account/messages" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+        Messages
+      </Link>
     </>
   );
 
@@ -89,8 +92,15 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
             <Link to="/account/wishlist" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
               Wishlist
             </Link>
+            <button onClick={() => { setMenuOpen(false); logout(); }} className="block px-4 py-2 text-sm font-semibold text-[#e5b93b] hover:bg-white/10 rounded-lg">
+              Sign out
+            </button>
           </>
-        ) : null}
+        ) : (
+          <Link to="/login" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-[#e5b93b] hover:bg-white/10 rounded-lg">
+            Sign in
+          </Link>
+        )}
       </div>
     </div>
   );

@@ -9,12 +9,14 @@ import { useWishlist } from '../../store/wishlist';
 import { useCart } from '../../store/cart';
 import { QuickViewModal } from './QuickViewModal';
 
+const PLACEHOLDER = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E';
+
 const badgeStyles: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
   LIMITED: 'bg-amber-400 text-slate-950',
-  CLASSIC: 'bg-amber-400 text-slate-950',
-  NEW: 'bg-amber-400 text-slate-950',
-  EXCLUSIVE: 'bg-amber-400 text-slate-950',
+  CLASSIC: 'bg-[#0b1320] text-white',
+  EXCLUSIVE: 'bg-[#b47d11] text-white',
+  NEW: 'bg-[#e5b93b] text-[#0b1320]',
 };
 
 export function ProductCard({ product }: { product: Product }) {
@@ -48,12 +50,13 @@ export function ProductCard({ product }: { product: Product }) {
             src={(product.media?.images ?? [''])[0]}
             alt={product.title}
             loading="lazy"
+            onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
         </Link>
 
         {tag && badge && (
-          <span className={`absolute top-3 right-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm ${badge}`}>
+          <span className={`absolute top-3 left-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm ${badge}`}>
             {tag.toUpperCase()}
           </span>
         )}

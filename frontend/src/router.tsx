@@ -10,6 +10,7 @@ import { Addresses } from './routes/member/Addresses';
 import { Orders } from './routes/member/Orders';
 import { OrderDetail } from './routes/member/OrderDetail';
 import { Wishlist } from './routes/member/Wishlist';
+import { Messages } from './routes/member/Messages';
 import { Admin as AdminIndex } from './routes/admin/Index';
 import { AdminOrders } from './routes/admin/Orders';
 import { AdminMessages } from './routes/admin/Messages';
@@ -60,6 +61,7 @@ export const router = createRouter({
       account('/account/orders', Orders),
       account('/account/orders/$id', OrderDetail),
       account('/account/wishlist', Wishlist),
+      account('/account/messages', Messages),
     ]),
     page('/admin', AdminIndex),
     page('/admin/products', AdminProducts),
