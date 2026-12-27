@@ -3,7 +3,7 @@ import { api } from '../../lib/api';
 import { Spinner } from '../../components/ui/Spinner';
 import { Send, XCircle } from 'lucide-react';
 
-type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
+type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; isRead: boolean; createdAt: string };
 
 type Message = {
   id: string;
@@ -13,13 +13,12 @@ type Message = {
   userId: string | null;
   status: string;
   createdAt: string;
+  unreadCount: number;
   productId: string | null;
   productTitle: string | null;
   productSlug: string | null;
   productImage: string | null;
   productPrice: string | null;
-  adminReply: string | null;
-  repliedAt: string | null;
   replies: MessageReply[];
 };
 
@@ -126,7 +125,7 @@ export function AdminMessages() {
                   </span>
                 )}
                 <p className="mt-2 text-sm text-slate-700 line-clamp-2">
-                  {[...message.replies, ...(message.adminReply ? [{ body: message.adminReply, createdAt: message.repliedAt ?? message.createdAt }] : [])]
+                  {[...message.replies]
                     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]?.body ?? message.message}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">{message.email}</p>
@@ -152,7 +151,6 @@ export function AdminMessages() {
                 {[
                   { id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt },
                   ...open.replies,
-                  ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : []),
                 ]
                   .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                   .map((reply) => {

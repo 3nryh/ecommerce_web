@@ -12,6 +12,7 @@ type MessageReply = {
   messageId: string;
   senderRole: string;
   body: string;
+  isRead: boolean;
   createdAt: string | Date;
 };
 
@@ -35,15 +36,14 @@ type ThreadWithReplies = {
   productSlug: string | null;
   productImage: string | null;
   productPrice: string | null;
-  adminReply: string | null;
-  repliedAt: string | null;
   status: string;
   createdAt: string;
-  userHasRead: boolean;
+  unreadCount: number;
   replies: {
     id: string;
     senderRole: 'user' | 'admin';
     body: string;
+    isRead: boolean;
     createdAt: string;
   }[];
   lastActivity: string;
@@ -80,11 +80,11 @@ export const accountRoutes = new Hono<AuthEnv>()
       const threadReplies = (repliesByThread.get(t.id) ?? []).sort(
         (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       );
-    const lastActivity = (() => {
-      const candidates = [t.createdAt, ...threadReplies.map((r) => r.createdAt)];
-      if (t.adminReply && t.repliedAt) candidates.push(t.repliedAt);
-      return candidates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b));
-    })();
+      const unreadCount = threadReplies.filter((r) => r.senderRole === 'admin' && !r.isRead).length;
+      const lastActivity = (() => {
+        const candidates = [t.createdAt, ...threadReplies.map((r) => r.createdAt)];
+        return candidates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b));
+      })();
       return {
         id: t.id,
         name: t.name,
@@ -96,15 +96,14 @@ export const accountRoutes = new Hono<AuthEnv>()
         productSlug: t.productSlug,
         productImage: t.productImage,
         productPrice: t.productPrice,
-        adminReply: t.adminReply,
-        repliedAt: t.repliedAt ? new Date(t.repliedAt).toISOString() : null,
         status: t.status,
         createdAt: new Date(t.createdAt).toISOString(),
-        userHasRead: t.userHasRead ?? true,
+        unreadCount,
         replies: threadReplies.map((r) => ({
           id: r.id,
           senderRole: r.senderRole as 'user' | 'admin',
           body: r.body,
+          isRead: r.isRead,
           createdAt: new Date(r.createdAt).toISOString(),
         })),
         lastActivity: new Date(lastActivity).toISOString(),
@@ -215,6 +214,11 @@ export const accountRoutes = new Hono<AuthEnv>()
         .update(contactMessages)
         .set({ status: 'read', userHasRead: true })
         .where(eq(contactMessages.id, id));
+
+      await db
+        .update(messageReplies)
+        .set({ isRead: true })
+        .where(and(eq(messageReplies.messageId, id), eq(messageReplies.senderRole, 'admin')));
 
       return c.json({ ok: true });
     },

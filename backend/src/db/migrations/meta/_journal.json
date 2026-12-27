@@ -43,6 +43,13 @@
       "when": 1798386153346,
       "tag": "0005_real_marvel_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798387000000,
+      "tag": "0006_message_read_receipts",
+      "breakpoints": true
     }
   ]
 }

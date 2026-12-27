@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ChevronRight,
   Plus,
   Search,
@@ -10,7 +11,6 @@ import {
   User,
   Video,
   X,
-  XCircle,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
@@ -24,7 +24,7 @@ const TABS: TabId[] = ['overview', 'products', 'orders', 'messages', 'members'];
 type Product = { id: string; title: string; slug: string; brand: string; description: string; tags: string[]; media: { images: string[]; videos: string[] }; priceKobo: number; compareAtKobo: number | null; stockCount: number; collectionId: string | null; isActive: boolean; createdAt: string };
 type Shipping = { fullName?: string; phone?: string; line?: string; city?: string; state?: string };
 type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: Shipping | null; note: string | null; itemCount: number; createdAt: string; updatedAt: string };
-type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
+type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; isRead: boolean; createdAt: string };
 type Message = {
   id: string;
   name: string;
@@ -33,13 +33,12 @@ type Message = {
   userId: string | null;
   status: string;
   createdAt: string;
+  unreadCount: number;
   productId: string | null;
   productTitle: string | null;
   productSlug: string | null;
   productImage: string | null;
   productPrice: string | null;
-  adminReply: string | null;
-  repliedAt: string | null;
   replies: MessageReply[];
 };
 type Me = { id: string; email: string; name?: string; role?: string };
@@ -775,23 +774,13 @@ function MessagesTab() {
   };
 
   const markRead = async (id: string) => {
+    setMsgs(msgs.map((m) => (m.id === id ? { ...m, unreadCount: 0 } : m)));
     try {
       await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
     } catch {
       // ignore
     }
     await load();
-  };
-
-  const closeChat = async (id: string) => {
-    if (!window.confirm('Close this conversation?')) return;
-    try {
-      await api.admin.messages[':id'].close.$patch({ param: { id } });
-      await load();
-      setOpen(null);
-    } catch {
-      setError('Failed to close conversation.');
-    }
   };
 
   const deleteThread = async (id: string) => {
@@ -822,15 +811,14 @@ function MessagesTab() {
                 const allMessages = [
                   { body: m.message, createdAt: m.createdAt },
                   ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
-                  ...(m.adminReply && m.repliedAt ? [{ body: m.adminReply, createdAt: m.repliedAt }] : []),
                 ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
                 const snippet = allMessages[0]?.body ?? m.message;
-                const isUnread = m.status === 'new' || m.status === 'open';
+                const hasUnread = m.unreadCount > 0;
                 return (
                   <button
                     key={m.id}
                     onClick={() => { setOpen(m); void markRead(m.id); }}
-                    className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start gap-3 ${isUnread ? 'border-l-4 border-[#e5b93b]' : ''}`}
+                    className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start gap-3 ${hasUnread ? 'border-l-4 border-[#e5b93b]' : ''}`}
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-[#0b1320]">{m.name}</p>
@@ -838,7 +826,7 @@ function MessagesTab() {
                       {m.productTitle && <p className="text-xs text-[#b47d11] font-bold mt-1">Re: {m.productTitle}</p>}
                       <p className="text-sm text-slate-600 line-clamp-1 mt-1">{snippet}</p>
                     </div>
-                    <span className={`text-xs font-bold rounded-full px-2 py-0.5 shrink-0 ${isUnread ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{isUnread ? 'Unread' : 'Read'}</span>
+                    {hasUnread && <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{m.unreadCount}</span>}
                     {m.status === 'closed' && <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>}
                   </button>
                 );
@@ -851,6 +839,14 @@ function MessagesTab() {
         {open ? (
           <div className="flex flex-col h-full">
             <div className="mb-4">
+              <button
+                onClick={() => setOpen(null)}
+                className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors"
+                title="Back to Inbox"
+                aria-label="Back to Inbox"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
               <h2 className="text-lg font-bold text-[#0b1320] mb-1">{open.name}</h2>
               <p className="text-sm text-slate-600 mb-2">{open.email}</p>
               {open.productTitle && (
@@ -864,7 +860,6 @@ function MessagesTab() {
               {[
                 { id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt },
                 ...open.replies,
-                ...(open.adminReply ? [{ id: `admin-${open.id}`, senderRole: 'admin' as const, body: open.adminReply, createdAt: open.repliedAt ?? open.createdAt }] : []),
               ]
                 .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                 .map((r) => {
@@ -882,7 +877,7 @@ function MessagesTab() {
                     </div>
                   );
                 })}
-              {open.replies.length === 0 && !open.adminReply && (
+              {open.replies.length === 0 && (
                 <p className="text-sm text-slate-500">No replies yet.</p>
               )}
             </div>
@@ -897,10 +892,6 @@ function MessagesTab() {
                   <div className="mt-2 flex gap-2">
                     <button onClick={sendReply} disabled={sending || !reply.trim()} className="flex-1 rounded-xl bg-[#e5b93b] px-6 py-2.5 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
                       {sending ? 'Sending…' : 'Send Reply'}
-                    </button>
-                    <button onClick={() => setOpen(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-bold text-[#0b1320] hover:bg-slate-50">Close</button>
-                    <button onClick={() => closeChat(open.id)} className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-red-300 hover:text-red-600 text-xs font-semibold text-slate-600 transition-colors flex items-center gap-1">
-                      <XCircle className="h-3.5 w-3.5" /> Close Chat
                     </button>
                     <button onClick={() => deleteThread(open.id)} className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors" aria-label="Delete conversation">
                       <X className="h-4 w-4" />

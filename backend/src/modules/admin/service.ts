@@ -255,10 +255,9 @@ export type AdminMessage = {
   productSlug: string | null;
   productImage: string | null;
   productPrice: string | null;
-  adminReply: string | null;
-  repliedAt: string | null;
   status: string;
   createdAt: string;
+  unreadCount: number;
   replies: AdminMessageReply[];
 };
 
@@ -288,23 +287,28 @@ export const listMessages = async (): Promise<AdminMessage[]> => {
     createdAt: new Date(r.createdAt).toISOString(),
   });
 
-  const result: AdminMessage[] = rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    message: row.message,
-    userId: row.userId,
-    productId: row.productId,
-    productTitle: row.productTitle,
-    productSlug: row.productSlug,
-    productImage: row.productImage,
-    productPrice: row.productPrice,
-    adminReply: row.adminReply,
-    repliedAt: row.repliedAt ? new Date(row.repliedAt).toISOString() : null,
-    status: row.status,
-    createdAt: new Date(row.createdAt).toISOString(),
-    replies: (repliesByThread.get(row.id) ?? []).map(toReply),
-  }));
+  const result: AdminMessage[] = rows.map((row) => {
+    const threadReplies = (repliesByThread.get(row.id) ?? []).sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
+    const unreadCount = threadReplies.filter((r) => r.senderRole === 'user' && !r.isRead).length;
+    return {
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      message: row.message,
+      userId: row.userId,
+      productId: row.productId,
+      productTitle: row.productTitle,
+      productSlug: row.productSlug,
+      productImage: row.productImage,
+      productPrice: row.productPrice,
+      status: row.status,
+      createdAt: new Date(row.createdAt).toISOString(),
+      unreadCount,
+      replies: threadReplies.map(toReply),
+    };
+  });
 
   for (const r of replyRows) {
     if (threadIds.has(r.messageId)) continue;
@@ -319,24 +323,34 @@ export const listMessages = async (): Promise<AdminMessage[]> => {
       productSlug: null,
       productImage: null,
       productPrice: null,
-      adminReply: null,
-      repliedAt: null,
       status: 'new',
       createdAt: new Date(r.createdAt).toISOString(),
+      unreadCount: r.senderRole === 'user' && !r.isRead ? 1 : 0,
       replies: [],
     });
   }
 
-  return result;
+  return result.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
 };
 
 export const updateMessageStatus = async (id: string, status: 'new' | 'read') => {
-  const [message] = await db
-    .update(contactMessages)
-    .set({ status })
-    .where(eq(contactMessages.id, id))
-    .returning();
-  return message;
+  return db.transaction(async (tx) => {
+    const [message] = await tx
+      .update(contactMessages)
+      .set({ status })
+      .where(eq(contactMessages.id, id))
+      .returning();
+    if (!message) throw new AppError('Message not found', 404);
+    if (status === 'read') {
+      await tx
+        .update(messageReplies)
+        .set({ isRead: true })
+        .where(and(eq(messageReplies.messageId, id), eq(messageReplies.senderRole, 'user')));
+    }
+    return message;
+  });
 };
 
 export const closeMessage = async (id: string) => {
@@ -374,20 +388,23 @@ export const updateMessageReply = async (messageId: string, actorUserId: string,
     const [existing] = await tx.select().from(contactMessages).where(eq(contactMessages.id, messageId));
     if (!existing) throw new AppError('Message not found', 404);
     if (existing.status === 'closed') throw new AppError('This conversation has been closed', 400);
-    const [message] = await tx
-      .update(contactMessages)
-      .set({ adminReply, repliedAt: new Date(), status: 'read', userHasRead: false })
-      .where(eq(contactMessages.id, messageId))
+    const [reply] = await tx
+      .insert(messageReplies)
+      .values({ messageId, senderRole: 'admin', body: adminReply })
       .returning();
-    if (!message) throw new AppError('Message not found', 404);
+    if (!reply) throw new AppError('Failed to save reply', 400);
+    await tx
+      .update(contactMessages)
+      .set({ status: 'read' })
+      .where(eq(contactMessages.id, messageId));
     await logAudit(tx, {
       actorUserId,
       action: 'message.reply',
       entityType: 'message',
       entityId: messageId,
-      afterJson: { adminReply },
+      afterJson: { replyId: reply.id, body: adminReply },
     });
-    return message;
+    return reply;
   });
 };
 

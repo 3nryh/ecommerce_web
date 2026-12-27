@@ -28,6 +28,7 @@ export const messageReplies = pgTable('message_replies', {
   messageId: uuid('message_id').notNull().references(() => contactMessages.id, { onDelete: 'cascade' }),
   senderRole: text('sender_role').notNull(), // 'user' | 'admin'
   body: text('body').notNull(),
+  isRead: boolean('is_read').notNull().default(false),
   createdAt: createdAt(),
 });
 

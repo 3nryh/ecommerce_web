@@ -139,7 +139,6 @@ export function Messages() {
                   const allMessages = [
                     { body: t.message, createdAt: t.createdAt },
                     ...t.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
-                    ...(t.adminReply && t.repliedAt ? [{ body: t.adminReply, createdAt: t.repliedAt }] : []),
                   ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
                   const latestMsg = allMessages[0];
                   const snippet = latestMsg?.body ?? t.message;
@@ -153,14 +152,12 @@ export function Messages() {
                     <div
                       className="flex-1 min-w-0 cursor-pointer group"
                       onClick={async () => {
-                        if (t.status === 'open') {
-                          try {
-                            await api.account.messages[':id'].read.$patch({ param: { id: t.id } });
-                          } catch {
-                            // ignore read errors; still open the thread
-                          }
-                          await qc.invalidateQueries({ queryKey: ['messages'] });
+                        try {
+                          await api.account.messages[':id'].read.$patch({ param: { id: t.id } });
+                        } catch {
+                          // ignore read errors; still open the thread
                         }
+                        await qc.invalidateQueries({ queryKey: ['messages'] });
                         setOpenId(t.id);
                       }}
                     >
@@ -197,9 +194,9 @@ export function Messages() {
                               Closed
                             </span>
                           )}
-                          {!t.userHasRead && t.adminReply && t.status !== 'closed' && (
-                            <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
-                              1
+                          {t.status !== 'closed' && t.unreadCount > 0 && (
+                            <span className="w-6 h-6 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                              {t.unreadCount}
                             </span>
                           )}
                           <button
@@ -225,13 +222,6 @@ export function Messages() {
             {openThread ? (
               <div className="flex flex-col h-full min-h-0">
                 <div className="p-4 border-b border-slate-200 flex items-center gap-3">
-                  <button
-                    onClick={() => setOpenId(null)}
-                    className="md:hidden inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold text-[#0b1320] hover:bg-slate-100"
-                    aria-label="Back to messages"
-                  >
-                    <ArrowLeft className="h-4 w-4" /> Back
-                  </button>
                   <button
                     onClick={() => setOpenId(null)}
                     className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors"
@@ -289,7 +279,6 @@ export function Messages() {
                   {[
                     { id: `root-${openThread.id}`, senderRole: 'user' as const, body: openThread.message, createdAt: openThread.createdAt },
                     ...openThread.replies,
-                    ...(openThread.adminReply ? [{ id: `admin-${openThread.id}`, senderRole: 'admin' as const, body: openThread.adminReply, createdAt: openThread.repliedAt ?? openThread.createdAt }] : []),
                   ]
                     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
                     .map((r) => {

@@ -13,7 +13,7 @@ export type ProfileResponse = {
   addresses?: Array<{ id: string; fullName: string; line: string; city: string; state: string; phone: string; isDefault: boolean }>;
 };
 
-export type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
+export type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; isRead: boolean; createdAt: string };
 
 export type MessageThread = {
   id: string;
@@ -26,11 +26,9 @@ export type MessageThread = {
   productSlug: string | null;
   productImage: string | null;
   productPrice: string | null;
-  adminReply: string | null;
-  repliedAt: string | null;
   status: string;
   createdAt: string;
-  userHasRead: boolean;
+  unreadCount: number;
   replies: MessageReply[];
   lastActivity: string;
 };
