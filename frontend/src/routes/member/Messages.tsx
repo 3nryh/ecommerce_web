@@ -14,46 +14,16 @@ const dateTime = (value: string) => new Date(value).toLocaleString();
 export function Messages() {
   const { data: threads = [], isLoading, error, refetch } = useMessages();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
-  );
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendStatus, setSendStatus] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const initialized = useRef(false);
   const isSubmittingRef = useRef(false);
   const pollingInterval = useRef<number | null>(null);
   const qc = useQueryClient();
 
   const openThread: MessageThread | null = openId ? threads.find((t) => t.id === openId) ?? null : null;
-
-  useEffect(() => {
-    const query = window.matchMedia('(min-width: 768px)');
-    const onChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (isLoading || error) return;
-    if (!initialized.current && threads.length > 0 && isDesktop) {
-      initialized.current = true;
-      const first = threads[0];
-      setOpenId(first.id);
-      if (!first.userHasRead && first.adminReply) {
-        void (async () => {
-          try {
-            await api.account.messages[':id'].read.$patch({ param: { id: first.id } });
-          } catch {
-            // ignore
-          }
-          await qc.invalidateQueries({ queryKey: ['messages'] });
-        })();
-      }
-    }
-  }, [threads, isLoading, error, isDesktop]);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
@@ -370,9 +340,19 @@ export function Messages() {
               </div>
             ) : (
               <div className="flex flex-col h-full min-h-0 items-center justify-center text-center p-8">
-                <Mail className="h-12 w-12 mb-3 opacity-30 text-slate-300" />
-                <p className="font-bold text-[#0b1320] text-sm">No messages yet.</p>
-                <p className="mt-1 text-xs text-slate-500">Inquire on any product or use our Contact form to start a chat.</p>
+                {threads.length === 0 ? (
+                  <>
+                    <Mail className="h-12 w-12 mb-3 opacity-30 text-slate-300" />
+                    <p className="font-bold text-[#0b1320] text-sm">No messages yet.</p>
+                    <p className="mt-1 text-xs text-slate-500">Inquire on any product or use our Contact form to start a chat.</p>
+                  </>
+                ) : (
+                  <>
+                    <Mail className="h-12 w-12 mb-3 opacity-30 text-slate-300" />
+                    <p className="font-bold text-[#0b1320] text-sm">Select a conversation</p>
+                    <p className="mt-1 text-xs text-slate-500">Click a conversation on the left to view messages and reply.</p>
+                  </>
+                )}
               </div>
             )}
           </div>
