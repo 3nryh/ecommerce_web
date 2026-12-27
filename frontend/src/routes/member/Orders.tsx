@@ -212,7 +212,7 @@ export function Orders() {
                   )}
                   <button
                     onClick={() => navigate({ to: '/account/orders/$id', params: { id: o.id } })}
-                    className="h-9 px-2 text-[11px] sm:text-xs font-bold rounded-xl whitespace-nowrap flex items-center justify-center border border-slate-300 text-[#0b1320] hover:bg-slate-50 transition-colors"
+                    className="!text-[11px] sm:!text-xs px-2 h-9 rounded-xl font-bold whitespace-nowrap flex items-center justify-center border border-slate-300 text-[#0b1320] hover:bg-slate-50 transition-colors"
                   >
                     View Details
                   </button>
@@ -220,9 +220,9 @@ export function Orders() {
                     <button
                       onClick={() => pay(o.id)}
                       disabled={payingId === o.id || checkout.isPending}
-                      className="h-9 px-2 text-[11px] sm:text-xs font-bold rounded-xl whitespace-nowrap flex items-center justify-center bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c] transition-colors disabled:opacity-50"
+                      className="!text-[11px] sm:!text-xs px-2 h-9 rounded-xl font-bold whitespace-nowrap flex items-center justify-center bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c] transition-colors disabled:opacity-50"
                     >
-                      {payingId === o.id ? 'Processing…' : 'Complete Payment'}
+                      {payingId === o.id ? 'Processing…' : <><span className="sm:hidden">Pay Now</span><span className="hidden sm:inline">Complete Payment</span></>}
                     </button>
                   )}
                   {o.status === 'shipped' && (
