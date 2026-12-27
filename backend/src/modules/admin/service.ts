@@ -416,9 +416,9 @@ export const updateUserRole = (actorUserId: string, targetUserId: string, role: 
     return updated;
   });
 
-type SuspendInput = { suspendedUntil: string | null; suspensionReason: string | null };
+type SuspendInput = { suspendedUntil?: string | null | undefined; suspensionReason?: string | null | undefined };
 
-const suspendBlock = (u: { status?: string; suspendedUntil?: string | null }) => {
+const suspendBlock = (u: { status?: string; suspendedUntil?: Date | string | null }) => {
   if (u.status !== 'suspended') return null;
   if (!u.suspendedUntil) return 'indefinite';
   const exp = new Date(u.suspendedUntil).getTime();
@@ -476,7 +476,7 @@ export const suspendMember = (actorUserId: string, targetUserId: string, input: 
     const [updated] = await tx.update(user)
       .set({
         status: 'suspended',
-        suspendedUntil: indefinite ? null : input.suspendedUntil ?? null,
+        suspendedUntil: indefinite ? null : input.suspendedUntil ? new Date(input.suspendedUntil) : null,
         suspensionReason: input.suspensionReason ?? null,
         updatedAt: new Date(),
       })

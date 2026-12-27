@@ -1255,7 +1255,7 @@ function MembersTab({ me }: { me: Me }) {
                 <>
                   <p className="text-sm font-bold text-[#0b1320] mb-2">Duration</p>
                   <div className="flex flex-wrap gap-2">
-                    {['24h', '3d', '7d', '30d', 'indefinite'] as const.map((d) => {
+                    {(['24h', '3d', '7d', '30d', 'indefinite'] as const).map((d) => {
                       const label = d === 'indefinite' ? 'Indefinite' : d === '24h' ? '24 Hours' : d === '3d' ? '3 Days' : d === '7d' ? '7 Days' : '30 Days';
                       const active = suspendDraft.duration === d;
                       return (
