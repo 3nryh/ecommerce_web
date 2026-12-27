@@ -1,7 +1,7 @@
 import { asc, and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
-import { auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, user } from '../../db/schema';
+import { account, auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, session, user } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { logAudit } from '../../lib/audit';
 import { setOrderStatus } from '../orders/service';
@@ -344,10 +344,7 @@ export const updateMessageStatus = async (id: string, status: 'new' | 'read') =>
       .returning();
     if (!message) throw new AppError('Message not found', 404);
     if (status === 'read') {
-      await tx
-        .update(messageReplies)
-        .set({ isRead: true })
-        .where(and(eq(messageReplies.messageId, id), eq(messageReplies.senderRole, 'user')));
+      await tx.update(messageReplies).set({ isRead: true }).where(eq(messageReplies.messageId, id));
     }
     return message;
   });
@@ -409,12 +406,94 @@ export const updateMessageReply = async (messageId: string, actorUserId: string,
 };
 
 export const listUsers = () =>
-  db.select({ id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
+  db.select({ id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, suspendedUntil: user.suspendedUntil, suspensionReason: user.suspensionReason, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
 
 export const updateUserRole = (actorUserId: string, targetUserId: string, role: 'customer' | 'admin') =>
   db.transaction(async (tx) => {
-    if (targetUserId === actorUserId && role !== 'admin') throw new AppError('You cannot revoke your own admin role', 400);
+    if (targetUserId === actorUserId) throw new AppError('You cannot change your own role', 400);
     const [updated] = await tx.update(user).set({ role }).where(eq(user.id, targetUserId)).returning();
     await logAudit(tx, { actorUserId, action: 'user.role_change', entityType: 'user', entityId: targetUserId, afterJson: { role } });
     return updated;
+  });
+
+type SuspendInput = { suspendedUntil: string | null; suspensionReason: string | null };
+
+const suspendBlock = (u: { status?: string; suspendedUntil?: string | null }) => {
+  if (u.status !== 'suspended') return null;
+  if (!u.suspendedUntil) return 'indefinite';
+  const exp = new Date(u.suspendedUntil).getTime();
+  if (isNaN(exp)) return 'indefinite';
+  return exp <= Date.now() ? 'expired' : exp;
+};
+
+export const sendMemberMessage = (actorUserId: string, targetUserId: string, body: string) =>
+  db.transaction(async (tx) => {
+    const [target] = await tx.select().from(user).where(eq(user.id, targetUserId));
+    if (!target) throw new AppError('Member not found', 404);
+    let [thread] = await tx
+      .select()
+      .from(contactMessages)
+      .where(and(eq(contactMessages.userId, targetUserId), eq(contactMessages.deletedByAdmin, false)))
+      .orderBy(desc(contactMessages.createdAt))
+      .limit(1);
+    if (!thread) {
+      [thread] = await tx.insert(contactMessages).values({
+        name: target.name,
+        email: target.email,
+        message: body,
+        userId: targetUserId,
+        status: 'open',
+        userHasRead: false,
+      }).returning();
+    } else {
+      await tx.update(contactMessages).set({ status: 'open', userHasRead: false }).where(eq(contactMessages.id, thread.id));
+    }
+    const [reply] = await tx.insert(messageReplies).values({ messageId: thread.id, senderRole: 'admin', body, isRead: false }).returning();
+    await logAudit(tx, { actorUserId, action: 'message.admin_dm', entityType: 'message', entityId: thread.id, afterJson: { replyId: reply.id, body, targetUserId } });
+    return { threadId: thread.id, reply };
+  });
+
+export const suspendMember = (actorUserId: string, targetUserId: string, input: SuspendInput) =>
+  db.transaction(async (tx) => {
+    if (targetUserId === actorUserId) throw new AppError('You cannot suspend your own account', 400);
+    const [target] = await tx.select().from(user).where(eq(user.id, targetUserId));
+    if (!target) throw new AppError('Member not found', 404);
+    // Explicit clear request (suspendedUntil null) lifts any suspension.
+    if (input.suspendedUntil === null) {
+      await tx.update(user).set({ status: 'active', suspendedUntil: null, suspensionReason: null, updatedAt: new Date() }).where(eq(user.id, targetUserId));
+      await logAudit(tx, { actorUserId, action: 'user.unsuspend', entityType: 'user', entityId: targetUserId, afterJson: { status: 'active' } });
+      return { ok: true, action: 'cleared' as const };
+    }
+    const blocked = suspendBlock(target);
+    if (blocked === 'expired') {
+      await tx.update(user).set({ status: 'active', suspendedUntil: null, suspensionReason: null, updatedAt: new Date() }).where(eq(user.id, targetUserId));
+      return { ok: true, action: 'cleared' as const };
+    }
+    if (blocked !== null) {
+      return { ok: true, action: 'already_suspended' as const };
+    }
+    const indefinite = input.suspendedUntil === 'indefinite';
+    const [updated] = await tx.update(user)
+      .set({
+        status: 'suspended',
+        suspendedUntil: indefinite ? null : input.suspendedUntil ?? null,
+        suspensionReason: input.suspensionReason ?? null,
+        updatedAt: new Date(),
+      })
+      .where(eq(user.id, targetUserId))
+      .returning();
+    await logAudit(tx, { actorUserId, action: 'user.suspend', entityType: 'user', entityId: targetUserId, afterJson: { status: updated.status, suspendedUntil: updated.suspendedUntil, suspensionReason: updated.suspensionReason } });
+    return { ok: true, action: 'suspended' as const, user: updated };
+  });
+
+export const deleteMember = (actorUserId: string, targetUserId: string) =>
+  db.transaction(async (tx) => {
+    if (targetUserId === actorUserId) throw new AppError('You cannot delete your own account', 400);
+    const [existing] = await tx.select().from(user).where(eq(user.id, targetUserId));
+    if (!existing) throw new AppError('Member not found', 404);
+    await tx.delete(session).where(eq(session.userId, targetUserId));
+    await tx.delete(account).where(eq(account.userId, targetUserId));
+    await tx.delete(user).where(eq(user.id, targetUserId));
+    await logAudit(tx, { actorUserId, action: 'user.delete', entityType: 'user', entityId: targetUserId, afterJson: { email: existing.email, name: existing.name } });
+    return { ok: true };
   });

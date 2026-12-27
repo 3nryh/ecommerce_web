@@ -7,6 +7,7 @@ import {
   adjustStock,
   createCollection,
   createProduct,
+  deleteMember,
   getOverview,
   closeMessage,
   listAdminCollections,
@@ -16,8 +17,10 @@ import {
   deleteMessage,
   listMessages,
   listUsers,
+  sendMemberMessage,
   softDeleteCollection,
   softDeleteProduct,
+  suspendMember,
   updateCollection,
   updateMessageReply,
   updateMessageStatus,
@@ -35,6 +38,10 @@ import {
 
 const idParam = z.object({ id: z.string().uuid() });
 const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'refunded', 'cancelled']);
+const suspendInput = z.object({
+  suspendedUntil: z.string().nullish(),
+  suspensionReason: z.string().nullish(),
+});
 
 export const adminRoutes = new Hono<AuthEnv>()
   .use(requireAuth, requireAdmin)
@@ -109,10 +116,25 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('param', idParam),
     async (c) => c.json(await deleteMessage(c.req.valid('param').id)),
   )
-  .get('/users', async (c) => c.json(await listUsers()))
+  .get('/members', async (c) => c.json(await listUsers()))
   .patch(
-    '/users/:id/role',
+    '/members/:id/role',
     zValidator('param', idParam),
     zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
     async (c) => c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role)),
+  )
+  .post(
+    '/members/:id/message',
+    zValidator('param', idParam),
+    zValidator('json', z.object({ body: z.string().min(1).max(5000) })),
+    async (c) => c.json(await sendMemberMessage(c.get('user').id, c.req.valid('param').id, c.req.valid('json').body), 201),
+  )
+  .patch(
+    '/members/:id/suspend',
+    zValidator('param', idParam),
+    zValidator('json', suspendInput),
+    async (c) => c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+  )
+  .delete('/members/:id', zValidator('param', idParam), async (c) =>
+    c.json(await deleteMember(c.get('user').id, c.req.valid('param').id)),
   );

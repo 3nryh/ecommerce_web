@@ -8,6 +8,7 @@ import { auth } from './lib/auth';
 import { onError } from './middleware/error';
 import { authRateLimit, rateLimit } from './middleware/rateLimit';
 import { requestLogger } from './middleware/requestLogger';
+import { suspendGuard } from './middleware/auth';
 import { meRoutes } from './modules/me/routes';
 import { orderRoutes } from './modules/orders/routes';
 import { paymentRoutes } from './modules/payments/routes';
@@ -38,6 +39,7 @@ base.use(
 );
 base.use(rateLimit(120));
 base.use('/api/auth/*', authRateLimit);
+base.use('/api/auth/*', suspendGuard);
 base.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
 
 base.use('*', async (c, next) => {

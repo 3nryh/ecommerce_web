@@ -2,7 +2,11 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Ban,
   ChevronRight,
+  Clock,
+  Crown,
+  MessageSquare,
   Plus,
   Search,
   ShoppingCart,
@@ -42,7 +46,16 @@ type Message = {
   replies: MessageReply[];
 };
 type Me = { id: string; email: string; name?: string; role?: string };
-type Member = { id: string; name: string; email: string; role: string; status: string; createdAt: string; phone?: string };
+type Member = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  createdAt: string;
+  suspendedUntil: string | null;
+  suspensionReason: string | null;
+};
 
 const badgeColors: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
@@ -312,7 +325,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
+    setSavingFlagtrue);
     try {
       const priceKobo = Math.round(Number(form.price) * 100);
       const compareAtKobo = form.compareAt ? Math.round(Number(form.compareAt) * 100) : null;
@@ -329,7 +342,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
       const res = await api.admin.products.$get();
       if (res.ok) { setProducts(await res.json()); onNotify('Product saved'); }
       setLoading(false);
-    } catch { setError('Failed to save product.'); } finally { setSaving(false); }
+    } catch { setError('Failed to save product.'); } finally { setSavingFlagfalse); }
   };
 
   if (loading) return <Spinner />;
@@ -697,10 +710,13 @@ function MessagesTab() {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<Message | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const pollingInterval = useRef<number | null>(null);
+
+  const open = msgs.find((m) => m.id === openId) ?? null;
 
   const load = useCallback(async (): Promise<Message[] | null> => {
     try {
@@ -764,7 +780,7 @@ function MessagesTab() {
         return;
       }
       const fresh = await load();
-      if (fresh) setOpen(fresh.find((m) => m.id === open.id) ?? null);
+      if (fresh) setOpenId(fresh.find((m) => m.id === open.id) ? open.id : null);
       setReply('');
     } catch {
       setError('Failed to send reply.');
@@ -774,7 +790,7 @@ function MessagesTab() {
   };
 
   const markRead = async (id: string) => {
-    setMsgs(msgs.map((m) => (m.id === id ? { ...m, unreadCount: 0 } : m)));
+    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, unreadCount: 0 } : m)));
     try {
       await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
     } catch {
@@ -783,86 +799,130 @@ function MessagesTab() {
     await load();
   };
 
+  const openThread = (id: string) => {
+    setOpenId(id);
+    void markRead(id);
+  };
+
   const deleteThread = async (id: string) => {
     if (!window.confirm('Delete this conversation thread?')) return;
+    setDeleting(id);
     try {
       await api.admin.messages[':id'].$delete({ param: { id } });
+      setOpenId(null);
       await load();
-      setOpen(null);
     } catch {
       setError('Failed to delete conversation.');
+    } finally {
+      setDeleting(null);
     }
   };
 
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
 
+  const showListOnMobile = openId === null;
+  const showContentOnMobile = openId !== null;
+
+  const allMessages = (m: Message) => [
+    { id: `root-${m.id}`, senderRole: 'user' as const, body: m.message, createdAt: m.createdAt },
+    ...m.replies,
+  ].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+
+  const latestSnippet = (m: Message) => {
+    const all = [
+      { body: m.message, createdAt: m.createdAt },
+      ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return all[0]?.body ?? m.message;
+  };
+
+  const latestTime = (m: Message) => {
+    const all = [
+      { createdAt: m.createdAt },
+      ...m.replies.map((r) => ({ createdAt: r.createdAt })),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return all[0]?.createdAt ?? m.createdAt;
+  };
+
+  const unreadCount = (m: Message) => m.replies.filter((r) => r.senderRole === 'user' && !r.isRead).length;
+
   return (
-    <div className="flex flex-col lg:flex-row gap-6 h-[70vh]">
-      <div className="lg:w-1/3 border-r border-slate-200 flex flex-col min-w-0">
-        <div className="p-4 border-b border-slate-200 flex items-center gap-2">
-          <h2 className="text-lg font-bold text-[#0b1320]">Inbox</h2>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold bg-amber-50 text-amber-700`}>{msgs.filter((m) => m.status === 'new' || m.status === 'open').length} unread</span>
-        </div>
-        <div className="overflow-y-auto">
-          {msgs.length === 0 ? <p className="p-5 text-center text-slate-500">No messages.</p> : (
-            <div className="space-y-1">
-              {msgs.map((m) => {
-                const allMessages = [
-                  { body: m.message, createdAt: m.createdAt },
-                  ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
-                ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-                const snippet = allMessages[0]?.body ?? m.message;
-                const hasUnread = m.unreadCount > 0;
+    <div className="w-full min-h-screen bg-slate-50">
+      <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
+        <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+            <h2 className="font-bold text-[#0b1320]">Inbox</h2>
+          </div>
+          <div className="overflow-y-auto divide-y divide-slate-100">
+            {msgs.length === 0 ? (
+              <div className="p-6 text-center">
+                <p className="text-sm text-slate-500">No messages.</p>
+              </div>
+            ) : (
+              msgs.map((m) => {
+                const hasUnread = unreadCount(m) > 0;
                 return (
-                  <button
-                    key={m.id}
-                    onClick={() => { setOpen(m); void markRead(m.id); }}
-                    className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start gap-3 ${hasUnread ? 'border-l-4 border-[#e5b93b]' : ''}`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-bold text-[#0b1320]">{m.name}</p>
-                      <p className="text-xs text-slate-500 truncate">{m.email}</p>
-                      {m.productTitle && <p className="text-xs text-[#b47d11] font-bold mt-1">Re: {m.productTitle}</p>}
-                      <p className="text-sm text-slate-600 line-clamp-1 mt-1">{snippet}</p>
+                  <div key={m.id} className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === m.id ? 'bg-amber-50/60' : ''}`}>
+                    <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openThread(m.id)}>
+                      <p className="font-bold text-[#0b1320] text-sm truncate">{m.name}</p>
+                      {m.productTitle && <p className="text-[10px] font-bold text-[#b47d11] truncate">{m.productTitle}</p>}
+                      <p className="text-xs text-slate-500 line-clamp-2 mt-1">{latestSnippet(m)}</p>
+                      <p className="text-[10px] text-slate-400 mt-1">{new Date(latestTime(m)).toLocaleString()}</p>
                     </div>
-                    {hasUnread && <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{m.unreadCount}</span>}
-                    {m.status === 'closed' && <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>}
-                  </button>
+                    <div className="flex items-center gap-2">
+                      {hasUnread && <span className="w-6 h-6 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{unreadCount(m)}</span>}
+                      <button onClick={(e) => { e.stopPropagation(); void deleteThread(m.id); }} disabled={deleting === m.id} className="p-1.5 text-slate-400 hover:text-red-600 transition-colors" aria-label="Delete conversation">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
                 );
-              })}
-            </div>
-          )}
+              })
+            )}
+          </div>
         </div>
-      </div>
-      <div className="flex-1 bg-white border border-slate-200 rounded-2xl shadow-sm p-6 min-w-0">
-        {open ? (
-          <div className="flex flex-col h-full">
-            <div className="mb-4">
-              <button
-                onClick={() => setOpen(null)}
-                className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors"
-                title="Back to Inbox"
-                aria-label="Back to Inbox"
-              >
-                <ArrowLeft className="h-4 w-4" />
-              </button>
-              <h2 className="text-lg font-bold text-[#0b1320] mb-1">{open.name}</h2>
-              <p className="text-sm text-slate-600 mb-2">{open.email}</p>
-              {open.productTitle && (
-                <p className="text-xs text-[#b47d11] font-bold mb-2">Product inquiry: {open.productTitle}</p>
-              )}
-              {open.status === 'closed' && (
-                <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
-              )}
-            </div>
-            <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-              {[
-                { id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt },
-                ...open.replies,
-              ]
-                .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-                .map((r) => {
+
+        <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
+          {open ? (
+            <div className="flex flex-col h-full min-h-0">
+              <div className="p-4 border-b border-slate-200 flex items-center gap-3">
+                <button onClick={() => setOpenId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors" title="Back to Inbox" aria-label="Back to Inbox">
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <button onClick={() => void deleteThread(open.id)} disabled={deleting === open.id} className="p-1.5 text-slate-400 hover:text-red-600 transition-colors" aria-label="Delete conversation">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-[#0b1320] text-sm truncate">{open.name}</p>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">{open.email}</p>
+                </div>
+              </div>
+              {open.productTitle && (() => {
+                const slug = open.productSlug || open.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || open.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                return (
+                  <div className="px-4 py-3 border-b border-slate-200">
+                    <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer">
+                      {open.productImage ? (
+                        <img src={open.productImage} alt="" className="w-10 h-10 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
+                      ) : (
+                        <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
+                          <span className="text-slate-400 text-xs">P</span>
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-[#b47d11] truncate">{open.productTitle}</p>
+                        {open.productPrice && <p className="text-xs text-slate-500">{formatPrice(Number(open.productPrice))}</p>}
+                      </div>
+                      <span className="ml-auto text-xs font-bold text-[#b47d11]">View Product →</span>
+                    </a>
+                  </div>
+                );
+              })()}
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {allMessages(open).map((r) => {
                   const isAdmin = r.senderRole === 'admin';
                   return (
                     <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
@@ -870,40 +930,46 @@ function MessagesTab() {
                         {isAdmin ? 'HBstudio' : 'Customer'} · {new Date(r.createdAt).toLocaleString()}
                       </p>
                       <div className={`max-w-[85%] ${isAdmin ? 'self-start' : 'self-end'}`}>
-                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-tl-none' : 'bg-slate-100 text-slate-800 rounded-tr-none'}`}>
+                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#0b1320] text-white rounded-tl-none' : 'bg-[#e5b93b] text-[#0b1320] rounded-tr-none'}`}>
                           {r.body}
                         </div>
                       </div>
                     </div>
                   );
                 })}
-              {open.replies.length === 0 && (
-                <p className="text-sm text-slate-500">No replies yet.</p>
-              )}
-            </div>
-            <div className="mt-auto border-t border-slate-200 pt-4">
-              {open.status === 'closed' ? (
-                <div className="bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
-                  This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
-                </div>
-              ) : (
-                <>
-                  <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" className="w-full rounded-xl border border-slate-200 p-3 min-h-[80px] focus:ring-0" />
-                  <div className="mt-2 flex gap-2">
-                    <button onClick={sendReply} disabled={sending || !reply.trim()} className="flex-1 rounded-xl bg-[#e5b93b] px-6 py-2.5 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
+                {open.replies.length === 0 && (
+                  <p className="text-sm text-slate-500">No replies yet.</p>
+                )}
+              </div>
+              <div className="border-t border-slate-200 p-4 bg-white">
+                {open.status === 'closed' ? (
+                  <div className="bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
+                    This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
+                  </div>
+                ) : (
+                  <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex flex-col sm:flex-row gap-2">
+                    <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={2} className="flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0" />
+                    <button type="submit" disabled={sending || !reply.trim()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
                       {sending ? 'Sending…' : 'Send Reply'}
                     </button>
-                    <button onClick={() => deleteThread(open.id)} className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors" aria-label="Delete conversation">
-                      <X className="h-4 w-4" />
-                    </button>
-                  </div>
+                  </form>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col h-full min-h-0 items-center justify-center text-center p-8">
+              {msgs.length === 0 ? (
+                <>
+                  <p className="font-bold text-[#0b1320] text-sm">No messages yet.</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-bold text-[#0b1320] text-sm">Select a conversation to view messages and reply</p>
                 </>
               )}
             </div>
-          </div>
-        ) : (
-          <div className="flex h-full items-center justify-center text-slate-500">Select a message to read.</div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
@@ -914,36 +980,228 @@ function MembersTab({ me }: { me: Me }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');
-  const [savingRole, setSavingRole] = useState<{ [id: string]: boolean }>({});
+  const [saving, setSaving] = useState<{ role: { [id: string]: boolean }; suspend: { [id: string]: boolean }; delete: { [id: string]: boolean }; message: { [id: string]: boolean } }>({ role: {}, suspend: {}, delete: {}, message: {} });
+  const [suspendOpen, setSuspendOpen] = useState<Member | null>(null);
+  const [messageOpen, setMessageOpen] = useState<Member | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [suspendDraft, setSuspendDraft] = useState<{ duration: '24h' | '3d' | '7d' | '30d' | 'indefinite'; reason: string }>({ duration: '24h', reason: '' });
+  const [messageDraft, setMessageDraft] = useState('');
+  const notify = useUi((s) => s.notify);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setError(null);
-        const res = await api.admin.users.$get();
-        if (res.ok) { setUsers(await res.json()); } else { setError('Failed to load members.'); }
-      } catch { setError('Failed to load members.'); } finally { setLoading(false); }
-    })();
-  }, []);
+  const setSavingFlag = (key: 'role' | 'suspend' | 'delete' | 'message', id: string | null, value: boolean) => {
+    setSaving(prev) => {
+      const next = { ...prev, [key]: { ...prev[key] } };
+      if (id === null) next[key] = {};
+      else if (value) next[key][id] = true;
+      else { const n = { ...next[key] }; delete n[id]; next[key] = n; }
+      return next;
+    });
+  };
+
+  const loadUsers = async () => {
+    try {
+      setError(null);
+      const res = await api.admin.members.$get();
+      if (res.ok) { setUsers(await res.json()); } else { setError('Failed to load members.'); }
+    } catch { setError('Failed to load members.'); } finally { setLoading(false); }
+  };
+
+  useEffect(() => { void loadUsers(); }, []);
 
   const filtered = users.filter((u) => u.name.toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()));
 
+  const isSelf = (u: Member) => u.id === me.id;
+
+  const suspendedUntilLabel = (u: Member) => {
+    if (!u.suspendedUntil) return 'Suspended (indefinite)';
+    return `Suspended until ${new Date(u.suspendedUntil).toLocaleString()}`;
+  };
+
   const toggleRole = async (u: Member) => {
-    if (u.id === me.id) return;
+    if (isSelf(u)) return;
     const newRole = u.role === 'admin' ? 'customer' : 'admin';
-    setSavingRole((prev) => ({ ...prev, [u.id]: true }));
+    setSavingFlag('role', u.id, true);
     try {
-      const res = await api.admin.users[':id'].role.$patch({ param: { id: u.id }, json: { role: newRole } });
+      const res = await api.admin.members[':id'].role.$patch({ param: { id: u.id }, json: { role: newRole } });
       if (res.ok) {
-        setUsers(users.map((x) => x.id === u.id ? { ...x, role: newRole } : x));
+        setUsers(users.map((x) => (x.id === u.id ? { ...x, role: newRole } : x)));
+        notify(`Role updated to ${newRole}`);
       } else { setError('Failed to update role.'); }
-    } finally {
-      const rest = { ...savingRole }; delete rest[u.id]; setSavingRole(rest);
+    } finally { setSavingFlag('role', u.id, false); }
+  };
+
+  const openSuspend = (u: Member) => {
+    setSuspendDraft({ duration: '24h', reason: '' });
+    setSuspendOpen(u);
+  };
+
+  const computeSuspendedUntil = (duration: string) => {
+    if (duration === 'indefinite') return 'indefinite';
+    const now = Date.now();
+    const mult = { '24h': 24, '3d': 72, '7d': 168, '30d': 720 }[duration] ?? 24;
+    return new Date(now + mult * 60 * 60 * 1000).toISOString();
+  };
+
+  const submitSuspend = async () => {
+    const u = suspendOpen;
+    if (!u) return;
+    setSavingFlag('suspend', u.id, true);
+    try {
+      const until = computeSuspendedUntil(suspendDraft.duration);
+      const res = await api.admin.members[':id'].suspend.$patch({
+        param: { id: u.id },
+        json: { suspendedUntil: until, suspensionReason: suspendDraft.reason.trim() || null },
+      });
+      if (res.ok) {
+        await loadUsers();
+        setSuspendOpen(null);
+        notify(u.status === 'suspended' ? 'Suspension lifted' : 'Member suspended');
+      } else { setError('Failed to suspend member.'); }
+    } finally { setSavingFlag('suspend', u.id, false); }
+  };
+
+  const openMessage = (u: Member) => {
+    setMessageDraft('');
+    setMessageOpen(u);
+  };
+
+  const submitMessage = async () => {
+    const u = messageOpen;
+    if (!u || !messageDraft.trim()) return;
+    setSavingFlag('message', u.id, true);
+    try {
+      const res = await api.admin.members[':id'].message.$post({ param: { id: u.id }, json: { body: messageDraft.trim() } });
+      if (res.ok) {
+        setMessageOpen(null);
+        setMessageDraft('');
+        notify(`Message sent to ${u.name}`);
+      } else { setError('Failed to send message.'); }
+    } finally { setSavingFlag('message', u.id, false); }
+  };
+
+  const requestDelete = (u: Member) => {
+    if (isSelf(u)) return;
+    setDeleteConfirmId(u.id);
+  };
+
+  const executeDelete = async () => {
+    const id = deleteConfirmId;
+    if (!id) return;
+    setSavingFlag('delete', id, true);
+    try {
+      const res = await api.admin.members[':id'].$delete({ param: { id } });
+      if (res.ok) {
+        setUsers(users.filter((x) => x.id !== id));
+        setDeleteConfirmId(null);
+        notify('Account deleted');
+      } else { setError('Failed to delete account.'); }
+    } finally { setSavingFlag('delete', id, false); }
+  };
+
+  const actionButtons = (u: Member) => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <button
+        onClick={() => openMessage(u)}
+        disabled={saving.message[u.id] || isSelf(u)}
+        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+        title={isSelf(u) ? 'You cannot message yourself' : 'Message'}
+      >
+        <MessageSquare className="h-3.5 w-3.5" /> Message
+      </button>
+      {u.status === 'suspended' ? (
+        <button
+          onClick={() => toggleSuspend(u)}
+          disabled={saving.suspend[u.id]}
+          className="px-2 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
+          title="Unsuspend"
+        >
+          <Clock className="h-3.5 w-3.5" /> Unsuspend
+        </button>
+      ) : (
+        <button
+          onClick={() => openSuspend(u)}
+          disabled={saving.suspend[u.id] || isSelf(u)}
+          className="px-2 py-1.5 rounded-lg text-xs font-bold border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
+          title={isSelf(u) ? 'You cannot suspend yourself' : 'Suspend'}
+        >
+          <Ban className="h-3.5 w-3.5" /> Suspend
+        </button>
+      )}
+      <button
+        onClick={() => toggleRole(u)}
+        disabled={saving.role[u.id] || isSelf(u)}
+        className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-colors ${u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
+        title={u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
+      >
+        {u.role === 'admin' ? <><Crown className="h-3.5 w-3.5 mr-1" />Revoke</> : <><Crown className="h-3.5 w-3.5 mr-1" />Make Admin</>}
+      </button>
+      <button
+        onClick={() => requestDelete(u)}
+        disabled={saving.delete[u.id] || isSelf(u)}
+        className="px-2 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+        title={isSelf(u) ? 'You cannot delete yourself' : 'Delete Account'}
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+      {isSelf(u) && <span className="text-[10px] font-bold text-slate-400">You</span>}
+    </div>
+  );
+
+  const toggleSuspend = (u: Member) => {
+    if (u.status === 'suspended') {
+      setSavingFlag('suspend', u.id, true);
+      api.admin.members[':id'].suspend.$patch({ param: { id: u.id }, json: { suspendedUntil: null, suspensionReason: null } })
+        .then(async (res) => {
+          if (res.ok) { await loadUsers(); notify('Suspension lifted'); }
+          else { setError('Failed to unsuspend member.'); }
+        })
+        .finally(() => setSavingFlag('suspend', u.id, false));
+    } else {
+      openSuspend(u);
     }
   };
 
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
+
+  const roleChip = (u: Member) => (
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold border ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>{u.role}</span>
+  );
+
+  const suspendedBadge = (u: Member) => {
+    if (u.status !== 'suspended') return null;
+    return (
+      <span className="ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold border border-red-200 bg-red-50 text-red-700" title={u.suspensionReason || undefined}>
+        {suspendedUntilLabel(u)}
+      </span>
+    );
+  };
+
+  const memberRow = (u: Member) => (
+    <tr key={u.id} className="border-b group hover:bg-slate-50">
+      <td className="p-3 font-bold">{u.name}</td>
+      <td className="p-3">{u.email}</td>
+      <td className="p-3">{roleChip(u)}{suspendedBadge(u)}</td>
+      <td className="p-3 text-slate-600">{new Date(u.createdAt).toLocaleDateString()}</td>
+      <td className="p-3">{actionButtons(u)}</td>
+    </tr>
+  );
+
+  const memberCard = (u: Member) => (
+    <div key={u.id} className="p-4 rounded-xl border border-slate-200 bg-white">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
+        <div className="flex-1 min-w-0">
+          <p className="font-bold text-[#0b1320]">{u.name}</p>
+          <p className="text-xs text-slate-500">{u.email}</p>
+          <p className="text-xs text-slate-500 mt-1">Joined {new Date(u.createdAt).toLocaleDateString()}</p>
+        </div>
+        <div className="flex items-start gap-1 sm:items-center">
+          {roleChip(u)}{suspendedBadge(u)}
+        </div>
+      </div>
+      <div className="flex items-center gap-1.5">{actionButtons(u)}</div>
+    </div>
+  );
 
   return (
     <div className="space-y-5">
@@ -952,39 +1210,118 @@ function MembersTab({ me }: { me: Me }) {
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
           <input placeholder="Search members by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3" />
         </div>
+        <span className="self-baseline text-xs font-bold text-slate-500">{filtered.length} member(s)</span>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-slate-500">
-              <th className="p-3 text-left">Member</th>
-              <th className="p-3 text-left">Email</th>
-              <th className="p-3 text-left">Role</th>
-              <th className="p-3 text-left">Joined</th>
-              <th className="p-3 text-left">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((u) => (
-              <tr key={u.id} className="border-b">
-                <td className="p-3 font-bold">{u.name}</td>
-                <td className="p-3">{u.email}</td>
-                <td className="p-3"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}`}>{u.role}</span></td>
-                <td className="p-3 text-slate-600">{new Date(u.createdAt).toLocaleDateString()}</td>
-                <td className="p-3">
-                  <button
-                    onClick={() => toggleRole(u)}
-                    disabled={savingRole[u.id] || u.id === me.id}
-                    className={`w-full py-1.5 rounded-lg text-xs font-bold transition-colors ${u.role === 'admin' ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
-                  >
-                    {savingRole[u.id] ? 'Saving…' : u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
-                  </button>
-                </td>
+
+      {/* Desktop table */}
+      <div className="md:block hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b text-slate-500">
+                <th className="p-3 text-left">Member</th>
+                <th className="p-3 text-left">Email</th>
+                <th className="p-3 text-left">Role</th>
+                <th className="p-3 text-left">Joined</th>
+                <th className="p-3 text-left">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {filtered.map(memberRow)}
+            </tbody>
+          </table>
+        </div>
+        {filtered.length === 0 && <p className="py-8 text-center text-slate-500">No members found.</p>}
       </div>
+
+      {/* Mobile cards */}
+      <div className="md:hidden space-y-3">
+        {filtered.map(memberCard)}
+        {filtered.length === 0 && <p className="py-8 text-center text-slate-500">No members found.</p>}
+      </div>
+
+      {/* Suspend modal */}
+      {suspendOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" onClick={() => setSuspendOpen(null)}>
+          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="font-black text-[#0b1320]">{suspendOpen.status === 'suspended' ? 'Unsuspend Member' : 'Suspend Member'}</h2>
+              <button onClick={() => setSuspendOpen(null)} className="p-1 hover:bg-slate-100 rounded-full"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="p-6 space-y-5">
+              <p className="text-sm text-slate-600">{suspendOpen.name} ({suspendOpen.email})</p>
+              {suspendOpen.status === 'suspended' ? <p className="text-xs text-emerald-600 font-medium">Currently suspended — clicking unsuspend will clear it.</p> : null}
+              {suspendOpen.status !== 'suspended' ? (
+                <>
+                  <p className="text-sm font-bold text-[#0b1320] mb-2">Duration</p>
+                  <div className="flex flex-wrap gap-2">
+                    {['24h', '3d', '7d', '30d', 'indefinite'] as const.map((d) => {
+                      const label = d === 'indefinite' ? 'Indefinite' : d === '24h' ? '24 Hours' : d === '3d' ? '3 Days' : d === '7d' ? '7 Days' : '30 Days';
+                      const active = suspendDraft.duration === d;
+                      return (
+                        <button
+                          key={d}
+                          onClick={() => setSuspendDraft({ ...suspendDraft, duration: d })}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${active ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-[#0b1320] mb-1">Reason (optional)</label>
+                    <textarea value={suspendDraft.reason} onChange={(e) => setSuspendDraft({ ...suspendDraft, reason: e.target.value })} rows={3} className="w-full rounded-xl border border-slate-200 p-2" placeholder="Why is this member being suspended?" />
+                  </div>
+                </>
+              ) : null}
+              <div className="mt-4 flex justify-end gap-2">
+                <button onClick={() => setSuspendOpen(null)} className="px-4 py-2 rounded-lg text-slate-600 font-semibold hover:bg-slate-100">Cancel</button>
+                <button onClick={submitSuspend} disabled={saving.suspend[suspendOpen.id]}
+                  className={`px-5 py-2 rounded-lg font-bold text-white transition-colors disabled:opacity-50 ${suspendOpen.status === 'suspended' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}>
+                  {saving.suspend[suspendOpen.id] ? 'Saving…' : suspendOpen.status === 'suspended' ? 'Unsuspend' : 'Suspend Member'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Message modal */}
+      {messageOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" onClick={() => setMessageOpen(null)}>
+          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+              <h2 className="font-black text-[#0b1320]">Send Message</h2>
+              <button onClick={() => setMessageOpen(null)} className="p-1 hover:bg-slate-100 rounded-full"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <p className="text-sm text-slate-600">Message to <span className="font-bold text-[#0b1320]">{messageOpen.name}</span> ({messageOpen.email}). It will appear in their inbox.</p>
+              <textarea value={messageDraft} onChange={(e) => setMessageDraft(e.target.value)} rows={5} className="w-full rounded-xl border border-slate-200 p-2" placeholder="Type your message…" />
+              <div className="mt-4 flex justify-end gap-2">
+                <button onClick={() => setMessageOpen(null)} className="px-4 py-2 rounded-lg text-slate-600 font-semibold hover:bg-slate-100">Cancel</button>
+                <button onClick={submitMessage} disabled={saving.message[messageOpen.id] || !messageDraft.trim()} className="px-5 py-2 rounded-lg bg-[#e5b93b] text-[#0b1320] font-bold hover:bg-[#d4a72c] disabled:opacity-50">Send</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      {deleteConfirmId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" onClick={() => setDeleteConfirmId(null)}>
+          <div className="bg-white rounded-3xl shadow-2xl p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <h2 className="font-black text-[#0b1320] mb-2">Delete Account?</h2>
+            <p className="text-sm text-slate-600 mb-6">Are you sure you want to permanently delete this member's account? This cannot be undone.</p>
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 rounded-lg text-slate-600 font-semibold hover:bg-slate-100">Cancel</button>
+              <button onClick={executeDelete} disabled={saving.delete[deleteConfirmId]} className="px-5 py-2 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700 disabled:opacity-50">
+                {saving.delete[deleteConfirmId] ? 'Deleting…' : 'Delete Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
