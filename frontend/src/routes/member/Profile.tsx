@@ -1,11 +1,153 @@
-import { Spinner } from '../../components/ui/Spinner';
-import { PreferencesForm } from '../../features/profile/PreferencesForm';
+import { useState } from 'react';
+import { authClient } from '../../lib/authClient';
 import { useMe } from '../../hooks/useMe';
-import { useProfile } from '../../hooks/useProfile';
+import { useProfile, useRefresh } from '../../hooks/useProfile';
+import { api } from '../../lib/api';
+import { Spinner } from '../../components/ui/Spinner';
+
+const STATES = ['Lagos', 'Abuja FCT', 'Rivers', 'Oyo', 'Kano', 'Anambra', 'Delta', 'Enugu', 'Kaduna', 'Ogun'];
 
 export function Profile() {
   const { data: me } = useMe();
-  const { data } = useProfile();
-  if (!me || !data) return <Spinner />;
-  return <PreferencesForm name={me.name ?? ''} phone={data.phone} brands={data.favoriteBrands} tags={data.favoriteTags} />;
+  const { data: profile } = useProfile();
+  const refresh = useRefresh();
+  const [name, setName] = useState(me?.name ?? '');
+  const [phone, setPhone] = useState(profile?.phone ?? '');
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const [addr, setAddr] = useState({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos' });
+  const [addrMsg, setAddrMsg] = useState<string | null>(null);
+
+  const [cp, setCp] = useState({ current: '', next: '', confirm: '' });
+  const [show, setShow] = useState({ current: false, next: false, confirm: false });
+  const [cpMsg, setCpMsg] = useState<string | null>(null);
+
+  if (!me) return <Spinner />;
+
+  const savePersonal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setMsg(null);
+    try {
+      await api.me.$patch({ json: { name } });
+      await api.profile.$patch({ json: { phone, favoriteBrands: profile?.favoriteBrands ?? [], favoriteTags: profile?.favoriteTags ?? [] } });
+      refresh('me'); refresh('profile');
+      setMsg('Saved');
+    } catch {
+      setMsg('Could not save');
+    } finally { setSaving(false); }
+  };
+
+  const addAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddrMsg(null);
+    try {
+      await api.profile.addresses.$post({ json: { ...addr, isDefault: !(profile?.addresses?.length) } });
+      refresh('profile');
+      setAddr({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos' });
+    } catch { setAddrMsg('Failed to add address'); }
+  };
+
+  const removeAddress = async (id: string) => {
+    await api.profile.addresses[':id'].$delete({ param: { id } });
+    refresh('profile');
+  };
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCpMsg(null);
+    if (cp.next !== cp.confirm) { setCpMsg('Passwords do not match'); return; }
+    try {
+      await authClient.changePassword({ currentPassword: cp.current, newPassword: cp.next });
+      setCpMsg('Password updated');
+      setCp({ current: '', next: '', confirm: '' });
+    } catch { setCpMsg('Could not update password'); }
+  };
+
+  return (
+    <div>
+      <section className="bg-[#0b1320] py-10">
+        <div className="max-w-5xl mx-auto px-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#b4860b]">ACCOUNT SETTINGS</p>
+          <h1 className="mt-1 text-3xl font-black text-white">My Profile</h1>
+        </div>
+      </section>
+      <div className="max-w-5xl mx-auto px-6 py-8 space-y-6">
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+          <h2 className="text-lg font-bold text-[#0b1320] mb-4">Personal Information</h2>
+          <form onSubmit={savePersonal} className="space-y-4">
+            <div>
+              <label className="block text-sm font-bold text-[#0b1320]">Full Name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 p-2" />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-[#0b1320]">Phone Number</label>
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234..." className="mt-1 w-full rounded-xl border border-slate-200 p-2" />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-[#0b1320]">Email Address</label>
+              <input value={me.email} disabled className="mt-1 w-full rounded-xl border border-slate-200 p-2 bg-slate-50" />
+            </div>
+            <button disabled={saving} className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50">
+              {saving ? 'Saving…' : 'Save Changes'}
+            </button>
+            {msg && <p className="text-sm text-slate-600">{msg}</p>}
+          </form>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+          <h2 className="text-lg font-bold text-[#0b1320] mb-4">Billing & Delivery Addresses</h2>
+          <div className="space-y-3 mb-4">
+            {(profile?.addresses ?? []).map((a) => (
+              <div key={a.id} className="rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+                <div>
+                  <p className="font-bold text-[#0b1320]">{a.fullName} {a.isDefault && <span className="text-xs text-emerald-600">(Default)</span>}</p>
+                  <p className="text-sm text-slate-600">{a.line}, {a.city}, {a.state}</p>
+                  <p className="text-sm text-slate-600">{a.phone}</p>
+                </div>
+                <button onClick={() => removeAddress(a.id)} className="text-red-600 text-sm underline">Delete</button>
+              </div>
+            ))}
+          </div>
+          <form onSubmit={addAddress} className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <input placeholder="Label (Home/Office)" value={addr.label} onChange={(e) => setAddr({ ...addr, label: e.target.value })} className="rounded-xl border border-slate-200 p-2" />
+              <input placeholder="Recipient Name" value={addr.fullName} onChange={(e) => setAddr({ ...addr, fullName: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+              <input placeholder="Phone" value={addr.phone} onChange={(e) => setAddr({ ...addr, phone: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+              <input placeholder="Street Address" value={addr.line} onChange={(e) => setAddr({ ...addr, line: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+              <input placeholder="City" value={addr.city} onChange={(e) => setAddr({ ...addr, city: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+              <select value={addr.state} onChange={(e) => setAddr({ ...addr, state: e.target.value })} className="rounded-xl border border-slate-200 p-2">
+                {STATES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </div>
+            <button className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Add Address</button>
+            {addrMsg && <p className="text-sm text-red-600">{addrMsg}</p>}
+          </form>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+          <h2 className="text-lg font-bold text-[#0b1320] mb-4">Saved Payment Cards (Optional)</h2>
+          <p className="text-sm text-slate-600">No saved cards. You can add one for faster checkout.</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
+          <h2 className="text-lg font-bold text-[#0b1320] mb-4">Change Password</h2>
+          <form onSubmit={changePassword} className="space-y-4">
+            {(['current', 'next', 'confirm'] as const).map((k) => (
+              <div key={k}>
+                <label className="block text-sm font-bold text-[#0b1320] capitalize">{k === 'current' ? 'Current Password' : k === 'next' ? 'New Password' : 'Confirm New Password'}</label>
+                <div className="relative">
+                  <input type={show[k] ? 'text' : 'password'} value={cp[k]} onChange={(e) => setCp({ ...cp, [k]: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 p-2 pr-10" />
+                  <button type="button" onClick={() => setShow({ ...show, [k]: !show[k] })} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500">{show[k] ? '🙈' : '👁'}</button>
+                </div>
+              </div>
+            ))}
+            <button className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Update Password</button>
+            {cpMsg && <p className="text-sm text-slate-600">{cpMsg}</p>}
+          </form>
+        </div>
+      </div>
+    </div>
+  );
 }
