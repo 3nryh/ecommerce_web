@@ -5,6 +5,7 @@ import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
 import { RotateCcw } from 'lucide-react';
 import { useCheckout } from '../../hooks/useOrders';
+import { useMe } from '../../hooks/useMe';
 
 type OrderItem = {
   id: string;
@@ -61,6 +62,7 @@ function matchTab(o: Order, t: (typeof TABS)[number]) {
 export function Orders() {
   const navigate = useNavigate();
   const checkout = useCheckout();
+  const { data: me, isLoading: authLoading } = useMe();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<(typeof TABS)[number]>('All');
@@ -74,6 +76,7 @@ export function Orders() {
   };
 
   useEffect(() => {
+    if (authLoading || !me) return;
     let cancelled = false;
     (async () => {
       try {
@@ -81,9 +84,10 @@ export function Orders() {
       } finally { if (!cancelled) setLoading(false); }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [authLoading, me]);
 
   useEffect(() => {
+    if (authLoading || !me) return;
     const start = () => {
       if (pollingInterval.current !== null) return;
       pollingInterval.current = window.setInterval(() => {
@@ -111,7 +115,7 @@ export function Orders() {
       window.removeEventListener('focus', onFocus);
       stop();
     };
-  }, []);
+  }, [authLoading, me]);
 
   const counts = TABS.reduce<Record<(typeof TABS)[number], number>>(
     (acc, t) => ({ ...acc, [t]: orders.filter((o) => matchTab(o, t)).length }),
@@ -141,6 +145,12 @@ export function Orders() {
     return Date.now() - new Date(o.createdAt).getTime() >= 48 * 60 * 60 * 1000;
   };
 
+  if (authLoading || loading) return (
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <Spinner />
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50">
       <section className="bg-[#0b1320] py-6 sm:py-10 w-full">
@@ -161,16 +171,15 @@ export function Orders() {
             </button>
           ))}
         </div>
-        {loading && <Spinner />}
         {!loading && filtered.length === 0 && <p className="py-16 text-center text-gray-500">No orders in this category.</p>}
         <div className="space-y-4">
           {filtered.map((o) => {
             const expired = isExpired(o);
             const status = expired ? 'failed' : o.status;
-            const items = (o.items ?? []).slice(0, 3);
-            const extra = (o.items?.length ?? 0) - 3;
+            const items = (o.items ?? []).slice(0, 2);
+            const extra = (o.items?.length ?? 0) - 2;
             return (
-              <div key={o.id} className="rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 bg-white">
+              <div key={o.id} className="rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-5 bg-white">
                 <div className="flex items-start justify-between gap-2 mb-3">
                   <div className="flex flex-col gap-1">
                     <p className="font-bold text-[#0b1320] text-sm sm:text-base">Order #{o.id.slice(0, 8)}</p>
@@ -179,64 +188,59 @@ export function Orders() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${statusColor(status)}`}>{statusLabel(status)}</span>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="flex -space-x-2">
-                      {items.map((it) => (
-                        <img
-                          key={it.id}
-                          src={it.media?.images?.[0] ?? PLACEHOLDER}
-                          alt={it.title}
-                          className="w-9 h-9 rounded-lg object-cover border-2 border-white shadow-sm"
-                          onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
-                        />
-                      ))}
-                      {extra > 0 && (
-                        <span className="w-9 h-9 rounded-lg bg-slate-100 border-2 border-white flex items-center justify-center text-xs font-bold text-slate-600">+{extra}</span>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#0b1320] truncate">{items.map((it) => it.title).join(', ')}</p>
-                      <p className="font-extrabold text-[#0b1320] mt-0.5 sm:text-base">{formatPrice(o.totalKobo)}</p>
-                    </div>
+                <div className="flex items-center justify-between gap-2 my-3">
+                  <div className="flex items-center gap-1.5">
+                    {items.map((it) => (
+                      <img
+                        key={it.id}
+                        src={it.media?.images?.[0] ?? PLACEHOLDER}
+                        alt={it.title}
+                        className="w-10 h-10 rounded-lg object-cover shrink-0"
+                        onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }}
+                      />
+                    ))}
+                    {extra > 0 && (
+                      <span className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center justify-center shrink-0">+{extra}</span>
+                    )}
                   </div>
+                  <p className="text-sm sm:text-base font-extrabold text-[#0b1320] whitespace-nowrap ml-auto">{formatPrice(o.totalKobo)}</p>
+                </div>
 
-                  <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                    {o.status === 'paid' && (
-                      <p className="col-span-2 text-xs font-semibold text-indigo-700">Payment confirmed — we are packing your order</p>
-                    )}
+                <div className="grid grid-cols-2 gap-2.5 w-full">
+                  {o.status === 'paid' && (
+                    <p className="col-span-2 text-xs font-semibold text-indigo-700">Payment confirmed — we are packing your order</p>
+                  )}
+                  <button
+                    onClick={() => navigate({ to: '/account/orders/$id', params: { id: o.id } })}
+                    className="h-9 px-2 text-[11px] sm:text-xs font-bold rounded-xl whitespace-nowrap flex items-center justify-center border border-slate-300 text-[#0b1320] hover:bg-slate-50 transition-colors"
+                  >
+                    View Details
+                  </button>
+                  {!expired && o.status === 'pending' && (
                     <button
-                      onClick={() => navigate({ to: '/account/orders/$id', params: { id: o.id } })}
-                      className="rounded-xl border border-slate-300 text-[#0b1320] font-bold px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs whitespace-nowrap flex items-center justify-center hover:bg-slate-50 transition-colors"
+                      onClick={() => pay(o.id)}
+                      disabled={payingId === o.id || checkout.isPending}
+                      className="h-9 px-2 text-[11px] sm:text-xs font-bold rounded-xl whitespace-nowrap flex items-center justify-center bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c] transition-colors disabled:opacity-50"
                     >
-                      View Details
+                      {payingId === o.id ? 'Processing…' : 'Complete Payment'}
                     </button>
-                    {!expired && o.status === 'pending' && (
-                      <button
-                        onClick={() => pay(o.id)}
-                        disabled={payingId === o.id || checkout.isPending}
-                        className="rounded-xl bg-[#e5b93b] px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs font-bold text-[#0b1320] hover:bg-[#d4a72c] whitespace-nowrap flex items-center justify-center transition-colors disabled:opacity-50"
-                      >
-                        {payingId === o.id ? 'Processing…' : 'Complete Payment'}
-                      </button>
-                    )}
-                    {o.status === 'shipped' && (
-                      <button
-                        onClick={() => markDelivered(o.id)}
-                        className="rounded-xl bg-emerald-600 text-white px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs font-bold hover:bg-emerald-700 whitespace-nowrap flex items-center justify-center transition-colors"
-                      >
-                        Mark as Delivered
-                      </button>
-                    )}
-                    {(expired || o.status === 'cancelled' || o.status === 'refunded' || o.status === 'failed') && (
-                      <button
-                        onClick={() => navigate({ to: '/products' })}
-                        className="rounded-xl border border-red-200 text-red-600 px-2.5 sm:px-4 h-9 text-[11px] sm:text-xs font-bold hover:bg-red-50 whitespace-nowrap flex items-center justify-center transition-colors"
-                      >
-                        <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reorder Items
-                      </button>
-                    )}
-                  </div>
+                  )}
+                  {o.status === 'shipped' && (
+                    <button
+                      onClick={() => markDelivered(o.id)}
+                      className="h-9 px-2 text-[11px] sm:text-xs font-bold rounded-xl whitespace-nowrap flex items-center justify-center bg-emerald-600 text-white hover:bg-emerald-700 transition-colors"
+                    >
+                      Mark as Delivered
+                    </button>
+                  )}
+                  {(expired || o.status === 'cancelled' || o.status === 'refunded' || o.status === 'failed') && (
+                    <button
+                      onClick={() => navigate({ to: '/products' })}
+                      className="h-9 px-2 text-[11px] sm:text-xs font-bold rounded-xl whitespace-nowrap flex items-center justify-center border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 mr-1.5" /> Reorder Items
+                    </button>
+                  )}
                 </div>
               </div>
             );

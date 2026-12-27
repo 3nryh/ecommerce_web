@@ -33,6 +33,7 @@ base.use(
         ? [env.FRONTEND_URL, 'http://localhost:5173']
         : env.FRONTEND_URL,
     exposeHeaders: ['set-auth-token'],
+    credentials: true,
   }),
 );
 base.use(rateLimit(120));
