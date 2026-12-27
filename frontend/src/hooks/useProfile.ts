@@ -13,17 +13,45 @@ export type ProfileResponse = {
   addresses?: Array<{ id: string; fullName: string; line: string; city: string; state: string; phone: string; isDefault: boolean }>;
 };
 
+export type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };
+
+export type MessageThread = {
+  id: string;
+  name: string;
+  email: string;
+  message: string;
+  userId: string | null;
+  productId: string | null;
+  productTitle: string | null;
+  productSlug: string | null;
+  productImage: string | null;
+  productPrice: string | null;
+  adminReply: string | null;
+  repliedAt: string | null;
+  status: string;
+  createdAt: string;
+  replies: MessageReply[];
+  lastActivity: string;
+};
+
+export async function fetchProfile(): Promise<ProfileResponse> {
+  const res = await api.profile.$get();
+  const json = await safeJson<ProfileResponse>(res);
+  if (!json) throw new Error('Could not load profile');
+  return json;
+}
+
+export async function fetchMessages(): Promise<MessageThread[]> {
+  const res = await api.account.messages.$get();
+  if (!res.ok) throw new Error('Failed to load messages');
+  return (await res.json()) as MessageThread[];
+}
+
 export const useProfile = (enabled = true) =>
-  useQuery({
-    queryKey: ['profile'],
-    enabled,
-    queryFn: async () => {
-      const res = await api.profile.$get();
-      const json = await safeJson<ProfileResponse>(res);
-      if (!json) throw new Error('Could not load profile');
-      return json;
-    },
-  });
+  useQuery({ queryKey: ['profile'], enabled, queryFn: fetchProfile });
+
+export const useMessages = () =>
+  useQuery({ queryKey: ['messages'], queryFn: fetchMessages, staleTime: 30_000 });
 
 export const useViewed = () =>
   useQuery({
