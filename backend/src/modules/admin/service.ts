@@ -266,7 +266,11 @@ export type AdminMessage = {
 // is attached to its thread. Orphan replies (no parent thread) are surfaced as their
 // own entries so no message is ever dropped from the admin inbox.
 export const listMessages = async (): Promise<AdminMessage[]> => {
-  const rows = await db.select().from(contactMessages).orderBy(desc(contactMessages.createdAt));
+  const rows = await db
+    .select()
+    .from(contactMessages)
+    .where(eq(contactMessages.deletedByAdmin, false))
+    .orderBy(desc(contactMessages.createdAt));
   const replyRows = await db.select().from(messageReplies).orderBy(asc(messageReplies.createdAt));
 
   const repliesByThread = new Map<string, typeof replyRows>();
@@ -342,6 +346,27 @@ export const closeMessage = async (id: string) => {
     .where(eq(contactMessages.id, id))
     .returning();
   return message;
+};
+
+export const deleteMessage = async (id: string) => {
+  const [existing] = await db
+    .select()
+    .from(contactMessages)
+    .where(eq(contactMessages.id, id));
+  if (!existing) throw new AppError('Message not found', 404);
+
+  // Soft-delete: mark as deleted by admin
+  await db
+    .update(contactMessages)
+    .set({ deletedByAdmin: true })
+    .where(eq(contactMessages.id, id));
+
+  // Only hard-delete if both user and admin have deleted
+  if (existing.deletedByUser) {
+    await db.delete(contactMessages).where(eq(contactMessages.id, id));
+  }
+
+  return { ok: true };
 };
 
 export const updateMessageReply = async (messageId: string, actorUserId: string, adminReply: string) => {

@@ -17,6 +17,8 @@ export const contactMessages = pgTable('contact_messages', {
   adminReply: text('admin_reply'),
   repliedAt: timestamp('replied_at', { withTimezone: true }),
   userHasRead: boolean('user_has_read').notNull().default(true),
+  deletedByUser: boolean('deleted_by_user').notNull().default(false),
+  deletedByAdmin: boolean('deleted_by_admin').notNull().default(false),
   status: text('status').notNull().default('open'),
   createdAt: createdAt(),
 });

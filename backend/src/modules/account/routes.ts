@@ -53,11 +53,11 @@ export const accountRoutes = new Hono<AuthEnv>()
   .get('/messages', requireAuth, async (c) => {
     const userId = c.get('user').id;
 
-    const threads = await db
-      .select()
-      .from(contactMessages)
-      .where(eq(contactMessages.userId, userId))
-      .orderBy(desc(contactMessages.createdAt));
+      const threads = await db
+        .select()
+        .from(contactMessages)
+        .where(and(eq(contactMessages.userId, userId), eq(contactMessages.deletedByUser, false)))
+        .orderBy(desc(contactMessages.createdAt));
 
     const threadIds = threads.map((t) => t.id);
     let allReplies: MessageReply[] = [];
@@ -189,7 +189,16 @@ export const accountRoutes = new Hono<AuthEnv>()
         .where(and(eq(contactMessages.id, id), eq(contactMessages.userId, userId)));
       if (!existing) throw new AppError('Thread not found', 404);
 
-      await db.delete(contactMessages).where(eq(contactMessages.id, id));
+      // Soft-delete: mark as deleted by user
+      await db
+        .update(contactMessages)
+        .set({ deletedByUser: true })
+        .where(eq(contactMessages.id, id));
+
+      // Only hard-delete if both user and admin have deleted
+      if (existing.deletedByAdmin) {
+        await db.delete(contactMessages).where(eq(contactMessages.id, id));
+      }
 
       return c.json({ ok: true });
     },

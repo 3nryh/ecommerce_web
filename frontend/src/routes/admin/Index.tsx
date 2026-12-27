@@ -723,6 +723,17 @@ function MessagesTab() {
     }
   };
 
+  const deleteThread = async (id: string) => {
+    if (!window.confirm('Delete this conversation thread?')) return;
+    try {
+      await api.admin.messages[':id'].$delete({ param: { id } });
+      await load();
+      setOpen(null);
+    } catch {
+      setError('Failed to delete conversation.');
+    }
+  };
+
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
 
@@ -819,6 +830,9 @@ function MessagesTab() {
                     <button onClick={() => setOpen(null)} className="px-4 py-2 rounded-lg border border-slate-200 text-sm font-bold text-[#0b1320] hover:bg-slate-50">Close</button>
                     <button onClick={() => closeChat(open.id)} className="px-3 py-1.5 rounded-lg border border-slate-300 hover:border-red-300 hover:text-red-600 text-xs font-semibold text-slate-600 transition-colors flex items-center gap-1">
                       <XCircle className="h-3.5 w-3.5" /> Close Chat
+                    </button>
+                    <button onClick={() => deleteThread(open.id)} className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors" aria-label="Delete conversation">
+                      <X className="h-4 w-4" />
                     </button>
                   </div>
                 </>

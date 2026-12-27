@@ -13,6 +13,7 @@ import {
   listAdminProducts,
   listAuditLogs,
   listAllOrders,
+  deleteMessage,
   listMessages,
   listUsers,
   softDeleteCollection,
@@ -102,6 +103,11 @@ export const adminRoutes = new Hono<AuthEnv>()
     '/messages/:id/close',
     zValidator('param', idParam),
     async (c) => c.json(await closeMessage(c.req.valid('param').id)),
+  )
+  .delete(
+    '/messages/:id',
+    zValidator('param', idParam),
+    async (c) => c.json(await deleteMessage(c.req.valid('param').id)),
   )
   .get('/users', async (c) => c.json(await listUsers()))
   .patch(

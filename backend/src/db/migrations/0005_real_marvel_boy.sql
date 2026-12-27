@@ -1,0 +1,2 @@
+ALTER TABLE "contact_messages" ADD COLUMN "deleted_by_user" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "contact_messages" ADD COLUMN "deleted_by_admin" boolean DEFAULT false NOT NULL;
