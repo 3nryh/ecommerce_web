@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { asc, and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
 import { auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, user } from '../../db/schema';
@@ -207,8 +207,21 @@ export const softDeleteCollection = (actorUserId: string, id: string) =>
 export const listAuditLogs = (limit = 100) =>
   db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
 
-export const listAllOrders = () =>
-  db
+export const listAllOrders = async () => {
+  await db.transaction(async (tx) => {
+    const cutoff = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    const stale = await tx
+      .select({ id: orders.id })
+      .from(orders)
+      .where(and(eq(orders.status, 'pending'), sql`${orders.createdAt} < ${cutoff}`));
+    if (stale.length > 0) {
+      await tx
+        .update(orders)
+        .set({ status: 'failed' as const, updatedAt: new Date() })
+        .where(and(eq(orders.status, 'pending'), sql`${orders.createdAt} < ${cutoff}`));
+    }
+  });
+  return db
     .select({
       id: orders.id,
       userId: orders.userId,
@@ -224,6 +237,7 @@ export const listAllOrders = () =>
     .leftJoin(orderItems, eq(orderItems.orderId, orders.id))
     .groupBy(orders.id)
     .orderBy(desc(orders.createdAt));
+};
 
 export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
   setOrderStatus(id, status, actorUserId);

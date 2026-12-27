@@ -49,7 +49,7 @@ function statusLabel(s: string) {
 }
 
 function CountDown({ createdAt }: { createdAt: string }) {
-  const deadline = new Date(new Date(createdAt).getTime() + 30 * 60 * 1000);
+  const deadline = new Date(new Date(createdAt).getTime() + 48 * 60 * 60 * 1000);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -57,9 +57,9 @@ function CountDown({ createdAt }: { createdAt: string }) {
   }, []);
   const diff = deadline.getTime() - now;
   if (diff <= 0) return <span className="text-xs font-bold text-red-600">Expired</span>;
-  const m = Math.floor(diff / 60000);
-  const s = Math.floor((diff % 60000) / 1000);
-  return <span className="text-xs font-bold text-amber-600 tabular-nums">{m}:{s.toString().padStart(2, '0')} left</span>;
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  return <span className="text-xs font-bold text-amber-600 tabular-nums">{h}h {m}m left</span>;
 }
 
 export function OrderDetail() {
@@ -90,10 +90,11 @@ export function OrderDetail() {
     checkout.mutate({ orderId: order.id });
   };
 
-  const isPending = order.status === 'pending';
+  const isExpired = order.status === 'pending' && Date.now() - new Date(order.createdAt).getTime() >= 48 * 60 * 60 * 1000;
+  const isPending = order.status === 'pending' && !isExpired;
   const isInDelivery = order.status === 'shipped';
   const isDelivered = order.status === 'delivered';
-  const isFailed = order.status === 'cancelled' || order.status === 'refunded' || order.status === 'failed';
+  const isFailed = order.status === 'cancelled' || order.status === 'refunded' || order.status === 'failed' || isExpired;
 
   return (
     <div className="min-h-screen bg-slate-50">

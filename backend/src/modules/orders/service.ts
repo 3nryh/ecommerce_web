@@ -66,54 +66,76 @@ export async function createOrder(
   return order!;
 }
 
-export const listOrders = async (userId: string) => {
-  const ordersList = await db.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
-  if (ordersList.length === 0) return [];
-  const orderIds = ordersList.map((o) => o.id);
-  const items = await db
-    .select({
-      id: orderItems.id,
-      orderId: orderItems.orderId,
-      productId: orderItems.productId,
-      title: orderItems.title,
-      unitPriceKobo: orderItems.unitPriceKobo,
-      quantity: orderItems.quantity,
-      media: products.media,
-      brand: products.brand,
-    })
-    .from(orderItems)
-    .leftJoin(products, eq(orderItems.productId, products.id))
-    .where(inArray(orderItems.orderId, orderIds));
-  const byOrder = new Map<string, typeof items>();
-  for (const it of items) {
-    const arr = byOrder.get(it.orderId) ?? [];
-    arr.push(it);
-    byOrder.set(it.orderId, arr);
+const EXPIRY_MS = 48 * 60 * 60 * 1000;
+
+async function expireStaleOrders(tx: typeof db) {
+  const cutoff = new Date(Date.now() - EXPIRY_MS).toISOString();
+  const stale = await tx
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.status, 'pending'), sql`${orders.createdAt} < ${cutoff}`));
+  if (stale.length > 0) {
+    await tx
+      .update(orders)
+      .set({ status: 'failed' as const, updatedAt: new Date() })
+      .where(and(eq(orders.status, 'pending'), sql`${orders.createdAt} < ${cutoff}`));
   }
-  return ordersList.map((o) => ({ ...o, items: byOrder.get(o.id) ?? [] }));
+}
+
+export const listOrders = async (userId: string) => {
+  return db.transaction(async (tx) => {
+    await expireStaleOrders(tx);
+    const ordersList = await tx.select().from(orders).where(eq(orders.userId, userId)).orderBy(desc(orders.createdAt));
+    if (ordersList.length === 0) return [];
+    const orderIds = ordersList.map((o) => o.id);
+    const items = await tx
+      .select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        productId: orderItems.productId,
+        title: orderItems.title,
+        unitPriceKobo: orderItems.unitPriceKobo,
+        quantity: orderItems.quantity,
+        media: products.media,
+        brand: products.brand,
+      })
+      .from(orderItems)
+      .leftJoin(products, eq(orderItems.productId, products.id))
+      .where(inArray(orderItems.orderId, orderIds));
+    const byOrder = new Map<string, typeof items>();
+    for (const it of items) {
+      const arr = byOrder.get(it.orderId) ?? [];
+      arr.push(it);
+      byOrder.set(it.orderId, arr);
+    }
+    return ordersList.map((o) => ({ ...o, items: byOrder.get(o.id) ?? [] }));
+  });
 };
 
 export async function getOrder(userId: string, id: string) {
-  const [order] = await db
-    .select()
-    .from(orders)
-    .where(and(eq(orders.id, id), eq(orders.userId, userId)));
-  if (!order) throw new AppError('Order not found', 404);
-  const items = await db
-    .select({
-      id: orderItems.id,
-      orderId: orderItems.orderId,
-      productId: orderItems.productId,
-      title: orderItems.title,
-      unitPriceKobo: orderItems.unitPriceKobo,
-      quantity: orderItems.quantity,
-      media: products.media,
-      brand: products.brand,
-    })
-    .from(orderItems)
-    .leftJoin(products, eq(orderItems.productId, products.id))
-    .where(eq(orderItems.orderId, id));
-  return { order, items };
+  return db.transaction(async (tx) => {
+    await expireStaleOrders(tx);
+    const [order] = await tx
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, id), eq(orders.userId, userId)));
+    if (!order) throw new AppError('Order not found', 404);
+    const items = await tx
+      .select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        productId: orderItems.productId,
+        title: orderItems.title,
+        unitPriceKobo: orderItems.unitPriceKobo,
+        quantity: orderItems.quantity,
+        media: products.media,
+        brand: products.brand,
+      })
+      .from(orderItems)
+      .leftJoin(products, eq(orderItems.productId, products.id))
+      .where(eq(orderItems.orderId, id));
+    return { order, items };
+  });
 }
 
 export async function setOrderStatus(

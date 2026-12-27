@@ -11,7 +11,7 @@ export const orders = pgTable('orders', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: text('user_id').notNull().references(() => user.id),
   status: text('status', {
-    enum: ['pending', 'paid', 'shipped', 'delivered', 'refunded', 'cancelled'],
+    enum: ['pending', 'paid', 'shipped', 'delivered', 'refunded', 'cancelled', 'failed'],
   })
     .notNull()
     .default('pending'),

@@ -140,11 +140,11 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
             </button>
             <div className="flex items-center gap-2">
               {me ? (
-                <button onClick={logout} className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
+                <button onClick={logout} className={`hidden md:inline-flex rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
                   Sign out
                 </button>
               ) : (
-                <Link to="/login" className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
+                <Link to="/login" className={`hidden md:inline-flex rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
                   Sign in
                 </Link>
               )}
