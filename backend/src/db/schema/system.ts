@@ -1,4 +1,4 @@
-import { jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 
 const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
@@ -16,6 +16,7 @@ export const contactMessages = pgTable('contact_messages', {
   productPrice: text('product_price'),
   adminReply: text('admin_reply'),
   repliedAt: timestamp('replied_at', { withTimezone: true }),
+  userHasRead: boolean('user_has_read').notNull().default(true),
   status: text('status').notNull().default('open'),
   createdAt: createdAt(),
 });

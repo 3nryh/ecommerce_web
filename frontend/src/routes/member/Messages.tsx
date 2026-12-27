@@ -38,7 +38,18 @@ export function Messages() {
     if (isLoading || error) return;
     if (!initialized.current && threads.length > 0 && isDesktop) {
       initialized.current = true;
-      setOpenId(threads[0].id);
+      const first = threads[0];
+      setOpenId(first.id);
+      if (!first.userHasRead && first.adminReply) {
+        void (async () => {
+          try {
+            await api.account.messages[':id'].read.$patch({ param: { id: first.id } });
+          } catch {
+            // ignore
+          }
+          await qc.invalidateQueries({ queryKey: ['messages'] });
+        })();
+      }
     }
   }, [threads, isLoading, error, isDesktop]);
 
@@ -170,25 +181,27 @@ export function Messages() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-2 pl-11">
-                          {t.status === 'open' && (
-                            <span className="text-[10px] font-bold rounded-full px-2 py-0.5 bg-red-100 text-red-700 border border-red-200">
-                              1
-                            </span>
-                          )}
                           <span className="text-[10px] text-slate-400">{new Date(t.lastActivity).toLocaleDateString()}</span>
                         </div>
                       </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          void deleteThread(t.id);
-                        }}
-                        disabled={deleting === t.id}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
-                        aria-label="Delete conversation"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        {!t.userHasRead && t.adminReply && (
+                          <span className="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                            1
+                          </span>
+                        )}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void deleteThread(t.id);
+                          }}
+                          disabled={deleting === t.id}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                          aria-label="Delete conversation"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })

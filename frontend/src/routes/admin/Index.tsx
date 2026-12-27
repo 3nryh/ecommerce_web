@@ -702,6 +702,15 @@ function MessagesTab() {
     }
   };
 
+  const markRead = async (id: string) => {
+    try {
+      await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
+    } catch {
+      // ignore
+    }
+    await load();
+  };
+
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
 
@@ -710,7 +719,7 @@ function MessagesTab() {
       <div className="lg:w-1/3 border-r border-slate-200 flex flex-col min-w-0">
         <div className="p-4 border-b border-slate-200 flex items-center gap-2">
           <h2 className="text-lg font-bold text-[#0b1320]">Inbox</h2>
-          <span className={`rounded-full px-2 py-0.5 text-xs font-bold bg-amber-50 text-amber-700`}>{msgs.filter((m) => m.status === 'new').length} unread</span>
+          <span className={`rounded-full px-2 py-0.5 text-xs font-bold bg-amber-50 text-amber-700`}>{msgs.filter((m) => m.status === 'new' || m.status === 'open').length} unread</span>
         </div>
         <div className="overflow-y-auto">
           {msgs.length === 0 ? <p className="p-5 text-center text-slate-500">No messages.</p> : (
@@ -718,11 +727,12 @@ function MessagesTab() {
               {msgs.map((m) => {
                 const latest = [...m.replies].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).pop();
                 const snippet = latest?.body ?? m.adminReply ?? m.message;
+                const isUnread = m.status === 'new' || m.status === 'open';
                 return (
                   <button
                     key={m.id}
-                    onClick={() => setOpen(m)}
-                    className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start gap-3 ${m.status === 'new' ? 'border-l-4 border-[#e5b93b]' : ''}`}
+                    onClick={() => { setOpen(m); void markRead(m.id); }}
+                    className={`w-full p-4 text-left border-b border-slate-100 hover:bg-slate-50 flex justify-between items-start gap-3 ${isUnread ? 'border-l-4 border-[#e5b93b]' : ''}`}
                   >
                     <div className="min-w-0 flex-1">
                       <p className="font-bold text-[#0b1320]">{m.name}</p>
@@ -730,7 +740,7 @@ function MessagesTab() {
                       {m.productTitle && <p className="text-xs text-[#b47d11] font-bold mt-1">Re: {m.productTitle}</p>}
                       <p className="text-sm text-slate-600 line-clamp-1 mt-1">{snippet}</p>
                     </div>
-                    <span className={`text-xs font-bold rounded-full px-2 py-0.5 shrink-0 ${m.status === 'new' ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{m.status === 'new' ? 'Unread' : 'Read'}</span>
+                    <span className={`text-xs font-bold rounded-full px-2 py-0.5 shrink-0 ${isUnread ? 'bg-amber-50 text-amber-700' : 'bg-slate-200 text-slate-600'}`}>{isUnread ? 'Unread' : 'Read'}</span>
                   </button>
                 );
               })}

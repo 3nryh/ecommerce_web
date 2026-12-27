@@ -30,6 +30,7 @@ export type MessageThread = {
   repliedAt: string | null;
   status: string;
   createdAt: string;
+  userHasRead: boolean;
   replies: MessageReply[];
   lastActivity: string;
 };

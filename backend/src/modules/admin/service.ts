@@ -325,7 +325,7 @@ export const updateMessageReply = async (messageId: string, actorUserId: string,
   return db.transaction(async (tx) => {
     const [message] = await tx
       .update(contactMessages)
-      .set({ adminReply, repliedAt: new Date(), status: 'read' })
+      .set({ adminReply, repliedAt: new Date(), status: 'read', userHasRead: false })
       .where(eq(contactMessages.id, messageId))
       .returning();
     if (!message) throw new AppError('Message not found', 404);

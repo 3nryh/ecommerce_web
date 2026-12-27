@@ -39,6 +39,7 @@ type ThreadWithReplies = {
   repliedAt: string | null;
   status: string;
   createdAt: string;
+  userHasRead: boolean;
   replies: {
     id: string;
     senderRole: 'user' | 'admin';
@@ -98,6 +99,7 @@ export const accountRoutes = new Hono<AuthEnv>()
         repliedAt: t.repliedAt ? new Date(t.repliedAt).toISOString() : null,
         status: t.status,
         createdAt: new Date(t.createdAt).toISOString(),
+        userHasRead: t.userHasRead ?? true,
         replies: threadReplies.map((r) => ({
           id: r.id,
           senderRole: r.senderRole as 'user' | 'admin',
@@ -140,25 +142,26 @@ export const accountRoutes = new Hono<AuthEnv>()
 
         await db
           .update(contactMessages)
-          .set({ status: 'open' })
+          .set({ status: 'open', userHasRead: true })
           .where(eq(contactMessages.id, input.threadId));
 
         return c.json({ threadId: input.threadId, reply }, 201);
       }
 
-      const [thread] = await db
-        .insert(contactMessages)
-        .values({
-          name: userName,
-          email: userEmail,
-          message: input.message,
-          userId,
-          productId: input.productId ?? null,
-          productTitle: input.productTitle ?? null,
-          productImage: input.productImage ?? null,
-          productPrice: input.productPrice ?? null,
-          status: 'open',
-        })
+        const [thread] = await db
+          .insert(contactMessages)
+          .values({
+            name: userName,
+            email: userEmail,
+            message: input.message,
+            userId,
+            productId: input.productId ?? null,
+            productTitle: input.productTitle ?? null,
+            productImage: input.productImage ?? null,
+            productPrice: input.productPrice ?? null,
+            status: 'open',
+            userHasRead: true,
+          })
         .returning();
 
       await db.insert(messageReplies).values({
@@ -205,7 +208,7 @@ export const accountRoutes = new Hono<AuthEnv>()
 
       await db
         .update(contactMessages)
-        .set({ status: 'read' })
+        .set({ status: 'read', userHasRead: true })
         .where(eq(contactMessages.id, id));
 
       return c.json({ ok: true });
