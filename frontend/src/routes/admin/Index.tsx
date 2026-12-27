@@ -325,7 +325,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSavingFlagtrue);
+    setSaving(true);
     try {
       const priceKobo = Math.round(Number(form.price) * 100);
       const compareAtKobo = form.compareAt ? Math.round(Number(form.compareAt) * 100) : null;
@@ -342,7 +342,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
       const res = await api.admin.products.$get();
       if (res.ok) { setProducts(await res.json()); onNotify('Product saved'); }
       setLoading(false);
-    } catch { setError('Failed to save product.'); } finally { setSavingFlagfalse); }
+    } catch { setError('Failed to save product.'); } finally { setSaving(false); }
   };
 
   if (loading) return <Spinner />;
