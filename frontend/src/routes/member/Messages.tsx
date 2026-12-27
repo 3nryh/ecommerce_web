@@ -23,6 +23,7 @@ export function Messages() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const initialized = useRef(false);
+  const isSubmittingRef = useRef(false);
   const qc = useQueryClient();
 
   const openThread: MessageThread | null = openId ? threads.find((t) => t.id === openId) ?? null : null;
@@ -58,24 +59,27 @@ export function Messages() {
   }, [openThread?.id]);
 
   const sendReply = async () => {
-    if (sending) return;
-    if (!draft.trim()) return;
+    if (isSubmittingRef.current || !draft.trim()) return;
+    isSubmittingRef.current = true;
     setSending(true);
     setSendStatus(null);
+    const messageText = draft.trim();
+    setDraft('');
     try {
-      const body: { message: string; threadId?: string } = { message: draft.trim() };
+      const body: { message: string; threadId?: string } = { message: messageText };
       if (openThread) body.threadId = openThread.id;
       const res = await api.account.messages.$post({ json: body });
       if (!res.ok) throw new Error('Failed to send');
       const data = (await res.json()) as { threadId: string };
-      setDraft('');
       setSendStatus('Sent.');
       setOpenId(data.threadId);
       await qc.invalidateQueries({ queryKey: ['messages'] });
     } catch {
       setSendStatus('Unable to send. Try again.');
+      setDraft(messageText);
     } finally {
       setSending(false);
+      isSubmittingRef.current = false;
     }
   };
 
@@ -134,9 +138,14 @@ export function Messages() {
                 </div>
               ) : (
                 threads.map((t) => {
-                  const replies = [...t.replies].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-                  const latest = replies[replies.length - 1];
-                  const snippet = latest?.body ?? t.adminReply ?? t.message;
+                  const allMessages = [
+                    { body: t.message, createdAt: t.createdAt },
+                    ...t.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
+                    ...(t.adminReply && t.repliedAt ? [{ body: t.adminReply, createdAt: t.repliedAt }] : []),
+                  ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+                  const latestMsg = allMessages[0];
+                  const snippet = latestMsg?.body ?? t.message;
+                  const snippetDate = latestMsg?.createdAt ?? t.createdAt;
                   const isProduct = !!t.productTitle;
                   return (
                     <div
@@ -181,7 +190,7 @@ export function Messages() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2 mt-2 pl-11">
-                          <span className="text-[10px] text-slate-400">{new Date(t.lastActivity).toLocaleDateString()}</span>
+                          <span className="text-[10px] text-slate-400">{new Date(snippetDate).toLocaleDateString()}</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">

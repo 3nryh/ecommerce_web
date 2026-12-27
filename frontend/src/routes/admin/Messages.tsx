@@ -110,7 +110,8 @@ export function AdminMessages() {
                   </span>
                 </div>
                 <p className="mt-2 text-sm text-slate-700 line-clamp-2">
-                  {message.replies[message.replies.length - 1]?.body ?? message.adminReply ?? message.message}
+                  {[...message.replies, ...(message.adminReply ? [{ body: message.adminReply, createdAt: message.repliedAt ?? message.createdAt }] : [])]
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]?.body ?? message.message}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">{message.email}</p>
               </button>

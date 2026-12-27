@@ -725,8 +725,12 @@ function MessagesTab() {
           {msgs.length === 0 ? <p className="p-5 text-center text-slate-500">No messages.</p> : (
             <div className="space-y-1">
               {msgs.map((m) => {
-                const latest = [...m.replies].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()).pop();
-                const snippet = latest?.body ?? m.adminReply ?? m.message;
+                const allMessages = [
+                  { body: m.message, createdAt: m.createdAt },
+                  ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
+                  ...(m.adminReply && m.repliedAt ? [{ body: m.adminReply, createdAt: m.repliedAt }] : []),
+                ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+                const snippet = allMessages[0]?.body ?? m.message;
                 const isUnread = m.status === 'new' || m.status === 'open';
                 return (
                   <button

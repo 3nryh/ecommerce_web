@@ -80,10 +80,11 @@ export const accountRoutes = new Hono<AuthEnv>()
       const threadReplies = (repliesByThread.get(t.id) ?? []).sort(
         (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       );
-      const lastActivity =
-        threadReplies.length > 0
-          ? threadReplies[threadReplies.length - 1].createdAt
-          : t.createdAt;
+    const lastActivity = (() => {
+      const candidates = [t.createdAt, ...threadReplies.map((r) => r.createdAt)];
+      if (t.adminReply && t.repliedAt) candidates.push(t.repliedAt);
+      return candidates.reduce((a, b) => (new Date(a) > new Date(b) ? a : b));
+    })();
       return {
         id: t.id,
         name: t.name,
