@@ -1,21 +1,25 @@
-import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
+import { Link } from '@tanstack/react-router';
 import { Spinner } from '../../components/ui/Spinner';
-import { useCheckout } from '../../hooks/useOrders';
 import { useMe } from '../../hooks/useMe';
+import { useCheckout } from '../../hooks/useOrders';
+import { useProfile, useRefresh } from '../../hooks/useProfile';
 import { useProduct } from '../../hooks/useProducts';
-import { useProfile } from '../../hooks/useProfile';
 import { formatPrice } from '../../lib/format';
 import { cartTotal, useCart } from '../../store/cart';
+import { api } from '../../lib/api';
+
+const STATES = ['Lagos', 'Abuja FCT', 'Rivers', 'Oyo', 'Kano', 'Anambra', 'Delta', 'Enugu', 'Kaduna', 'Ogun'];
+
+type Addr = { id: string; label?: string; fullName: string; phone: string; line: string; city: string; state: string; isDefault: boolean };
 
 export function CheckoutForm() {
   const params = new URLSearchParams(window.location.search);
-  const mode = params.get('mode');
-  const buyNow = mode === 'buy_now';
+  const buyNow = params.get('mode') === 'buy_now';
   const productId = params.get('productId');
   const qtyParam = Number(params.get('qty') ?? '1');
+
   const { data: me, isLoading } = useMe();
   const cartItems = useCart((s) => s.items);
   const productRes = useProduct(buyNow && productId ? productId : '');
@@ -23,35 +27,148 @@ export function CheckoutForm() {
   const items = buyNow && singleProduct
     ? [{ id: singleProduct.id, title: singleProduct.title, priceKobo: singleProduct.priceKobo, stockCount: singleProduct.stockCount ?? 10, image: singleProduct.media?.images?.[0] ?? '', quantity: qtyParam }]
     : cartItems;
+
   const checkout = useCheckout();
   const profile = useProfile(!!me);
-  const saved = profile.data?.addresses?.[0];
+  const refresh = useRefresh();
+  const addresses: Addr[] = (profile.data?.addresses ?? []) as Addr[];
+  const [selectedAddr, setSelectedAddr] = useState<string | null>(addresses.find((a) => a.isDefault)?.id ?? addresses[0]?.id ?? null);
+  const [showAdd, setShowAdd] = useState(false);
+  const [newAddr, setNewAddr] = useState({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos', note: '' });
+  const [savingAddr, setSavingAddr] = useState(false);
+  const [cardSel, setCardSel] = useState<'saved' | 'standard'>('standard');
+
   if (isLoading || profile.isLoading || (buyNow && productRes.isLoading)) return <Spinner />;
   if (!items.length) return <p className="py-16 text-center">Your cart is empty.</p>;
-  if (!me) {
-    return <p className="py-16 text-center">Please <Link to="/login" className="underline">log in</Link> to check out. Your cart is saved.</p>;
-  }
+  if (!me) return <p className="py-16 text-center">Please <Link to="/login" className="underline">log in</Link> to check out.</p>;
+
+  const activeAddr = addresses.find((a) => a.id === selectedAddr) ?? null;
+  const canPay = !!activeAddr;
+
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    if (!activeAddr) return;
     checkout.mutate({
       items: items.map((i) => ({ productId: i.id, quantity: i.quantity })),
-      shipping: { fullName: f.fullName, phone: f.phone, line: f.line, city: f.city, state: f.state },
-      note: f.note || undefined,
+      shipping: { fullName: activeAddr.fullName, phone: activeAddr.phone, line: activeAddr.line, city: activeAddr.city, state: activeAddr.state },
     });
   };
+
+  const saveAddr = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingAddr(true);
+    try {
+      await api.profile.addresses.$post({ json: { fullName: newAddr.fullName, phone: newAddr.phone, line: newAddr.line, city: newAddr.city, state: newAddr.state, isDefault: addresses.length === 0 } });
+      refresh('profile');
+      setShowAdd(false);
+      setNewAddr({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos', note: '' });
+    } finally { setSavingAddr(false); }
+  };
+
+  const total = cartTotal(items);
+
   return (
-    <form onSubmit={submit} className="mx-auto max-w-md space-y-4 py-6">
-      <h1 className="text-2xl font-bold">Checkout</h1>
-      <Input label="Full name" name="fullName" defaultValue={saved?.fullName ?? me.name} minLength={2} />
-      <Input label="Phone" name="phone" type="tel" minLength={7} defaultValue={saved?.phone} />
-      <Input label="Address" name="line" defaultValue={saved?.line} minLength={2} />
-      <Input label="City" name="city" defaultValue={saved?.city} minLength={2} />
-      <Input label="State" name="state" defaultValue={saved?.state} minLength={2} />
-      <Input label="Note (optional)" name="note" required={false} />
-      <p className="flex justify-between font-bold">Total <span>{formatPrice(cartTotal(items))}</span></p>
-      <p role="alert" className="text-sm text-red-600">{checkout.error?.message}</p>
-      <Button disabled={checkout.isPending || checkout.isSuccess}>Pay now</Button>
-    </form>
+    <div>
+      <section className="bg-[#0b1320] py-10 w-full">
+        <div className="max-w-6xl mx-auto px-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-[#b4860b]">SECURE CHECKOUT</p>
+          <h1 className="mt-1 text-3xl font-black text-white">Complete Your Order</h1>
+        </div>
+      </section>
+      <div className="max-w-6xl mx-auto py-10 px-4 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-7 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#0b1320] mb-4">Billing & Delivery Address</h2>
+            {addresses.length > 0 && (
+              <div className="space-y-3 mb-4">
+                {addresses.map((a) => (
+                  <div
+                    key={a.id}
+                    onClick={() => setSelectedAddr(a.id)}
+                    className={`border-2 rounded-2xl p-4 cursor-pointer ${selectedAddr === a.id ? 'border-[#e5b93b] bg-amber-50/20' : 'border-slate-200'}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <p className="font-bold text-[#0b1320]">{a.label || 'Address'} {a.isDefault && <span className="ml-2 text-xs text-[#b47d11]">Default</span>}</p>
+                      {selectedAddr === a.id && <span className="text-[#e5b93b] font-bold">✓</span>}
+                    </div>
+                    <p className="text-sm text-slate-600">{a.fullName} · {a.phone}</p>
+                    <p className="text-sm text-slate-600">{a.line}, {a.city}, {a.state}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!showAdd ? (
+              <button onClick={() => setShowAdd(true)} className="text-sm font-bold text-[#b47d11] hover:text-[#0b1320]">+ Add & Save New Address</button>
+            ) : (
+              <form onSubmit={saveAddr} className="space-y-3 mt-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <input placeholder="Label" value={newAddr.label} onChange={(e) => setNewAddr({ ...newAddr, label: e.target.value })} className="rounded-xl border border-slate-200 p-2" />
+                  <input placeholder="Full Name" value={newAddr.fullName} onChange={(e) => setNewAddr({ ...newAddr, fullName: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+                  <input placeholder="Phone" value={newAddr.phone} onChange={(e) => setNewAddr({ ...newAddr, phone: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+                  <input placeholder="Street Address" value={newAddr.line} onChange={(e) => setNewAddr({ ...newAddr, line: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+                  <input placeholder="City" value={newAddr.city} onChange={(e) => setNewAddr({ ...newAddr, city: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+                  <select value={newAddr.state} onChange={(e) => setNewAddr({ ...newAddr, state: e.target.value })} className="rounded-xl border border-slate-200 p-2">
+                    {STATES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+                <button disabled={savingAddr} className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50">
+                  {savingAddr ? 'Saving…' : 'Save Billing Address'}
+                </button>
+              </form>
+            )}
+            {addresses.length === 0 && !showAdd && (
+              <p className="text-sm text-slate-600">No saved addresses. Add one to unlock payment.</p>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-[#0b1320] mb-4">Payment Method</h2>
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" checked={cardSel === 'standard'} onChange={() => setCardSel('standard')} />
+                <span className="text-sm font-semibold text-[#0b1320]">Standard Online Payment (Card / Bank Transfer / USSD)</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="radio" checked={cardSel === 'saved'} onChange={() => setCardSel('saved')} />
+                <span className="text-sm font-semibold text-[#0b1320]">Use Saved Card (•••• 4242)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5">
+          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm sticky top-24">
+            <h2 className="text-lg font-bold text-[#0b1320] mb-4">Order Summary</h2>
+            <div className="space-y-3 mb-4">
+              {items.map((i) => (
+                <div key={i.id} className="flex items-center gap-3">
+                  <img src={i.image} alt={i.title} className="w-12 h-12 rounded-lg object-cover" />
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-[#0b1320]">{i.title}</p>
+                    <p className="text-xs text-slate-500">Qty {i.quantity}</p>
+                  </div>
+                  <p className="text-sm font-bold text-[#0b1320]">{formatPrice(i.priceKobo * i.quantity)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-slate-200 pt-3 space-y-1 text-sm">
+              <div className="flex justify-between"><span className="text-slate-600">Subtotal</span><span className="font-bold">{formatPrice(total)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-600">Delivery Fee</span><span className="font-bold">{formatPrice(0)}</span></div>
+              <div className="flex justify-between text-lg"><span className="font-extrabold text-[#0b1320]">Total</span><span className="font-extrabold text-[#0b1320]">{formatPrice(total)}</span></div>
+            </div>
+            <button
+              disabled={!canPay || checkout.isPending}
+              onClick={() => { const form = document.querySelector('form'); if (form) (form as HTMLFormElement).requestSubmit(); }}
+              className="mt-4 w-full py-3.5 rounded-xl bg-[#e5b93b] hover:bg-[#d4a72c] text-[#0b1320] font-extrabold disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {checkout.isPending ? 'Processing…' : `PAY NOW (${formatPrice(total)})`}
+            </button>
+            {!canPay && <p className="mt-2 text-xs text-slate-500 text-center">Please select or save a billing address to unlock payment</p>}
+            <p role="alert" className="text-sm text-red-600 mt-2">{checkout.error?.message}</p>
+          </div>
+        </div>
+      </div>
+      <form onSubmit={submit} className="hidden" />
+    </div>
   );
 }
