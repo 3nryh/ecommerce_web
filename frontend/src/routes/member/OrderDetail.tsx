@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from '@tanstack/react-router';
 import { ShieldCheck, Truck } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -68,7 +68,21 @@ export function OrderDetail() {
   const { id } = useParams({ strict: false });
   const navigate = useNavigate();
   const checkout = useCheckout();
+  const queryClient = useQueryClient();
   const [paying, setPaying] = useState(false);
+  const [delivering, setDelivering] = useState(false);
+
+  const markDelivered = async () => {
+    if (delivering) return;
+    setDelivering(true);
+    try {
+      const res = await api.orders[':id'].deliver.$patch({ param: { id: id! } });
+      if (!res.ok) throw new Error('Failed to mark delivered');
+      await queryClient.invalidateQueries({ queryKey: ['order', id] });
+      await queryClient.invalidateQueries({ queryKey: ['orders'] });
+    } catch { /* ignored; UI reflects server state on refetch */ }
+    finally { setDelivering(false); }
+  };
 
   const { data, error } = useQuery({
     queryKey: ['order', id],
@@ -236,10 +250,11 @@ export function OrderDetail() {
               )}
               {isInDelivery && (
                 <button
-                  onClick={() => navigate({ to: '/account/orders' })}
-                  className="w-full rounded-xl bg-emerald-600 text-white px-4 py-3 font-bold hover:bg-emerald-700 min-h-[44px] transition-colors"
+                  onClick={markDelivered}
+                  disabled={delivering}
+                  className="w-full rounded-xl bg-emerald-600 text-white px-4 py-3 font-bold hover:bg-emerald-700 min-h-[44px] transition-colors disabled:opacity-50"
                 >
-                  Mark as Delivered
+                  {delivering ? 'Marking…' : 'Mark as Delivered'}
                 </button>
               )}
               {isDelivered && (

@@ -65,6 +65,7 @@ export function Orders() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<(typeof TABS)[number]>('All');
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [deliveringId, setDeliveringId] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -82,12 +83,26 @@ export function Orders() {
 
   const filtered = orders.filter((o) => matchTab(o, tab));
 
+  const refetchOrders = async () => {
+    const res = await api.orders.$get();
+    if (res.ok) setOrders((await res.json()) as Order[]);
+  };
+
   const pay = (id: string) => {
     setPayingId(id);
     checkout.mutate({ orderId: id });
   };
 
-  const markDelivered = (id: string) => navigate({ to: '/account/orders/$id', params: { id } });
+  const markDelivered = async (id: string) => {
+    if (deliveringId === id) return;
+    setDeliveringId(id);
+    try {
+      const res = await api.orders[':id'].deliver.$patch({ param: { id } });
+      if (!res.ok) throw new Error('Failed to mark delivered');
+      await refetchOrders();
+    } catch { /* ignored; UI reflects server state on refetch */ }
+    finally { setDeliveringId(null); }
+  };
 
   const isExpired = (o: Order) => {
     if (o.status !== 'pending') return false;

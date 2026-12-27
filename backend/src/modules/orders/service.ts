@@ -66,6 +66,31 @@ export async function createOrder(
   return order!;
 }
 
+export async function markOrderDelivered(userId: string, id: string) {
+  return db.transaction(async (tx) => {
+    const [order] = await tx.select().from(orders).where(eq(orders.id, id));
+    if (!order) throw new AppError('Order not found', 404);
+    if (order.userId !== userId) throw new AppError('Not authorized', 403);
+    if (order.status !== 'shipped') throw new AppError('Order is not in delivery', 409);
+
+    const [updated] = await tx
+      .update(orders)
+      .set({ status: 'delivered', updatedAt: new Date() })
+      .where(eq(orders.id, id))
+      .returning();
+    if (!updated) throw new AppError('Order not found', 404);
+    await tx.insert(auditLogs).values({
+      actorUserId: userId,
+      action: 'order.delivered',
+      entityType: 'order',
+      entityId: order.id,
+      beforeJson: order,
+      afterJson: updated,
+    });
+    return updated;
+  });
+}
+
 const EXPIRY_MS = 48 * 60 * 60 * 1000;
 
 async function expireStaleOrders(tx: typeof db) {
