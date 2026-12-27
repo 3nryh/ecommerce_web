@@ -14,7 +14,7 @@ export function NewArrivals() {
         </div>
         <Link
           to="/products"
-          className="whitespace-nowrap pb-1 text-sm font-semibold text-navy hover:text-gold"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap pb-1 text-sm font-semibold text-navy hover:text-gold"
         >
           View All Products <ArrowRight className="inline h-3.5 w-3.5" aria-hidden="true" />
         </Link>
