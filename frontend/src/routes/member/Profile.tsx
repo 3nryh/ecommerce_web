@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { authClient } from '../../lib/authClient';
 import { useMe } from '../../hooks/useMe';
 import { useProfile, useRefresh } from '../../hooks/useProfile';
@@ -20,12 +20,28 @@ export function Profile() {
   const [addr, setAddr] = useState({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos' });
   const [addrMsg, setAddrMsg] = useState<string | null>(null);
 
-  const [cards, setCards] = useState<{ brand: string; last4: string; name: string; expiry: string }[]>([]);
+  const [cards, setCards] = useState<{ id: string; brand: string; last4: string; name: string; expiry: string; isDefault: boolean }[]>([]);
+  const [cardsLoading, setCardsLoading] = useState(false);
+  const [cardsMsg, setCardsMsg] = useState<string | null>(null);
   const [showCardForm, setShowCardForm] = useState(false);
   const [cardForm, setCardForm] = useState({ name: '', number: '', expiry: '', cvv: '' });
   const [cp, setCp] = useState({ current: '', next: '', confirm: '' });
   const [show, setShow] = useState({ current: false, next: false, confirm: false });
   const [cpMsg, setCpMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!me) return;
+    let cancelled = false;
+    setCardsLoading(true);
+    api.account.cards.$get().then(async (res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        const data = await res.json();
+        setCards(data.map((c) => ({ id: c.id, brand: c.brand, last4: c.last4, name: c.holderName, expiry: c.expiry, isDefault: !!c.isDefault })));
+      }
+    }).finally(() => { if (!cancelled) setCardsLoading(false); });
+    return () => { cancelled = true; };
+  }, [me]);
 
   if (!me) return <Spinner />;
 
@@ -136,13 +152,21 @@ export function Profile() {
           {!showCardForm ? (
             <button onClick={() => setShowCardForm(true)} className="w-full sm:w-auto rounded-xl bg-[#e5b93b] px-6 py-3 sm:px-8 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]">+ Add Debit Card</button>
           ) : (
-            <form onSubmit={(e) => {
+            <form onSubmit={async (e) => {
               e.preventDefault();
-              const last4 = cardForm.number.slice(-4);
-              const brand = cardForm.number.startsWith('4') ? 'Visa' : cardForm.number.startsWith('5') ? 'Mastercard' : 'Verve';
-              setCards([...cards, { brand, last4, name: cardForm.name, expiry: cardForm.expiry }]);
-              setCardForm({ name: '', number: '', expiry: '', cvv: '' });
-              setShowCardForm(false);
+              setCardsMsg(null);
+              const digits = cardForm.number.replace(/\s/g, '');
+              const last4 = digits.slice(-4);
+              const brand = digits.startsWith('4') ? 'Visa' : digits.startsWith('5') ? 'Mastercard' : 'Verve';
+              try {
+                const res = await api.account.cards.$post({ json: { holderName: cardForm.name, brand, last4, expiry: cardForm.expiry, isDefault: cards.length === 0 } });
+                if (!res.ok) throw new Error();
+                const created = await res.json();
+                setCards((prev) => [...prev, { id: created.id, brand, last4, name: created.holderName, expiry: created.expiry, isDefault: !!created.isDefault }]);
+                setCardForm({ name: '', number: '', expiry: '', cvv: '' });
+                setShowCardForm(false);
+                setCardsMsg('Card saved');
+              } catch { setCardsMsg('Could not save card'); }
             }} className="space-y-3">
               <input placeholder="Cardholder Name" value={cardForm.name} onChange={(e) => setCardForm({ ...cardForm, name: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 sm:p-3" required />
               <input placeholder="Card Number" value={cardForm.number} onChange={(e) => setCardForm({ ...cardForm, number: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2 sm:p-3" required />
@@ -153,14 +177,24 @@ export function Profile() {
               <button className="w-full rounded-xl bg-[#e5b93b] px-6 py-3 font-extrabold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]">Save Card</button>
             </form>
           )}
+          {cardsLoading && <p className="text-sm text-slate-500 mb-3">Loading cards…</p>}
+          {!cardsLoading && cards.length === 0 && (
+            <p className="text-sm text-slate-500 mb-3">No saved cards yet.</p>
+          )}
+          {cardsMsg && <p className="text-sm text-emerald-600 mb-3">{cardsMsg}</p>}
           <div className="mt-4 space-y-2">
             {cards.map((c, i) => (
-              <div key={i} className="bg-[#0b1320] text-white rounded-xl p-4 flex items-center justify-between">
+              <div key={c.id} className="bg-[#0b1320] text-white rounded-xl p-4 flex items-center justify-between">
                 <div>
-                  <p className="font-bold">{c.brand} •••• {c.last4}</p>
+                  <p className="font-bold">{c.brand} •••• {c.last4} {c.isDefault && <span className="text-xs text-[#e5b93b]">(Default)</span>}</p>
                   <p className="text-xs text-slate-300">{c.name} · {c.expiry}</p>
                 </div>
-                <button onClick={() => setCards(cards.filter((_, j) => j !== i))} className="text-red-400 text-sm underline">Remove</button>
+                <button onClick={async () => {
+                  try {
+                    await api.account.cards[':id'].$delete({ param: { id: c.id } });
+                    setCards(cards.filter((_, j) => j !== i));
+                  } catch { setCardsMsg('Could not remove card'); }
+                }} className="text-red-400 text-sm underline">Remove</button>
               </div>
             ))}
           </div>

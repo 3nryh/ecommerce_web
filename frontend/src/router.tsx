@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
+import { useAccountHydration } from './hooks/useAccountHydration';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { MockCheckout } from './features/billing/MockCheckout';
 import { PaymentResult } from './features/billing/PaymentResult';
@@ -26,7 +27,12 @@ import { VerifyCode } from './routes/public/VerifyCode';
 import { VerifyEmail } from './routes/public/VerifyEmail';
 import { Contact } from './routes/public/Contact';
 
-const root = createRootRoute({ component: PublicLayout });
+const root = createRootRoute({
+  component: () => {
+    useAccountHydration();
+    return <PublicLayout />;
+  },
+});
 const page = <T extends string>(path: T, component: () => JSX.Element) =>
   createRoute({ getParentRoute: () => root, path, component });
 

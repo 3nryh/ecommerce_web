@@ -16,6 +16,7 @@ import { productRoutes } from './modules/products/routes';
 import { profileRoutes } from './modules/profile/routes';
 import { adminRoutes } from './modules/admin/routes';
 import { accountRoutes } from './modules/account/routes';
+import { cardsRoutes } from './modules/cards/routes';
 import { cartRoutes } from './modules/cart/routes';
 import { checkoutRoutes } from './modules/checkout/routes';
 import { contactRoutes } from './modules/contact/routes';
@@ -46,6 +47,7 @@ export const app = base
   })
   .route('/me', meRoutes)
   .route('/account', accountRoutes)
+  .route('/account/cards', cardsRoutes)
   .route('/products', productRoutes)
   .route('/cart', cartRoutes)
   .route('/checkout', checkoutRoutes)

@@ -57,7 +57,7 @@ export function Messages() {
         if (res.ok) {
           const data: Thread[] = await res.json();
           setThreads(data);
-          if (!openThread && data.length > 0) setOpenThread(data[0]);
+          setOpenThread((prev) => prev ?? data[0] ?? null);
         } else {
           setError('Failed to load messages.');
         }
@@ -65,7 +65,7 @@ export function Messages() {
         setError('Failed to load messages.');
       } finally { setLoading(false); }
     })();
-  }, [openThread]);
+  }, []);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -354,7 +354,7 @@ export function Messages() {
                       </button>
                     </form>
                     {sendStatus && (
-                      <p className="mt-2 text-xs text-center {sendStatus.startsWith('Unable') ? 'text-red-400' : 'text-emerald-400'}">
+                      <p className={`mt-2 text-xs text-center ${sendStatus.startsWith('Unable') ? 'text-red-400' : 'text-emerald-400'}`}>
                         {sendStatus}
                       </p>
                     )}

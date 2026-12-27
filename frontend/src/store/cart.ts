@@ -1,44 +1,154 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { api } from '../lib/api';
 import type { Product } from '../lib/api';
 
 export type CartItem = Pick<Product, 'id' | 'title' | 'priceKobo' | 'stockCount'> & {
+  cartItemId?: string;
   image: string;
   quantity: number;
 };
 
 type CartState = {
   items: CartItem[];
-  add: (p: Product) => void;
-  setQuantity: (id: string, quantity: number) => void;
-  clear: () => void;
+  loading: boolean;
+  add: (p: Product) => Promise<void>;
+  setQuantity: (id: string, quantity: number) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+  clear: () => Promise<void>;
+  fetchCart: () => Promise<void>;
+  mergeGuestCart: () => Promise<void>;
+  loadGuestCart: () => void;
+  isLoggedIn: () => boolean;
 };
 
 const clamp = (n: number, stock: number) => Math.max(0, Math.min(n, stock, 10));
 
-export const useCart = create<CartState>()(
-  persist(
-    (set) => ({
-      items: [],
-      add: ({ id, title, priceKobo, stockCount, media }) =>
-        set(({ items }) => {
-          const found = items.find((i) => i.id === id);
-          const quantity = clamp((found?.quantity ?? 0) + 1, stockCount);
-          if (!quantity) return { items };
-          const item = { id, title, priceKobo, stockCount, image: media.images[0] ?? '', quantity };
-          return { items: found ? items.map((i) => (i.id === id ? item : i)) : [...items, item] };
-        }),
-      setQuantity: (id, quantity) =>
-        set(({ items }) => ({
-          items: items
-            .map((i) => (i.id === id ? { ...i, quantity: clamp(quantity, i.stockCount) } : i))
-            .filter((i) => i.quantity > 0),
-        })),
-      clear: () => set({ items: [] }),
-    }),
-    { name: 'hbstudio-cart' },
-  ),
-);
+type CartProduct = { title: string; priceKobo: number; stockCount: number; media?: { images?: string[] } | null };
+type CartRow = { id: string; productId: string; quantity: number; product: CartProduct };
+type CartResponse = { items: CartRow[] };
+
+const GUEST_CART_KEY = 'hbstudio-cart-guest';
+
+const loadGuestCart = (): CartItem[] => {
+  try {
+    const raw = localStorage.getItem(GUEST_CART_KEY);
+    if (!raw) return [];
+    const parsed: CartItem[] = JSON.parse(raw);
+    return parsed;
+  } catch { return []; }
+};
+
+const saveGuestCart = (items: CartItem[]) => {
+  try {
+    if (items.length === 0) localStorage.removeItem(GUEST_CART_KEY);
+    else localStorage.setItem(GUEST_CART_KEY, JSON.stringify(items));
+  } catch { /* ignore */ }
+};
+
+const isLoggedIn = () => !!localStorage.getItem('hb_token');
+
+export const useCart = create<CartState>()((set, get) => ({
+  items: [],
+  loading: false,
+  add: async (p) => {
+    const { items } = get();
+    const found = items.find((i) => i.id === p.id);
+    const quantity = clamp((found?.quantity ?? 0) + 1, p.stockCount);
+    if (!quantity) return;
+    const item: CartItem = { id: p.id, title: p.title, priceKobo: p.priceKobo, stockCount: p.stockCount, image: p.media.images[0] ?? '', quantity, cartItemId: found?.cartItemId };
+    const updated = found ? items.map((i) => (i.id === p.id ? item : i)) : [...items, item];
+    set({ items: updated });
+    saveGuestCart(updated);
+    if (isLoggedIn()) {
+      try {
+        if (found?.cartItemId) {
+          await api.cart[':id'].$patch({ param: { id: found.cartItemId }, json: { quantity } });
+        } else {
+          const res = await api.cart.items.$post({ json: { productId: p.id, quantity } });
+          if (res.ok) {
+            const created = (await res.json()) as { id: string };
+            if (created?.id) set({ items: updated.map((i) => (i.id === p.id ? { ...i, cartItemId: created.id } : i)) });
+          }
+        }
+      } catch { /* ignore sync errors */ }
+    }
+  },
+  setQuantity: async (id, quantity) => {
+    const { items } = get();
+    const found = items.find((i) => i.id === id);
+    if (!found) return;
+    const clamped = clamp(quantity, found.stockCount);
+    if (clamped === 0) {
+      const updated = items.filter((i) => i.id !== id);
+      set({ items: updated });
+      saveGuestCart(updated);
+      if (isLoggedIn() && found.cartItemId) {
+        try { await api.cart[':id'].$delete({ param: { id: found.cartItemId } }); } catch { /* ignore */ }
+      }
+      return;
+    }
+    const updated = items.map((i) => (i.id === id ? { ...i, quantity: clamped } : i));
+    set({ items: updated });
+    saveGuestCart(updated);
+    if (isLoggedIn() && found.cartItemId) {
+      try { await api.cart[':id'].$patch({ param: { id: found.cartItemId }, json: { quantity: clamped } }); } catch { /* ignore */ }
+    }
+  },
+  remove: async (id) => {
+    const { items } = get();
+    const found = items.find((i) => i.id === id);
+    const updated = items.filter((i) => i.id !== id);
+    set({ items: updated });
+    saveGuestCart(updated);
+    if (isLoggedIn() && found?.cartItemId) {
+      try { await api.cart[':id'].$delete({ param: { id: found.cartItemId } }); } catch { /* ignore */ }
+    }
+  },
+  clear: async () => {
+    const { items } = get();
+    set({ items: [] });
+    saveGuestCart([]);
+    if (isLoggedIn()) {
+      for (const item of items) {
+        if (item.cartItemId) {
+          try { await api.cart[':id'].$delete({ param: { id: item.cartItemId } }); } catch { /* ignore */ }
+        }
+      }
+    }
+  },
+  fetchCart: async () => {
+    set({ loading: true });
+    try {
+      const res = await api.cart.$get();
+      if (res.ok) {
+        const body = (await res.json()) as CartResponse;
+        const items: CartItem[] = (body.items ?? []).map((ci) => ({
+          id: ci.productId,
+          title: ci.product?.title ?? '',
+          priceKobo: ci.product?.priceKobo ?? 0,
+          stockCount: ci.product?.stockCount ?? 10,
+          image: ci.product?.media?.images?.[0] ?? '',
+          quantity: ci.quantity,
+          cartItemId: ci.id,
+        }));
+        set({ items });
+      }
+    } catch { /* ignore */ } finally { set({ loading: false }); }
+  },
+  mergeGuestCart: async () => {
+    const guest = loadGuestCart();
+    if (guest.length === 0) return;
+    try {
+      await api.cart.merge.$post({ json: { items: guest.map((i) => ({ productId: i.id, quantity: i.quantity })) } });
+      await get().fetchCart();
+      localStorage.removeItem(GUEST_CART_KEY);
+    } catch { /* ignore */ }
+  },
+  loadGuestCart: () => {
+    set({ items: loadGuestCart() });
+  },
+  isLoggedIn,
+}));
 
 export const cartTotal = (items: CartItem[]) =>
   items.reduce((sum, i) => sum + i.priceKobo * i.quantity, 0);
