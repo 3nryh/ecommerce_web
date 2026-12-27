@@ -90,9 +90,6 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
             <Link to="/account/wishlist" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
               Wishlist
             </Link>
-            <button onClick={logout} onClickCapture={() => setMenuOpen(false)} className="w-full text-left px-4 py-2 text-sm font-semibold text-[#e5b93b] hover:bg-white/10 rounded-lg transition-colors">
-              Sign out
-            </button>
           </>
         ) : (
           <Link to="/login" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
@@ -136,7 +133,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
               <ShoppingCart className="h-5 w-5 sm:h-6 sm:w-6" />
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-[#e5b93b] px-1.5 text-xs font-bold text-[#0b1320]">{count}</span>}
             </button>
-            <div className="hidden md:flex items-center gap-2">
+            <div className="flex items-center gap-2">
               {me ? (
                 <button onClick={logout} className={`rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
                   Sign out
