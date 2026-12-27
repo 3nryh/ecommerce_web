@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { db } from '../../db/client';
 import { auditLogs, collections, contactMessages, orderItems, orders, products, user } from '../../db/schema';
 import { AppError } from '../../lib/errors';
-import { logAudit } from '../../lib/audit';
+import { logAudit, type Tx } from '../../lib/audit';
 import { setOrderStatus } from '../orders/service';
 import {
   collectionInput,
@@ -218,9 +218,11 @@ export const listAllOrders = () =>
       note: orders.note,
       createdAt: orders.createdAt,
       updatedAt: orders.updatedAt,
-      itemCount: sql<number>`coalesce((${db.select({ count: sql<number>`count(*)` }).from(orderItems).where(eq(orderItems.orderId, orders.id))} as unknown as number), 0)`,
+      itemCount: sql<number>`count(${orderItems.id})`,
     })
     .from(orders)
+    .leftJoin(orderItems, eq(orderItems.orderId, orders.id))
+    .groupBy(orders.id)
     .orderBy(desc(orders.createdAt));
 
 export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
@@ -234,6 +236,22 @@ export const updateMessageStatus = async (id: string, status: 'new' | 'read') =>
     .set({ status })
     .where(eq(contactMessages.id, id))
     .returning();
+  return message;
+};
+
+export const updateMessageReply = async (messageId: string, actorUserId: string, adminReply: string) => {
+  const [message] = await db
+    .update(contactMessages)
+    .set({ adminReply, repliedAt: new Date(), status: 'read' })
+    .where(eq(contactMessages.id, messageId))
+    .returning();
+  await logAudit(db as Tx, {
+    actorUserId,
+    action: 'message.reply',
+    entityType: 'message',
+    entityId: messageId,
+    afterJson: { adminReply },
+  });
   return message;
 };
 

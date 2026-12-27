@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { desc, eq } from 'drizzle-orm';
 import { requireAuth, type AuthEnv } from '../../middleware/auth';
 import { db } from '../../db/client';
 import { contactMessages } from '../../db/schema';
@@ -25,6 +26,15 @@ export const contactRoutes = new Hono<AuthEnv>()
       whatsappUrl: `https://wa.me/${phone.replace(/^0/, '234')}`,
     });
   })
+  .get('/messages', requireAuth, async (c) => {
+    const userId = c.get('user').id;
+    const messages = await db
+      .select()
+      .from(contactMessages)
+      .where(eq(contactMessages.userId, userId))
+      .orderBy(desc(contactMessages.createdAt));
+    return c.json(messages);
+  })
   .post(
     '/',
     requireAuth,
@@ -34,6 +44,9 @@ export const contactRoutes = new Hono<AuthEnv>()
         name: z.string().min(1),
         email: contactTarget,
         message: z.string().min(1),
+        productId: z.string().optional(),
+        productTitle: z.string().optional(),
+        productSlug: z.string().optional(),
       }),
     ),
     async (c) => {

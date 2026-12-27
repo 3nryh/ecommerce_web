@@ -17,6 +17,7 @@ import {
   softDeleteCollection,
   softDeleteProduct,
   updateCollection,
+  updateMessageReply,
   updateMessageStatus,
   updateOrderStatus,
   updateProduct,
@@ -89,6 +90,12 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('param', idParam),
     zValidator('json', z.object({ status: z.enum(['new', 'read']) })),
     async (c) => c.json(await updateMessageStatus(c.req.valid('param').id, c.req.valid('json').status)),
+  )
+  .patch(
+    '/messages/:id/reply',
+    zValidator('param', idParam),
+    zValidator('json', z.object({ adminReply: z.string().min(1) })),
+    async (c) => c.json(await updateMessageReply(c.req.valid('param').id, c.get('user').id, c.req.valid('json').adminReply)),
   )
   .get('/users', async (c) => c.json(await listUsers()))
   .patch(

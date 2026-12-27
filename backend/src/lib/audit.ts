@@ -1,7 +1,7 @@
 import { auditLogs } from '../db/schema';
 import { db } from '../db/client';
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type AuditEntry = {
   actorUserId: string;
