@@ -56,7 +56,7 @@ export function ProductCard({ product }: { product: Product }) {
         </Link>
 
         {tag && badge && (
-          <span className={`absolute top-3 left-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm ${badge}`}>
+          <span className={`absolute top-3 right-3 z-20 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider shadow-sm ${badge}`}>
             {tag.toUpperCase()}
           </span>
         )}
