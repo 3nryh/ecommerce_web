@@ -16,7 +16,7 @@ export function Messages() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'chat' | 'compose'>('list');
   const [isDesktop, setIsDesktop] = useState(() =>
-    typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
+    typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
   );
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -28,7 +28,7 @@ export function Messages() {
   const openThread: MessageThread | null = openId ? threads.find((t) => t.id === openId) ?? null : null;
 
   useEffect(() => {
-    const query = window.matchMedia('(min-width: 1024px)');
+    const query = window.matchMedia('(min-width: 768px)');
     const onChange = (event: MediaQueryListEvent) => setIsDesktop(event.matches);
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
@@ -107,8 +107,8 @@ export function Messages() {
       </header>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
-          <div className={`${showListOnMobile ? 'flex' : 'hidden'} lg:flex lg:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
+          <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
             <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
               <h2 className="font-bold text-[#0b1320]">Inbox</h2>
               <button
@@ -125,7 +125,13 @@ export function Messages() {
                 <div className="p-6 text-center">
                   <Mail className="h-10 w-10 mx-auto mb-2 text-slate-300" />
                   <p className="text-sm text-slate-500">No messages yet.</p>
-                  <p className="mt-1 text-xs text-slate-400">Tap + to start a conversation.</p>
+                  <p className="mt-1 text-xs text-slate-400">Have a question about a product or order?</p>
+                  <button
+                    onClick={startNew}
+                    className="mt-4 inline-flex items-center justify-center rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] min-h-[44px]"
+                  >
+                    Start a Conversation
+                  </button>
                 </div>
               ) : (
                 threads.map((t) => {
@@ -181,13 +187,13 @@ export function Messages() {
             </div>
           </div>
 
-          <div className={`${showContentOnMobile ? 'flex' : 'hidden'} lg:flex lg:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
+          <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
             {openThread ? (
               <div className="flex flex-col h-full min-h-0">
                 <div className="p-4 border-b border-slate-200 flex items-center gap-3">
                   <button
                     onClick={backToThreads}
-                    className="lg:hidden inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold text-[#0b1320] hover:bg-slate-100"
+                    className="md:hidden inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold text-[#0b1320] hover:bg-slate-100"
                     aria-label="Back to messages"
                   >
                     <ArrowLeft className="h-4 w-4" /> Back
