@@ -3,6 +3,7 @@ import { Plus, Minus, Heart, Star, ShieldCheck, Truck, RotateCcw, ShoppingCart }
 import { useState } from 'react';
 import { Spinner } from '../../components/ui/Spinner';
 import { useProduct } from '../../hooks/useProducts';
+import { useMe } from '../../hooks/useMe';
 import { formatPrice } from '../../lib/format';
 import { useCart } from '../../store/cart';
 import { useUi } from '../../store/ui';
@@ -49,10 +50,14 @@ export function ProductDetail() {
     notify(`Added ${qty}x ${product.title} to cart`);
   };
 
+  const { data: me } = useMe();
   const handleBuyNow = () => {
     if (soldOut) return;
-    add(product);
-    window.location.assign('/checkout');
+    if (!me) {
+      navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.id}&qty=${qty}` } });
+      return;
+    }
+    navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.id, qty } });
   };
 
   const handleToggleWish = () => {

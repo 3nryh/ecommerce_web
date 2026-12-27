@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
+import { useMe } from '../../hooks/useMe';
 import { ArrowRight, ChevronLeft, ChevronRight, Heart, Play, Share2, Star, X } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
@@ -11,6 +12,7 @@ const TRUST = ['Nationwide Delivery', '100% Authenticated', 'Secure Payment', '7
 export function QuickViewModal({ product, onClose }: { product: Product; onClose: () => void }) {
   const notify = useUi((s) => s.notify);
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
+  const { data: me } = useMe();
   const navigate = useNavigate();
   const media: { type: 'image' | 'video'; src: string }[] = [];
   (product.media?.images ?? []).forEach((src) => media.push({ type: 'image', src }));
@@ -112,7 +114,20 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
                 <span className="text-sm text-slate-400 line-through">{formatPrice(actual)}</span>
               )}
               <button className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#0b1320] hover:bg-slate-50">+ Add to Cart</button>
-              <button className="whitespace-nowrap rounded-lg bg-[#e5b93b] px-3 py-1.5 text-xs font-bold text-[#0b1320] hover:bg-[#b38910]">Buy Now</button>
+              <button
+                onClick={() => {
+                  if (!me) {
+                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.id}&qty=1` } });
+                    onClose();
+                    return;
+                  }
+                  onClose();
+                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.id, qty: 1 } });
+                }}
+                className="whitespace-nowrap rounded-lg bg-[#e5b93b] px-3 py-1.5 text-xs font-bold text-[#0b1320] hover:bg-[#b38910]"
+              >
+                Buy Now
+              </button>
               <button onClick={() => { toggleWishlist(product); notify(saved ? 'Removed from wishlist' : 'Saved to wishlist'); }} className={`p-1.5 rounded-full ${saved ? 'text-rose-500' : 'text-slate-600'}`} aria-label="Wishlist">
                 <Heart className="h-4 w-4" fill={saved ? 'rose-500' : 'none'} />
               </button>

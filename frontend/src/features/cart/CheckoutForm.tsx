@@ -3,19 +3,30 @@ import type { FormEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
-import { useMe } from '../../hooks/useMe';
 import { useCheckout } from '../../hooks/useOrders';
+import { useMe } from '../../hooks/useMe';
+import { useProduct } from '../../hooks/useProducts';
 import { useProfile } from '../../hooks/useProfile';
 import { formatPrice } from '../../lib/format';
 import { cartTotal, useCart } from '../../store/cart';
 
 export function CheckoutForm() {
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode');
+  const buyNow = mode === 'buy_now';
+  const productId = params.get('productId');
+  const qtyParam = Number(params.get('qty') ?? '1');
   const { data: me, isLoading } = useMe();
-  const items = useCart((s) => s.items);
+  const cartItems = useCart((s) => s.items);
+  const productRes = useProduct(buyNow && productId ? productId : '');
+  const singleProduct = buyNow ? productRes.data?.product : null;
+  const items = buyNow && singleProduct
+    ? [{ id: singleProduct.id, title: singleProduct.title, priceKobo: singleProduct.priceKobo, stockCount: singleProduct.stockCount ?? 10, image: singleProduct.media?.images?.[0] ?? '', quantity: qtyParam }]
+    : cartItems;
   const checkout = useCheckout();
   const profile = useProfile(!!me);
   const saved = profile.data?.addresses?.[0];
-  if (isLoading || profile.isLoading) return <Spinner />;
+  if (isLoading || profile.isLoading || (buyNow && productRes.isLoading)) return <Spinner />;
   if (!items.length) return <p className="py-16 text-center">Your cart is empty.</p>;
   if (!me) {
     return <p className="py-16 text-center">Please <Link to="/login" className="underline">log in</Link> to check out. Your cart is saved.</p>;

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { useMe } from '../../hooks/useMe';
 import { Heart, ShoppingCart, Star } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
@@ -20,6 +21,8 @@ export function ProductCard({ product }: { product: Product }) {
   const notify = useUi((s) => s.notify);
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
   const add = useCart((s) => s.add);
+  const { data: me } = useMe();
+  const navigate = useNavigate();
   const [qv, setQv] = useState(false);
   const [checked, setChecked] = useState(false);
   const tag = (product.tags ?? [])[0];
@@ -121,9 +124,11 @@ export function ProductCard({ product }: { product: Product }) {
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  add(product);
-                  notify(`Added ${product.title} to cart`);
-                  useUi.getState().setCartOpen(true);
+                  if (!me) {
+                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.id}&qty=1` } });
+                    return;
+                  }
+                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.id, qty: 1 } });
                 }}
                 className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
               >
