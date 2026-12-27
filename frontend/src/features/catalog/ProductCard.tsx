@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Heart, ShoppingCart, Star } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { useUi } from '../../store/ui';
 import { useWishlist } from '../../store/wishlist';
+import { QuickViewModal } from './QuickViewModal';
 
 const badgeStyles: Record<string, string> = {
   HOT: 'bg-red-600 text-white',
@@ -16,6 +18,7 @@ const badgeStyles: Record<string, string> = {
 export function ProductCard({ product }: { product: Product }) {
   const notify = useUi((s) => s.notify);
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
+  const [qv, setQv] = useState(false);
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
   const soldOut = (product.stockCount ?? 10) <= 0;
@@ -31,6 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
   const saved = isSaved(product.id);
 
   return (
+    <>
     <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
       <div className="relative aspect-[4/3] w-full bg-slate-50 overflow-hidden">
         <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
@@ -53,6 +57,14 @@ export function ProductCard({ product }: { product: Product }) {
             OUT OF STOCK
           </span>
         )}
+
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setQv(true); }}
+          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 rounded-full bg-white/90 backdrop-blur-sm px-3 py-1 text-[10px] font-bold text-[#0b1320] opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
+        >
+          Quick View
+        </button>
 
         <button
           type="button"
@@ -104,5 +116,7 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </div>
     </div>
+    {qv && <QuickViewModal product={product} onClose={() => setQv(false)} />}
+    </>
   );
 }

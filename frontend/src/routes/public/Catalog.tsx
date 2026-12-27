@@ -6,7 +6,16 @@ import { ProductCard } from '../../features/catalog/ProductCard';
 import { useProducts, type Filters as Values } from '../../hooks/useProducts';
 
 export function Catalog() {
-  const [filters, setFilters] = useState<Values>({});
+  const initial = (() => {
+    const p = new URLSearchParams(window.location.search);
+    const f: Values = {};
+    if (p.get('collection')) f.collection = p.get('collection')!;
+    if (p.get('brand')) f.brand = p.get('brand')!;
+    if (p.get('q')) f.q = p.get('q')!;
+    if (p.get('tag')) f.tag = p.get('tag')!;
+    return f;
+  })();
+  const [filters, setFilters] = useState<Values>(initial);
   const { data, error } = useProducts(filters);
   const page = data?.page ?? 1;
   const go = (n: number) => setFilters({ ...filters, page: String(n) });
