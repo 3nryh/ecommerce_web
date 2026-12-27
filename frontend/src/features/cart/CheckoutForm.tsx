@@ -10,7 +10,7 @@ import { formatPrice } from '../../lib/format';
 import { cartTotal, useCart } from '../../store/cart';
 import { api } from '../../lib/api';
 
-const STATES = ['Lagos', 'Abuja FCT', 'Rivers', 'Oyo', 'Kano', 'Anambra', 'Delta', 'Enugu', 'Kaduna', 'Ogun'];
+const STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT - Abuja', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
 
 type Addr = { id: string; label?: string; fullName: string; phone: string; line: string; city: string; state: string; isDefault: boolean };
 
@@ -36,7 +36,6 @@ export function CheckoutForm() {
   const [showAdd, setShowAdd] = useState(false);
   const [newAddr, setNewAddr] = useState({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos', note: '' });
   const [savingAddr, setSavingAddr] = useState(false);
-  const [cardSel, setCardSel] = useState<'saved' | 'standard'>('standard');
 
   if (isLoading || profile.isLoading || (buyNow && productRes.isLoading)) return <Spinner />;
   if (!items.length) return <p className="py-16 text-center">Your cart is empty.</p>;
@@ -125,14 +124,11 @@ export function CheckoutForm() {
             <h2 className="text-lg font-bold text-[#0b1320] mb-4">Payment Method</h2>
             <div className="space-y-2">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={cardSel === 'standard'} onChange={() => setCardSel('standard')} />
-                <span className="text-sm font-semibold text-[#0b1320]">Standard Online Payment (Card / Bank Transfer / USSD)</span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" checked={cardSel === 'saved'} onChange={() => setCardSel('saved')} />
-                <span className="text-sm font-semibold text-[#0b1320]">Use Saved Card (•••• 4242)</span>
+                <input type="radio" checked readOnly />
+                <span className="text-sm font-semibold text-[#0b1320]">Paystack Online Payment (Card, Bank Transfer, USSD)</span>
               </label>
             </div>
+            <p className="mt-3 text-xs text-slate-500">Optional: save a debit card in your Profile for quick reference.</p>
           </div>
         </div>
 

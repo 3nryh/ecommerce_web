@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { Eye, EyeOff } from 'lucide-react';
 import { Spinner } from '../../components/ui/Spinner';
 
-const STATES = ['Lagos', 'Abuja FCT', 'Rivers', 'Oyo', 'Kano', 'Anambra', 'Delta', 'Enugu', 'Kaduna', 'Ogun'];
+const STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo', 'Ekiti', 'Enugu', 'FCT - Abuja', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos', 'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
 
 export function Profile() {
   const { data: me } = useMe();
@@ -20,6 +20,9 @@ export function Profile() {
   const [addr, setAddr] = useState({ label: 'Home', fullName: '', phone: '', line: '', city: '', state: 'Lagos' });
   const [addrMsg, setAddrMsg] = useState<string | null>(null);
 
+  const [cards, setCards] = useState<{ brand: string; last4: string; name: string; expiry: string }[]>([]);
+  const [showCardForm, setShowCardForm] = useState(false);
+  const [cardForm, setCardForm] = useState({ name: '', number: '', expiry: '', cvv: '' });
   const [cp, setCp] = useState({ current: '', next: '', confirm: '' });
   const [show, setShow] = useState({ current: false, next: false, confirm: false });
   const [cpMsg, setCpMsg] = useState<string | null>(null);
@@ -128,8 +131,39 @@ export function Profile() {
         </div>
 
         <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
-          <h2 className="text-lg font-bold text-[#0b1320] mb-4">Saved Payment Cards (Optional)</h2>
-          <p className="text-sm text-slate-600">No saved cards. You can add one for faster checkout.</p>
+          <h2 className="text-lg font-bold text-[#0b1320] mb-2">Saved Payment Cards (Optional)</h2>
+          <p className="text-sm text-slate-600 mb-4">Optional — save a debit card for quick reference, or pay directly at checkout via Paystack (Card, Bank Transfer, or USSD).</p>
+          {!showCardForm ? (
+            <button onClick={() => setShowCardForm(true)} className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">+ Add Debit Card</button>
+          ) : (
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const last4 = cardForm.number.slice(-4);
+              const brand = cardForm.number.startsWith('4') ? 'Visa' : cardForm.number.startsWith('5') ? 'Mastercard' : 'Verve';
+              setCards([...cards, { brand, last4, name: cardForm.name, expiry: cardForm.expiry }]);
+              setCardForm({ name: '', number: '', expiry: '', cvv: '' });
+              setShowCardForm(false);
+            }} className="space-y-3">
+              <input placeholder="Cardholder Name" value={cardForm.name} onChange={(e) => setCardForm({ ...cardForm, name: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2" required />
+              <input placeholder="Card Number" value={cardForm.number} onChange={(e) => setCardForm({ ...cardForm, number: e.target.value })} className="w-full rounded-xl border border-slate-200 p-2" required />
+              <div className="grid grid-cols-2 gap-3">
+                <input placeholder="Expiry MM/YY" value={cardForm.expiry} onChange={(e) => setCardForm({ ...cardForm, expiry: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+                <input placeholder="CVV" type="password" value={cardForm.cvv} onChange={(e) => setCardForm({ ...cardForm, cvv: e.target.value })} className="rounded-xl border border-slate-200 p-2" required />
+              </div>
+              <button className="rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Save Card</button>
+            </form>
+          )}
+          <div className="mt-4 space-y-2">
+            {cards.map((c, i) => (
+              <div key={i} className="bg-[#0b1320] text-white rounded-xl p-4 flex items-center justify-between">
+                <div>
+                  <p className="font-bold">{c.brand} •••• {c.last4}</p>
+                  <p className="text-xs text-slate-300">{c.name} · {c.expiry}</p>
+                </div>
+                <button onClick={() => setCards(cards.filter((_, j) => j !== i))} className="text-red-400 text-sm underline">Remove</button>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="rounded-2xl border border-slate-200 shadow-sm p-6 bg-white">
