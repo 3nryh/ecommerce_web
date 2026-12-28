@@ -45,7 +45,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   const accountItems = (
     <>
       {me && me.role === 'admin' && (
-        <Link to="/admin" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
+        <Link to="/admin/overview" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
           Admin
         </Link>
       )}
@@ -79,7 +79,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
         {me ? (
           <>
             {me.role === 'admin' && (
-              <Link to="/admin" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
+              <Link to="/admin/overview" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
                 Admin
               </Link>
             )}

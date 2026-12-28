@@ -1,7 +1,7 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { desc, eq, and, inArray } from 'drizzle-orm';
+import { desc, eq, and, inArray, sql } from 'drizzle-orm';
 import { requireAuth, type AuthEnv } from '../../middleware/auth';
 import { db } from '../../db/client';
 import { contactMessages, messageReplies } from '../../db/schema';
@@ -205,6 +205,13 @@ export const accountRoutes = new Hono<AuthEnv>()
       const userId = c.get('user').id;
       const { id } = c.req.valid('param');
 
+      // Safely ensure is_read column exists
+      try {
+        await db.execute(sql`ALTER TABLE message_replies ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT false`);
+      } catch {
+        // column likely already exists
+      }
+
       const [existing] = await db
         .select()
         .from(contactMessages)
@@ -217,9 +224,7 @@ export const accountRoutes = new Hono<AuthEnv>()
         .where(eq(contactMessages.id, id));
 
       await db
-        .update(messageReplies)
-        .set({ isRead: true })
-        .where(and(eq(messageReplies.messageId, id), eq(messageReplies.senderRole, 'admin')));
+        .execute(sql`UPDATE message_replies SET is_read = true WHERE message_id = ${id} AND sender_role = 'admin'`);
 
       return c.json({ ok: true });
     },

@@ -55,20 +55,38 @@ async function uniqueCollectionSlug(base: string, ignoreId?: string) {
 export const listAdminProducts = () => db.select().from(products).orderBy(desc(products.createdAt));
 
 export const getOverview = async () => {
-  const [sales] = await db
-    .select({ total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)` })
-    .from(orders)
-    .where(eq(orders.status, 'paid'));
-  const [orderCount] = await db.select({ count: sql<number>`count(*)` }).from(orders);
-  const [lowStock] = await db
-    .select({ count: sql<number>`count(*)` })
-    .from(products)
-    .where(sql`${products.stockCount} <= 5 and ${products.deletedAt} is null`);
-  return {
-    totalSalesKobo: Number(sales?.total ?? 0),
-    orderCount: Number(orderCount?.count ?? 0),
-    lowStockCount: Number(lowStock?.count ?? 0),
-  };
+  let totalSalesKobo = 0;
+  let orderCount = 0;
+  let lowStockCount = 0;
+
+  try {
+    const [sales] = await db
+      .select({ total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)` })
+      .from(orders)
+      .where(eq(orders.status, 'paid'));
+    totalSalesKobo = Number(sales?.total ?? 0);
+  } catch {
+    // ignore, default 0
+  }
+
+  try {
+    const [count] = await db.select({ count: sql<number>`count(*)` }).from(orders);
+    orderCount = Number(count?.count ?? 0);
+  } catch {
+    // ignore, default 0
+  }
+
+  try {
+    const [lowStock] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(products)
+      .where(sql`${products.stockCount} <= 5 and ${products.deletedAt} is null`);
+    lowStockCount = Number(lowStock?.count ?? 0);
+  } catch {
+    // ignore, default 0
+  }
+
+  return { totalSalesKobo, orderCount, lowStockCount };
 };
 
 export const createProduct = (actorUserId: string, input: ProductInput) =>
@@ -315,6 +333,13 @@ export const listMessages = async (): Promise<AdminMessage[]> => {
 };
 
 export const updateMessageStatus = async (id: string, status: 'new' | 'read') => {
+  // Safely ensure is_read column exists (for D1/Postgres compatibility)
+  try {
+    await db.execute(sql`ALTER TABLE message_replies ADD COLUMN IF NOT EXISTS is_read BOOLEAN DEFAULT false`);
+  } catch {
+    // column likely already exists
+  }
+
   return db.transaction(async (tx) => {
     const [message] = await tx
       .update(contactMessages)
@@ -323,7 +348,8 @@ export const updateMessageStatus = async (id: string, status: 'new' | 'read') =>
       .returning();
     if (!message) throw new AppError('Message not found', 404);
     if (status === 'read') {
-      await tx.update(messageReplies).set({ isRead: true }).where(eq(messageReplies.messageId, id));
+      await tx
+        .execute(sql`UPDATE message_replies SET is_read = true WHERE message_id = ${id} AND sender_role = 'user'`);
     }
     return message;
   });

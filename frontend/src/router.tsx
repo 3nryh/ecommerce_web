@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, redirect } from '@tanstack/react-router';
 import { useAccountHydration } from './hooks/useAccountHydration';
 import { PublicLayout } from './components/layout/PublicLayout';
+import { AdminLayout } from './components/layout/AdminLayout';
 import { MockCheckout } from './features/billing/MockCheckout';
 import { PaymentResult } from './features/billing/PaymentResult';
 import { CheckoutForm } from './features/cart/CheckoutForm';
@@ -12,10 +13,11 @@ import { Orders } from './routes/member/Orders';
 import { OrderDetail } from './routes/member/OrderDetail';
 import { Wishlist } from './routes/member/Wishlist';
 import { Messages } from './routes/member/Messages';
-import { Admin as AdminIndex } from './routes/admin/Index';
+import { AdminOverview } from './routes/admin/Overview';
+import { AdminMembers } from './routes/admin/Members';
+import { AdminProducts } from './routes/admin/Products';
 import { AdminOrders } from './routes/admin/Orders';
 import { AdminMessages } from './routes/admin/Messages';
-import { AdminProducts } from './routes/admin/Products';
 import { Catalog } from './routes/public/Catalog';
 import { Home } from './routes/public/Home';
 import { ForgotPassword } from './routes/public/ForgotPassword';
@@ -45,6 +47,18 @@ const checkoutRoute = createRoute({ getParentRoute: () => root, path: '/checkout
 const account = <T extends string>(path: T, component: () => JSX.Element) =>
   createRoute({ getParentRoute: () => member, path, component });
 
+const admin = createRoute({ getParentRoute: () => root, path: '/admin', component: AdminLayout, beforeLoad: guard });
+const adminIndex = createRoute({
+  getParentRoute: () => admin,
+  path: '/',
+  beforeLoad: () => redirect({ to: '/admin/overview' }),
+});
+const adminOverview = createRoute({ getParentRoute: () => admin, path: '/overview', component: AdminOverview });
+const adminMembers = createRoute({ getParentRoute: () => admin, path: '/members', component: AdminMembers });
+const adminProducts = createRoute({ getParentRoute: () => admin, path: '/products', component: AdminProducts });
+const adminOrders = createRoute({ getParentRoute: () => admin, path: '/orders', component: AdminOrders });
+const adminMessages = createRoute({ getParentRoute: () => admin, path: '/messages', component: AdminMessages });
+
 export const router = createRouter({
   routeTree: root.addChildren([
     page('/', Home),
@@ -69,10 +83,14 @@ export const router = createRouter({
       account('/account/wishlist', Wishlist),
       account('/account/messages', Messages),
     ]),
-    page('/admin', AdminIndex),
-    page('/admin/products', AdminProducts),
-    page('/admin/orders', AdminOrders),
-    page('/admin/messages', AdminMessages),
+    admin.addChildren([
+      adminIndex,
+      adminOverview,
+      adminMembers,
+      adminProducts,
+      adminOrders,
+      adminMessages,
+    ]),
   ]),
 });
 
