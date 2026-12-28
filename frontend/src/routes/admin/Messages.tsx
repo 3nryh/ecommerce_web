@@ -283,7 +283,7 @@ export function AdminMessages() {
                           <span className="text-[10px] text-slate-400">{new Date(snippetDate).toLocaleDateString()}</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center flex-nowrap gap-2">
                         {m.status === 'closed' && (
                           <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
                         )}
