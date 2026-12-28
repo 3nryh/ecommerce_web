@@ -12,6 +12,18 @@ const PLACEHOLDER =
 
 const dateTime = (value: string) => new Date(value).toLocaleString();
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+}
+
 export function Messages() {
   const { data: threads = [], isLoading, error, refetch } = useMessages();
   const [openId, setOpenId] = useState<string | null>(null);
@@ -23,12 +35,14 @@ export function Messages() {
   const isSubmittingRef = useRef(false);
   const pollingInterval = useRef<number | null>(null);
   const qc = useQueryClient();
+  const isMobile = useIsMobile();
 
   const openThread: MessageThread | null = openId ? threads.find((t) => t.id === openId) ?? null : null;
+  const mobileChat = isMobile && openThread !== null;
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [openThread?.id]);
+  }, [openThread?.id, mobileChat]);
 
   useEffect(() => {
     const start = () => {
@@ -112,6 +126,89 @@ export function Messages() {
 
   const showListOnMobile = openThread === null;
   const showContentOnMobile = openThread !== null;
+
+  if (mobileChat && openThread) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-white">
+        <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+          <button onClick={() => setOpenId(null)} className="-ml-1 rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0b1320]" aria-label="Back to inbox">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-[#0b1320]">Admin</p>
+            <p className="truncate text-xs text-slate-500">HBstudio Support</p>
+          </div>
+          <button onClick={() => void deleteThread(openThread.id)} disabled={deleting === openThread.id} className="rounded-lg p-2 text-slate-400 transition-colors hover:text-rose-600" aria-label="Delete conversation">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </header>
+        {openThread.productTitle && (() => {
+          const slug = openThread.productSlug || openThread.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || openThread.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          return (
+            <div className="shrink-0 border-b border-slate-200 px-3 py-2">
+              <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 transition-colors hover:border-[#e5b93b]">
+                {openThread.productImage ? (
+                  <img src={openThread.productImage} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                    <Mail className="h-4 w-4 text-slate-400" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-[#0b1320]">{openThread.productTitle}</p>
+                  {openThread.productPrice && <p className="text-xs text-slate-500">{formatPrice(Number(openThread.productPrice))}</p>}
+                </div>
+                <span className="ml-auto shrink-0 text-xs font-bold text-[#b47d11]">View →</span>
+              </a>
+            </div>
+          );
+        })()}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4" ref={scrollRef}>
+          {[
+            { id: `root-${openThread.id}`, senderRole: 'user' as const, body: openThread.message, createdAt: openThread.createdAt },
+            ...openThread.replies,
+          ]
+            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+            .map((r) => {
+              const isAdmin = r.senderRole === 'admin';
+              return (
+                <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">
+                    {isAdmin ? 'HBSTUDIO' : 'YOU'} · {dateTime(r.createdAt)}
+                  </p>
+                  <div className={`max-w-[85%] ${isAdmin ? 'self-start' : 'self-end'}`}>
+                    <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#0b1320] text-white rounded-tl-none' : 'bg-[#e5b93b] text-[#0b1320] rounded-tr-none'}`}>
+                      {r.body}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+        {openThread.status === 'closed' ? (
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs text-slate-500">
+            This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
+          </div>
+        ) : (
+          <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white px-3 py-2">
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Type your reply…"
+              rows={1}
+              className="min-h-0 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0"
+            />
+            <button type="submit" disabled={sending || !draft.trim()} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e5b93b] text-[#0b1320] transition-colors hover:bg-[#d4a72c] disabled:opacity-50" aria-label="Send reply">
+              {sending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0b1320]/30 border-t-[#0b1320]" /> : <Send className="h-4 w-4" />}
+            </button>
+          </form>
+        )}
+        {sendStatus && (
+          <p className={`shrink-0 pb-2 text-xs text-center ${sendStatus.startsWith('Unable') ? 'text-red-600' : 'text-emerald-600'}`}>{sendStatus}</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50">
