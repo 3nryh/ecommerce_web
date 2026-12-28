@@ -828,28 +828,12 @@ function MessagesTab() {
     ...m.replies,
   ].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
 
-  const latestSnippet = (m: Message) => {
-    const all = [
-      { body: m.message, createdAt: m.createdAt },
-      ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
-    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    return all[0]?.body ?? m.message;
-  };
-
-  const latestTime = (m: Message) => {
-    const all = [
-      { createdAt: m.createdAt },
-      ...m.replies.map((r) => ({ createdAt: r.createdAt })),
-    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    return all[0]?.createdAt ?? m.createdAt;
-  };
-
   const unreadCount = (m: Message) => m.replies.filter((r) => r.senderRole === 'user' && !r.isRead).length;
 
   return (
     <div className="w-full min-h-screen bg-slate-50">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 h-[460px]">
-        <div className={`${showListOnMobile ? 'block' : 'hidden'} md:col-span-4 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col`}>
+      <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
+        <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
           <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-[#0b1320]">Inbox</h2>
           </div>
@@ -860,33 +844,68 @@ function MessagesTab() {
               </div>
             ) : (
               msgs.map((m) => {
-                const hasUnread = unreadCount(m) > 0;
+                const allMessages = [
+                  { body: m.message, createdAt: m.createdAt },
+                  ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
+                ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+                const latestMsg = allMessages[0];
+                const snippet = latestMsg?.body ?? m.message;
+                const snippetDate = latestMsg?.createdAt ?? m.createdAt;
                 const isProduct = !!m.productTitle;
+                const hasUnread = unreadCount(m) > 0;
                 return (
-                  <div key={m.id} className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === m.id ? 'bg-amber-50/60' : ''}`}>
-                    <div className="flex items-start gap-2 mb-1">
-                      {isProduct && m.productImage ? (
-                        <img
-                          src={m.productImage}
-                          alt=""
-                          className="w-9 h-9 rounded-lg object-cover shrink-0"
-                          onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }}
-                        />
-                      ) : (
-                        <div className="w-9 h-9 rounded-lg bg-slate-100 shrink-0 flex items-center justify-center">
-                          <Mail className="h-4 w-4 text-slate-400" />
+                  <div
+                    key={m.id}
+                    className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === m.id ? 'bg-amber-50/60' : ''}`}
+                  >
+                    <div className="flex-1 min-w-0 cursor-pointer group" onClick={() => openThread(m.id)}>
+                      <div className="flex items-start gap-2 mb-1">
+                        {isProduct && m.productImage ? (
+                          <img
+                            src={m.productImage}
+                            alt=""
+                            className="w-9 h-9 rounded-lg object-cover shrink-0"
+                            onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }}
+                          />
+                        ) : (
+                          <div className="w-9 h-9 rounded-lg bg-slate-100 shrink-0 flex items-center justify-center">
+                            <Mail className="h-4 w-4 text-slate-400" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold text-[#0b1320] text-sm truncate">
+                            {isProduct ? `Re: ${m.productTitle}` : m.name}
+                          </p>
+                          {isProduct ? (
+                            <p className="text-[10px] font-bold text-[#b47d11] truncate">Customer</p>
+                          ) : (
+                            <p className="text-[10px] font-bold text-[#b47d11] truncate">HBstudio Support</p>
+                          )}
+                          <p className="text-xs text-slate-500 line-clamp-2 mt-1">{snippet}</p>
                         </div>
-                      )}
-                      <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openThread(m.id)}>
-                        <p className="font-bold text-[#0b1320] text-sm truncate">{m.name}</p>
-                        {m.productTitle && <p className="text-[10px] font-bold text-[#b47d11] truncate">{m.productTitle}</p>}
-                        <p className="text-xs text-slate-500 line-clamp-2 mt-1">{latestSnippet(m)}</p>
-                        <p className="text-[10px] text-slate-400 mt-1">{new Date(latestTime(m)).toLocaleString()}</p>
+                      </div>
+                      <div className="flex items-center gap-2 mt-2 pl-11">
+                        <span className="text-[10px] text-slate-400">{new Date(snippetDate).toLocaleDateString()}</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2 mt-2">
-                      {hasUnread && <span className="w-6 h-6 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{unreadCount(m)}</span>}
-                      <button onClick={(e) => { e.stopPropagation(); void deleteThread(m.id); }} disabled={deleting === m.id} className="p-1.5 text-slate-400 hover:text-red-600 transition-colors" aria-label="Delete conversation">
+                    <div className="flex items-center gap-2">
+                      {m.status === 'closed' && (
+                        <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
+                      )}
+                      {m.status !== 'closed' && hasUnread && (
+                        <span className="w-6 h-6 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                          {unreadCount(m)}
+                        </span>
+                      )}
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void deleteThread(m.id);
+                        }}
+                        disabled={deleting === m.id}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
+                        aria-label="Delete conversation"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -897,14 +916,14 @@ function MessagesTab() {
           </div>
         </div>
 
-        <div className={`${showContentOnMobile ? 'block' : 'hidden'} md:col-span-8 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col`}>
+        <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
           {open ? (
             <div className="flex flex-col h-full min-h-0">
               <div className="p-4 border-b border-slate-200 flex items-center gap-3 shrink-0">
                 <button onClick={() => setOpenId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors" title="Back to Inbox" aria-label="Back to Inbox">
                   <ArrowLeft className="h-4 w-4" />
                 </button>
-                <button onClick={() => void deleteThread(open.id)} disabled={deleting === open.id} className="p-1.5 text-slate-400 hover:text-red-600 transition-colors" aria-label="Delete conversation">
+                <button onClick={() => void deleteThread(open.id)} disabled={deleting === open.id} className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors" aria-label="Delete conversation">
                   <Trash2 className="h-4 w-4" />
                 </button>
                 <div className="flex-1 min-w-0">
@@ -929,11 +948,11 @@ function MessagesTab() {
               {open.productTitle && (() => {
                 const slug = open.productSlug || open.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || open.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
                 return (
-                <div className="px-4 py-3 border-b border-slate-200 shrink-0">
-                  <p className="text-[10px] font-bold text-[#b47d11] mb-1">Product Inquiry</p>
-                  <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer">
+                  <div className="px-4 py-3 border-b border-slate-200 shrink-0">
+                    <p className="text-[10px] font-bold text-[#b47d11] mb-1">Product Inquiry</p>
+                    <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer">
                       {open.productImage ? (
-                        <img src={open.productImage} alt="" className="w-10 h-10 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
+                        <img src={open.productImage} alt="" className="w-10 h-10 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
                       ) : (
                         <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center">
                           <span className="text-slate-400 text-xs">P</span>
