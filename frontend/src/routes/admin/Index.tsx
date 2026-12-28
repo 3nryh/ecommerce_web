@@ -82,6 +82,7 @@ function pct(actual: number | null, selling: number) {
 export function Admin() {
   const navigate = useNavigate();
   const [tab, setTab] = useState<TabId>('overview');
+  const [mobileChatOpen, setMobileChatOpen] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
   const notify = useUi((s) => s.notify);
@@ -119,29 +120,31 @@ export function Admin() {
               <p className="text-sm text-slate-500">{new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</p>
             </div>
           </div>
-          <nav className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
-            {TABS.map((t) => {
-              const label = t === 'overview' ? 'Overview' : t === 'products' ? 'Products' : t === 'orders' ? 'Orders' : t === 'messages' ? 'Messages' : 'Members';
-              const active = tab === t;
-              return (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${active ? 'bg-[#e5b93b] text-[#0b1320]' : 'bg-white/5 text-slate-500 hover:bg-white/10 border border-white/10'}`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </nav>
+          {!mobileChatOpen && (
+            <nav className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
+              {TABS.map((t) => {
+                const label = t === 'overview' ? 'Overview' : t === 'products' ? 'Products' : t === 'orders' ? 'Orders' : t === 'messages' ? 'Messages' : 'Members';
+                const active = tab === t;
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setTab(t)}
+                    className={`shrink-0 whitespace-nowrap px-4 py-2 rounded-xl text-xs font-semibold transition-colors ${active ? 'bg-[#e5b93b] text-[#0b1320]' : 'bg-white/5 text-slate-500 hover:bg-white/10 border border-white/10'}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
         </div>
       </section>
 
-      <div className="max-w-7xl mx-auto px-6 py-10">
+      <div className={`max-w-7xl mx-auto px-6 py-10 ${mobileChatOpen ? 'p-0 min-h-[calc(100dvh-4rem)]' : ''}`}>
         {tab === 'overview' && <OverviewTab onNotify={notify} />}
         {tab === 'products' && <ProductsTab onNotify={notify} />}
         {tab === 'orders' && <OrdersTab />}
-        {tab === 'messages' && <MessagesTab />}
+        {tab === 'messages' && <MessagesTab mobileChatOpen={mobileChatOpen} setMobileChatOpen={setMobileChatOpen} />}
         {tab === 'members' && <MembersTab me={me} />}
       </div>
     </div>
@@ -704,7 +707,7 @@ function OrdersTab() {
   );
 }
 
-function MessagesTab() {
+function MessagesTab({ mobileChatOpen = false, setMobileChatOpen }: { mobileChatOpen?: boolean; setMobileChatOpen?: (v: boolean) => void }) {
   const [msgs, setMsgs] = useState<Message[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -717,6 +720,20 @@ function MessagesTab() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const open = msgs.find((m) => m.id === openId) ?? null;
+
+  useEffect(() => {
+    if (setMobileChatOpen && typeof window !== 'undefined') {
+      setMobileChatOpen(openId !== null && window.innerWidth < 768);
+    }
+  }, [openId, setMobileChatOpen]);
+
+  useEffect(() => {
+    if (open && scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [open]);
+
+  const isMobileChat = mobileChatOpen && typeof window !== 'undefined' && window.innerWidth < 768;
 
   const load = useCallback(async (): Promise<Message[] | null> => {
     try {
@@ -838,9 +855,9 @@ function MessagesTab() {
   const viewerRole = 'admin' as const;
 
   return (
-    <div className="w-full bg-white py-8">
-      <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[480px]">
-        <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
+    <div className={`w-full bg-white ${isMobileChat ? 'h-[calc(100dvh-4rem)] p-0' : 'py-8'}`}>
+      <div className={`flex flex-col md:flex-row gap-4 md:gap-6 ${isMobileChat ? 'h-full min-h-0' : 'h-[480px]'}`}>
+        <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden ${isMobileChat ? 'hidden' : ''}`}>
           <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-[#0b1320]">Inbox</h2>
           </div>
@@ -920,10 +937,10 @@ function MessagesTab() {
           </div>
         </div>
 
-        <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
+        <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden ${isMobileChat ? 'w-full h-full min-h-0 border-0 p-0 shadow-none rounded-none bg-transparent' : ''}`}>
           {open ? (
-            <div className="flex flex-col h-full min-h-0">
-              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <div className={`flex flex-col h-full min-h-0 ${isMobileChat ? 'h-full bg-transparent' : ''}`}>
+              <div className={`px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0 ${isMobileChat ? 'px-2 py-2 border-0 bg-transparent' : ''}`}>
                 <div className="flex items-center gap-2.5">
                   <button onClick={() => setOpenId(null)} className="p-2 rounded-lg hover:bg-white text-slate-500 hover:text-[#0b1320] transition-colors" title="Back to Inbox" aria-label="Back to Inbox">
                     <ArrowLeft className="h-4 w-4" />
@@ -959,7 +976,7 @@ function MessagesTab() {
                   </div>
                 );
               })()}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
+              <div className={`flex-1 overflow-y-auto p-4 space-y-4 ${isMobileChat ? 'p-2' : ''}`} ref={scrollRef}>
                 {allMessages(open).map((r) => {
                   const isViewer = r.senderRole === viewerRole;
                   return (
@@ -979,16 +996,16 @@ function MessagesTab() {
                   <p className="text-sm text-slate-500">No replies yet.</p>
                 )}
               </div>
-              <div className="border-t border-slate-200 p-4 bg-white shrink-0">
+              <div className={`border-t border-slate-200 p-4 bg-white shrink-0 ${isMobileChat ? 'border-t-0 p-2 bg-transparent' : ''}`}>
                 {open.status === 'closed' ? (
                   <div className="bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
                     This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
                   </div>
                 ) : (
                   <>
-                    <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex flex-col sm:flex-row gap-2">
-                      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={2} className="flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0" />
-                      <button type="submit" disabled={sending || !reply.trim()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
+                    <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className={`flex flex-col sm:flex-row gap-2 ${isMobileChat ? 'flex-row items-end gap-2' : ''}`}>
+                      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={2} className={`flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0 ${isMobileChat ? 'text-xs p-2' : ''}`} />
+                      <button type="submit" disabled={sending || !reply.trim()} className={`inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px] ${isMobileChat ? 'px-3 py-2 rounded-lg text-xs min-h-auto' : ''}`}>
                         {sending ? 'Sending…' : 'Send Reply'}
                       </button>
                     </form>
