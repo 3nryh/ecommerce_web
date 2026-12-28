@@ -97,7 +97,7 @@ export function AdminMessages() {
   const mobileChat = isMobile && openId !== null && open !== null;
 
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [open?.id, mobileChat]);
 
   const markRead = async (id: string) => {
@@ -193,7 +193,7 @@ export function AdminMessages() {
         })()}
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4" ref={scrollRef}>
           {[{ id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt }, ...open.replies]
-            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
             .map((r) => {
               const isAdmin = r.senderRole === 'admin';
               return (
@@ -344,7 +344,7 @@ export function AdminMessages() {
                 })()}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
                   {[{ id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt }, ...open.replies]
-                    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                     .map((r) => {
                       const isAdmin = r.senderRole === 'admin';
                       return (

@@ -41,7 +41,7 @@ export function Messages() {
   const mobileChat = isMobile && openThread !== null;
 
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [openThread?.id, mobileChat]);
 
   useEffect(() => {
@@ -168,7 +168,7 @@ export function Messages() {
             { id: `root-${openThread.id}`, senderRole: 'user' as const, body: openThread.message, createdAt: openThread.createdAt },
             ...openThread.replies,
           ]
-            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
             .map((r) => {
               const isAdmin = r.senderRole === 'admin';
               return (
@@ -393,7 +393,7 @@ export function Messages() {
                     { id: `root-${openThread.id}`, senderRole: 'user' as const, body: openThread.message, createdAt: openThread.createdAt },
                     ...openThread.replies,
                   ]
-                    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+                    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
                     .map((r) => {
                       const isAdmin = r.senderRole === 'admin';
                       return (
