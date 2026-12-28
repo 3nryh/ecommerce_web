@@ -404,7 +404,20 @@ const ensureSuspensionColumns = async () => {
   }
 };
 
-type SuspendInput = { suspendedUntil: string | null; suspensionReason?: string | null | undefined };
+type SuspendInput = {
+  suspendedUntil?: string | null | undefined;
+  suspensionReason?: string | null | undefined;
+  duration?: '24h' | '3d' | '7d' | '30d' | 'indefinite';
+  reason?: string;
+  unsuspend?: boolean;
+};
+
+const durationToUntil = (duration: '24h' | '3d' | '7d' | '30d' | 'indefinite') => {
+  if (duration === 'indefinite') return { suspendedUntil: null as string | null, indefinite: true };
+  const now = Date.now();
+  const mult = { '24h': 24, '3d': 72, '7d': 168, '30d': 720 }[duration] ?? 24;
+  return { suspendedUntil: new Date(now + mult * 60 * 60 * 1000).toISOString(), indefinite: false };
+};
 
 const suspendBlock = (u: { status?: string; suspendedUntil?: Date | string | null }) => {
   if (u.status !== 'suspended') return null;
@@ -447,12 +460,26 @@ export const suspendMember = async (actorUserId: string, targetUserId: string, i
     if (targetUserId === actorUserId) throw new AppError('You cannot suspend your own account', 400);
     const [target] = await tx.select().from(user).where(eq(user.id, targetUserId));
     if (!target) throw new AppError('Member not found', 404);
-    // Explicit clear request (suspendedUntil null) lifts any suspension.
-    if (input.suspendedUntil === null) {
+
+    // Explicit unsuspend request lifts any suspension.
+    if (input.unsuspend === true || input.suspendedUntil === null) {
       await tx.update(user).set({ status: 'active', suspendedUntil: null, suspensionReason: null, updatedAt: new Date() }).where(eq(user.id, targetUserId));
       await logAudit(tx, { actorUserId, action: 'user.unsuspend', entityType: 'user', entityId: targetUserId, afterJson: { status: 'active' } });
       return { ok: true, action: 'cleared' as const, member: null };
     }
+
+    // Duration-based input: convert to ISO timestamp.
+    let suspendedUntil: string | null = input.suspendedUntil ?? null;
+    let indefinite = input.suspendedUntil === 'indefinite';
+    let suspensionReason = input.suspensionReason ?? input.reason ?? null;
+
+    if (input.duration && !input.suspendedUntil) {
+      const converted = durationToUntil(input.duration);
+      suspendedUntil = converted.suspendedUntil;
+      indefinite = converted.indefinite;
+      suspensionReason = input.reason ?? null;
+    }
+
     const blocked = suspendBlock(target);
     if (blocked === 'expired') {
       await tx.update(user).set({ status: 'active', suspendedUntil: null, suspensionReason: null, updatedAt: new Date() }).where(eq(user.id, targetUserId));
@@ -461,18 +488,18 @@ export const suspendMember = async (actorUserId: string, targetUserId: string, i
     if (blocked !== null) {
       return { ok: true, action: 'already_suspended' as const, member: target };
     }
-    const indefinite = input.suspendedUntil === 'indefinite';
+
     const [updated] = await tx.update(user)
       .set({
         status: 'suspended',
-        suspendedUntil: indefinite ? null : input.suspendedUntil ? new Date(input.suspendedUntil) : null,
-        suspensionReason: input.suspensionReason ?? null,
+        suspendedUntil: indefinite ? null : suspendedUntil ? new Date(suspendedUntil) : null,
+        suspensionReason: suspensionReason ?? null,
         updatedAt: new Date(),
       })
       .where(eq(user.id, targetUserId))
       .returning();
     await logAudit(tx, { actorUserId, action: 'user.suspend', entityType: 'user', entityId: targetUserId, afterJson: { status: updated.status, suspendedUntil: updated.suspendedUntil, suspensionReason: updated.suspensionReason } });
-      return { ok: true, action: 'suspended' as const, member: updated };
+    return { ok: true, action: 'suspended' as const, member: updated };
   });
 };
 

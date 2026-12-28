@@ -40,8 +40,11 @@ import {
 const idParam = z.object({ id: z.string().uuid() });
 const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'refunded', 'cancelled']);
 const suspendInput = z.object({
-  suspendedUntil: z.string().nullable(),
-  suspensionReason: z.string().nullish(),
+  suspendedUntil: z.string().nullable().optional(),
+  suspensionReason: z.string().nullish().optional(),
+  duration: z.enum(['24h', '3d', '7d', '30d', 'indefinite']).optional(),
+  reason: z.string().optional(),
+  unsuspend: z.boolean().optional(),
 });
 
 export const adminRoutes = new Hono<AuthEnv>()
@@ -134,10 +137,10 @@ export const adminRoutes = new Hono<AuthEnv>()
   .patch(
     '/members/:id/role',
     zValidator('param', idParam),
-    zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
+    zValidator('json', z.object({ role: z.string().trim().toLowerCase().refine((r) => r === 'customer' || r === 'admin', { message: 'Invalid role' }) })),
     async (c) => {
       try {
-        return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role));
+        return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role as 'customer' | 'admin'));
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Server error';
         const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
@@ -148,10 +151,10 @@ export const adminRoutes = new Hono<AuthEnv>()
   .post(
     '/members/:id/role',
     zValidator('param', idParam),
-    zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
+    zValidator('json', z.object({ role: z.string().trim().toLowerCase().refine((r) => r === 'customer' || r === 'admin', { message: 'Invalid role' }) })),
     async (c) => {
       try {
-        return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role));
+        return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role as 'customer' | 'admin'));
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Server error';
         const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
