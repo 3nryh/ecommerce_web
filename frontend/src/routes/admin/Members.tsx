@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Search, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useUi } from '../../store/ui';
 import { useMe } from '../../hooks/useMe';
@@ -185,13 +185,13 @@ export function AdminMembers() {
       <button
         onClick={onClick}
         disabled={disabled}
-        className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap border md:py-1 md:text-xs ${color}`}
+        className={`px-2 py-1 text-[10px] font-semibold rounded-md whitespace-nowrap border md:px-2.5 md:py-1.5 md:text-[11px] md:rounded-lg ${color}`}
       >
         {label}
       </button>
     );
     return (
-      <div className="flex items-center gap-1.5 whitespace-nowrap">
+      <div className="flex items-center gap-1.5 flex-wrap md:whitespace-nowrap">
         {btn('Message', () => openMessage(u), saving.message[u.id], 'border border-slate-200 bg-white text-[#0b1320] hover:bg-slate-50 transition-colors')}
         {u.status === 'suspended' ? (
           btn('Unsuspend', () => toggleSuspend(u), saving.suspend[u.id], 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors')
@@ -202,7 +202,7 @@ export function AdminMembers() {
         <button
           onClick={() => requestDelete(u)}
           disabled={saving.delete[u.id]}
-          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap md:py-1 md:text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+          className="px-2 py-1 text-[10px] font-semibold rounded-md whitespace-nowrap md:px-2.5 md:py-1.5 md:text-[11px] md:rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
           title="Delete Account"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -286,9 +286,8 @@ export function AdminMembers() {
     <div className="space-y-5">
       {actionAlert}
       <div className="flex gap-4">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" aria-hidden="true" />
-          <input placeholder="Search members by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3" />
+        <div className="flex-1 min-w-[200px]">
+          <input placeholder="Search members by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3" />
         </div>
         <span className="self-baseline text-xs font-bold text-slate-500">{filtered.length} member(s)</span>
       </div>
