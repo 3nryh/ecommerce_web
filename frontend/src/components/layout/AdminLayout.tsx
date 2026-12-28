@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
-import { useEffect } from 'react';
+import { useMe } from '../../hooks/useMe';
+import { Spinner } from '../../components/ui/Spinner';
 import { Mail, ShoppingCart, Star, User, Video } from 'lucide-react';
 
 const NAV = [
@@ -12,21 +13,20 @@ const NAV = [
 
 export function AdminLayout() {
   const location = useLocation();
+  const { data: me, isPending } = useMe();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch(`${import.meta.env.VITE_API_URL ?? 'http://localhost:3000'}/api/me`, {
-          credentials: 'include',
-        });
-        if (!res.ok) {
-          window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname);
-        }
-      } catch {
-        window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname);
-      }
-    })();
-  }, [location.pathname]);
+  if (isPending) {
+    return (
+      <div className="bg-[#0b1320] min-h-screen flex items-center justify-center">
+        <Spinner />
+      </div>
+    );
+  }
+
+  if (!me || me.role !== 'admin') {
+    window.location.href = '/login?redirect=' + encodeURIComponent(location.pathname);
+    return null;
+  }
 
   return (
     <div className="bg-[#0b1320] min-h-screen flex flex-col">

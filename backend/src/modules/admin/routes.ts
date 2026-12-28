@@ -38,6 +38,7 @@ import {
 } from './schemas';
 
 const idParam = z.object({ id: z.string().uuid() });
+const memberIdParam = z.object({ id: z.string().min(1) });
 const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'refunded', 'cancelled']);
 const suspendInput = z.object({
   suspendedUntil: z.string().nullable().optional(),
@@ -136,7 +137,7 @@ export const adminRoutes = new Hono<AuthEnv>()
   .get('/members', async (c) => c.json(await listUsers()))
   .patch(
     '/members/:id/role',
-    zValidator('param', idParam),
+    zValidator('param', memberIdParam),
     zValidator('json', z.object({ role: z.string().trim().toLowerCase().refine((r) => r === 'customer' || r === 'admin', { message: 'Invalid role' }) })),
     async (c) => {
       try {
@@ -151,7 +152,7 @@ export const adminRoutes = new Hono<AuthEnv>()
   )
   .post(
     '/members/:id/role',
-    zValidator('param', idParam),
+    zValidator('param', memberIdParam),
     zValidator('json', z.object({ role: z.string().trim().toLowerCase().refine((r) => r === 'customer' || r === 'admin', { message: 'Invalid role' }) })),
     async (c) => {
       try {
@@ -166,7 +167,7 @@ export const adminRoutes = new Hono<AuthEnv>()
   )
   .post(
     '/members/:id/message',
-    zValidator('param', idParam),
+    zValidator('param', memberIdParam),
     zValidator('json', z.object({ body: z.string().min(1).max(5000) })),
     async (c) => {
       try {
@@ -181,7 +182,7 @@ export const adminRoutes = new Hono<AuthEnv>()
   )
   .patch(
     '/members/:id/suspend',
-    zValidator('param', idParam),
+    zValidator('param', memberIdParam),
     zValidator('json', suspendInput),
     async (c) => {
       try {
@@ -196,7 +197,7 @@ export const adminRoutes = new Hono<AuthEnv>()
   )
   .post(
     '/members/:id/suspend',
-    zValidator('param', idParam),
+    zValidator('param', memberIdParam),
     zValidator('json', suspendInput),
     async (c) => {
       try {
@@ -209,7 +210,7 @@ export const adminRoutes = new Hono<AuthEnv>()
       }
     },
   )
-  .delete('/members/:id', zValidator('param', idParam), async (c) => {
+  .delete('/members/:id', zValidator('param', memberIdParam), async (c) => {
     try {
       return c.json(await deleteMember(c.get('user').id, c.req.valid('param').id));
     } catch (err) {
@@ -219,10 +220,11 @@ export const adminRoutes = new Hono<AuthEnv>()
       return c.json({ error: message }, { status });
     }
   })
-  .post('/members/:id', zValidator('param', idParam), async (c) => {
+  .post('/members/:id', zValidator('param', memberIdParam), async (c) => {
     try {
       return c.json(await deleteMember(c.get('user').id, c.req.valid('param').id));
     } catch (err) {
+      console.error('[admin] delete error:', err);
       const message = err instanceof Error ? err.message : 'Server error';
       const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
       return c.json({ error: message }, { status });

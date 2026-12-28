@@ -13,7 +13,7 @@ export type AuditEntry = {
   meta?: unknown;
 };
 
-export async function logAudit(tx: Tx, entry: AuditEntry) {
+export async function logAudit(tx: Tx | typeof db, entry: AuditEntry) {
   await tx.insert(auditLogs).values({
     actorUserId: entry.actorUserId,
     action: entry.action,
