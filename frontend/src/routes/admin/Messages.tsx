@@ -101,9 +101,13 @@ export function AdminMessages() {
   }, [open?.id, mobileChat]);
 
   const markRead = async (id: string) => {
-    const response = await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
-    if (!response.ok) return;
-    setMessages((current) => current.map((m) => (m.id === id ? { ...m, unreadCount: 0 } : m)));
+    try {
+      const response = await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
+      if (!response.ok) return;
+      setMessages((current) => current.map((m) => (m.id === id ? { ...m, unreadCount: 0 } : m)));
+    } catch {
+      // swallow mark-read failures; they don't block the UI
+    }
   };
 
   const openThread = (id: string) => {
@@ -229,19 +233,20 @@ export function AdminMessages() {
   }
 
   return (
-    <div className="w-full bg-white">
-      <header className="w-full bg-[#0b1320] text-white border-b border-white/10">
+    <div className="w-full bg-white min-h-[100dvh] flex flex-col">
+      <header className="w-full bg-[#0b1320] text-white border-b border-white/10 shrink-0">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <p className="text-xs font-bold uppercase tracking-widest text-[#b4860b]">HBSTUDIO STORE COMMAND</p>
           <h1 className="text-2xl sm:text-3xl font-black">Messages</h1>
         </div>
       </header>
-      <div className="flex flex-col md:flex-row h-[460px] border border-slate-200 rounded-2xl overflow-hidden bg-white max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
-            <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+      <main className="flex-1 min-h-0 w-full">
+        <div className="flex flex-col md:flex-row h-full border-t border-slate-200 bg-white max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border-r border-slate-200 md:border border-slate-200 md:rounded-2xl md:shadow-sm`}>
+            <div className="p-4 border-b border-slate-200 shrink-0 flex items-center justify-between">
               <h2 className="font-bold text-[#0b1320]">Inbox</h2>
             </div>
-            <div className="overflow-y-auto divide-y divide-slate-100">
+            <div className="overflow-y-auto divide-y divide-slate-100 min-h-0">
               {messages.length === 0 ? (
                 <div className="p-6 text-center">
                   <Mail className="h-10 w-10 mx-auto mb-2 text-slate-300" />
@@ -296,7 +301,7 @@ export function AdminMessages() {
             </div>
           </div>
 
-          <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
+          <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border-t border-slate-200 md:border border-slate-200 md:rounded-2xl md:shadow-sm`}>
             {open ? (
               <div className="flex flex-col h-full min-h-0">
                 <div className="p-4 border-b border-slate-200 flex items-center gap-3">
@@ -379,6 +384,7 @@ export function AdminMessages() {
             )}
           </div>
         </div>
+      </main>
     </div>
   );
 }
