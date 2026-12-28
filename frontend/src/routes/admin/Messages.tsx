@@ -28,6 +28,18 @@ const PLACEHOLDER =
 
 const dateTime = (value: string) => new Date(value).toLocaleString();
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth < 768);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = () => setIsMobile(mq.matches);
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return isMobile;
+}
+
 export function AdminMessages() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +48,7 @@ export function AdminMessages() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const isMobile = useIsMobile();
   const scrollRef = useRef<HTMLDivElement>(null);
   const pollingInterval = useRef<number | null>(null);
 
@@ -81,10 +94,11 @@ export function AdminMessages() {
   }, [load]);
 
   const open = messages.find((m) => m.id === openId) ?? null;
+  const mobileChat = isMobile && openId !== null && open !== null;
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [open?.id]);
+  }, [open?.id, mobileChat]);
 
   const markRead = async (id: string) => {
     const response = await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
@@ -131,6 +145,88 @@ export function AdminMessages() {
 
   const showListOnMobile = openId === null;
   const showContentOnMobile = openId !== null;
+
+  if (mobileChat && open) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-white">
+        <header className="flex shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 py-2">
+          <button onClick={() => setOpenId(null)} className="-ml-1 rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-[#0b1320]" aria-label="Back to inbox">
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-bold text-[#0b1320]">{open.name}</p>
+              {open.status === 'closed' && (
+                <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
+              )}
+            </div>
+            <p className="truncate text-xs text-slate-500">{open.email}</p>
+          </div>
+          <button onClick={() => void deleteThread(open.id)} disabled={deleting === open.id} className="rounded-lg p-2 text-slate-400 transition-colors hover:text-rose-600" aria-label="Delete conversation">
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </header>
+        {open.productTitle && (() => {
+          const slug = open.productSlug || open.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || open.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+          return (
+            <div className="shrink-0 border-b border-slate-200 px-3 py-2">
+              <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 transition-colors hover:border-[#e5b93b]">
+                {open.productImage ? (
+                  <img src={open.productImage} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
+                ) : (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-100">
+                    <Mail className="h-4 w-4 text-slate-400" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-[#b47d11]">{open.productTitle}</p>
+                  {open.productPrice && <p className="text-xs text-slate-500">{formatPrice(Number(open.productPrice))}</p>}
+                </div>
+                <span className="ml-auto shrink-0 text-xs font-bold text-[#b47d11]">View →</span>
+              </a>
+            </div>
+          );
+        })()}
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 py-4" ref={scrollRef}>
+          {[{ id: `root-${open.id}`, senderRole: 'user' as const, body: open.message, createdAt: open.createdAt }, ...open.replies]
+            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+            .map((r) => {
+              const isAdmin = r.senderRole === 'admin';
+              return (
+                <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
+                  <p className="text-[10px] font-bold text-slate-500 uppercase">
+                    {isAdmin ? 'HBstudio' : 'Customer'} · {dateTime(r.createdAt)}
+                  </p>
+                  <div className={`max-w-[85%] ${isAdmin ? 'self-start' : 'self-end'}`}>
+                    <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#0b1320] text-white rounded-tl-none' : 'bg-[#e5b93b] text-[#0b1320] rounded-tr-none'}`}>
+                      {r.body}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+        {open.status === 'closed' ? (
+          <div className="shrink-0 border-t border-slate-200 bg-slate-50 px-3 py-3 text-center text-xs text-slate-500">
+            This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
+          </div>
+        ) : (
+          <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex shrink-0 items-center gap-2 border-t border-slate-200 bg-white px-3 py-2">
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Type your reply…"
+              rows={1}
+              className="min-h-0 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm leading-relaxed text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0"
+            />
+            <button type="submit" disabled={sending || !draft.trim()} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e5b93b] text-[#0b1320] transition-colors hover:bg-[#d4a72c] disabled:opacity-50" aria-label="Send reply">
+              {sending ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0b1320]/30 border-t-[#0b1320]" /> : <Send className="h-4 w-4" />}
+            </button>
+          </form>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="w-full bg-white">
