@@ -242,7 +242,7 @@ export function AdminMessages() {
       </header>
       <main className="flex-1 min-h-0 w-full">
         <div className="flex flex-col md:flex-row h-full border-t border-slate-200 bg-white max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border-r border-slate-200 md:border border-slate-200 md:rounded-2xl md:shadow-sm`}>
+          <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 h-full bg-white border-r border-slate-200 md:border border-slate-200 md:shadow-sm pb-4`}>
             <div className="p-4 border-b border-slate-200 shrink-0 flex items-center justify-between">
               <h2 className="font-bold text-[#0b1320]">Inbox</h2>
             </div>
