@@ -257,6 +257,25 @@ export const listAllOrders = async () => {
     .orderBy(desc(orders.createdAt));
 };
 
+export const getAdminOrder = async (id: string) => {
+  const [order] = await db.select().from(orders).where(eq(orders.id, id));
+  if (!order) throw new Error('Order not found');
+  const items = await db
+    .select({
+      id: orderItems.id,
+      productId: orderItems.productId,
+      title: orderItems.title,
+      unitPriceKobo: orderItems.unitPriceKobo,
+      quantity: orderItems.quantity,
+      media: products.media,
+    })
+    .from(orderItems)
+    .leftJoin(products, eq(orderItems.productId, products.id))
+    .where(eq(orderItems.orderId, id));
+  const [u] = await db.select({ id: user.id, name: user.name, email: user.email }).from(user).where(eq(user.id, order.userId));
+  return { order, items, customer: u ?? null };
+};
+
 export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
   setOrderStatus(id, status, actorUserId);
 

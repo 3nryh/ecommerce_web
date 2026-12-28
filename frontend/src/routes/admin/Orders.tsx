@@ -1,21 +1,57 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
 import { Spinner } from '../../components/ui/Spinner';
+import { Search, RefreshCw, Copy, Check, X } from 'lucide-react';
 
 type Order = {
   id: string;
+  userId: string;
   status: string;
   totalKobo: number;
+  shipping: unknown;
+  note: string | null;
   createdAt: string;
+  updatedAt: string;
+  itemCount: number;
 };
+
+type OrderDetail = {
+  order: Omit<Order, 'itemCount'>;
+  items: { id: string; productId: string | null; title: string; unitPriceKobo: number; quantity: number; media: unknown }[];
+  customer: { id: string; name: string; email: string } | null;
+};
+
+const STATUSES = ['all', 'pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed', 'refunded'];
+
+const badgeClass = (s: string) => {
+  switch (s) {
+    case 'pending': return 'bg-amber-100 text-amber-700';
+    case 'paid': return 'bg-emerald-100 text-emerald-700';
+    case 'shipped': return 'bg-blue-100 text-blue-700';
+    case 'delivered': return 'bg-green-100 text-green-700';
+    case 'cancelled':
+    case 'failed': return 'bg-rose-100 text-rose-700';
+    case 'refunded': return 'bg-slate-200 text-slate-700';
+    default: return 'bg-slate-100 text-slate-600';
+  }
+};
+
+const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString()}`;
 
 export function AdminOrders() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [toast, setToast] = useState<string | null>(null);
+  const [detail, setDetail] = useState<OrderDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
-  async function load() {
-    setLoading(true);
+  async function load(isRefresh = false) {
+    if (isRefresh) setRefreshing(true); else setLoading(true);
     setError(null);
     try {
       const response = await api.admin.orders.$get();
@@ -25,60 +61,163 @@ export function AdminOrders() {
       setError(e instanceof Error ? e.message : 'Unable to load orders');
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }
 
-  useEffect(() => {
-    void load();
-  }, []);
+  useEffect(() => { void load(); }, []);
 
   async function update(id: string, status: string) {
-    const response = await api.admin.orders[':id'].status.$patch({
-      param: { id },
-      json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' },
-    });
-    if (!response.ok) return;
-    setOrders((current) => current.map((order) => (order.id === id ? { ...order, status } : order)));
+    const response = await api.admin.orders[':id'].status.$patch({ param: { id }, json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' | 'refunded' } });
+    if (!response.ok) { setError('Failed to update status'); return; }
+    setOrders((cur) => cur.map((o) => (o.id === id ? { ...o, status } : o)));
+    setToast(`Order #${id.slice(0, 8)} updated to ${status}`);
+    setTimeout(() => setToast(null), 3000);
   }
 
+  async function openDetail(id: string) {
+    setDetailLoading(true);
+    try {
+      const res = await api.admin.orders[':id'].$get({ param: { id } });
+      if (res.ok) setDetail(await res.json());
+    } finally {
+      setDetailLoading(false);
+    }
+  }
+
+  function copyId(id: string) {
+    navigator.clipboard?.writeText(id);
+    setCopied(id);
+    setTimeout(() => setCopied(null), 1500);
+  }
+
+  const filtered = orders.filter((o) => {
+    if (statusFilter !== 'all' && o.status !== statusFilter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      if (!o.id.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+
+  const total = orders.length;
+  const pending = orders.filter((o) => o.status === 'pending').length;
+  const revenue = orders.filter((o) => o.status === 'paid' || o.status === 'delivered').reduce((s, o) => s + o.totalKobo, 0);
+  const cancelled = orders.filter((o) => o.status === 'cancelled' || o.status === 'failed').length;
+
+  if (loading) return <Spinner />;
+  if (error) return <p className="text-red-600">{error}</p>;
+
   return (
-    <div className="space-y-4 p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-black">Orders</h1>
-        <button onClick={() => void load()} className="underline">Refresh</button>
+    <div className="space-y-6 p-4 sm:p-6 lg:p-8">
+      {toast && <div className="fixed top-4 right-4 z-50 rounded-xl bg-[#0b1320] text-white px-4 py-2 text-sm shadow-lg">{toast}</div>}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black">{total}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Pending</p><p className="text-2xl font-black text-amber-600">{pending}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Paid Revenue</p><p className="text-2xl font-black text-emerald-600">{naira(revenue)}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Cancelled/Failed</p><p className="text-2xl font-black text-rose-600">{cancelled}</p></div>
       </div>
-      {loading && <Spinner />}
-      {error && <p className="text-red-600">{error}</p>}
-      <div className="overflow-x-auto">
+
+      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by Order ID or customer…" className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div className="flex gap-2 flex-wrap">
+          {STATUSES.map((s) => (
+            <button key={s} onClick={() => setStatusFilter(s)} className={`px-3 py-1.5 rounded-full text-xs font-bold ${statusFilter === s ? 'bg-[#0b1320] text-white' : 'bg-slate-100 text-slate-600'}`}>{s}</button>
+          ))}
+        </div>
+        <button onClick={() => void load(true)} disabled={refreshing} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold">
+          <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
+        </button>
+      </div>
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full text-left text-sm">
-          <thead>
-            <tr className="border-b">
-              <th className="p-2">Order</th>
-              <th className="p-2">Total</th>
-              <th className="p-2">Status</th>
-              <th className="p-2">Update</th>
+          <thead className="bg-slate-50">
+            <tr>
+              <th className="p-3">Order</th>
+              <th className="p-3">Total</th>
+              <th className="p-3">Status</th>
+              <th className="p-3">Update</th>
+              <th className="p-3">Details</th>
             </tr>
           </thead>
           <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="border-b">
-                <td className="p-2 font-mono">{order.id.slice(0, 8)}</td>
-                <td className="p-2">₦{(order.totalKobo / 100).toLocaleString()}</td>
-                <td className="p-2">{order.status}</td>
-                <td className="p-2">
-                  <select value={order.status} onChange={(e) => void update(order.id, e.target.value)} className="border p-1">
-                    <option value="pending">pending</option>
-                    <option value="paid">paid</option>
-                    <option value="shipped">shipped</option>
-                    <option value="delivered">delivered</option>
-                    <option value="cancelled">cancelled</option>
+            {filtered.map((order) => (
+              <tr key={order.id} className="border-t hover:bg-slate-50">
+                <td className="p-3 font-mono text-xs">
+                  <span className="inline-flex items-center gap-1">
+                    {order.id.slice(0, 8)}
+                    <button onClick={() => copyId(order.id)} className="text-slate-400 hover:text-[#0b1320]" aria-label="Copy ID">
+                      {copied === order.id ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                    </button>
+                  </span>
+                </td>
+                <td className="p-3">{naira(order.totalKobo)}</td>
+                <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(order.status)}`}>{order.status}</span></td>
+                <td className="p-3">
+                  <select value={order.status} onChange={(e) => void update(order.id, e.target.value)} className={`rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold ${badgeClass(order.status)}`}>
+                    {['pending','paid','shipped','delivered','cancelled','failed','refunded'].map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
+                </td>
+                <td className="p-3">
+                  <button onClick={() => void openDetail(order.id)} className="text-xs font-bold text-[#b47d11] hover:underline">View Details</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      {detail && (
+        <div className="fixed inset-0 z-50 flex">
+          <div className="flex-1 bg-black/40" onClick={() => setDetail(null)} />
+          <div className="w-full max-w-md bg-white h-full overflow-y-auto p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-black">Order Details</h2>
+              <button onClick={() => setDetail(null)}><X className="h-5 w-5" /></button>
+            </div>
+            <p className="font-mono text-xs text-slate-500 mb-4">{detail.order.id}</p>
+            <div className="space-y-3">
+              <div>
+                <p className="text-xs font-bold text-slate-500">Customer</p>
+                {detail.customer ? (
+                  <a href="/admin/members" className="text-sm font-bold text-[#b47d11] hover:underline">{detail.customer.name} ({detail.customer.email})</a>
+                ) : (
+                  <p className="text-sm">{detail.order.userId}</p>
+                )}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500">Status</p>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(detail.order.status)}`}>{detail.order.status}</span>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500">Total</p>
+                <p className="text-sm font-bold">{naira(detail.order.totalKobo)}</p>
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-500 mb-2">Items</p>
+                <div className="space-y-2">
+                  {detail.items.map((it) => (
+                    <a key={it.id} href="/admin/products" className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b]">
+                      <div className="w-10 h-10 rounded-lg bg-slate-100 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-bold truncate">{it.title}</p>
+                        <p className="text-xs text-slate-500">Qty {it.quantity} · {naira(it.unitPriceKobo)}</p>
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+              <button onClick={() => { window.location.href = '/admin/messages'; }} className="w-full mt-4 rounded-xl bg-[#e5b93b] px-4 py-2 text-sm font-bold text-[#0b1320]">Message Customer</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {detailLoading && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20"><Spinner /></div>}
     </div>
   );
 }

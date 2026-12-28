@@ -10,6 +10,7 @@ import {
   createProduct,
   deleteMember,
   getOverview,
+  getAdminOrder,
   closeMessage,
   listAdminCollections,
   listAdminProducts,
@@ -86,6 +87,7 @@ export const adminRoutes = new Hono<AuthEnv>()
     c.json(await softDeleteCollection(c.get('user').id, c.req.valid('param').id)),
   )
   .get('/orders', async (c) => c.json(await listAllOrders()))
+  .get('/orders/:id', zValidator('param', idParam), async (c) => c.json(await getAdminOrder(c.req.valid('param').id)))
   .patch(
     '/orders/:id/status',
     zValidator('param', idParam),
