@@ -1004,9 +1004,9 @@ function MessagesTab({ mobileChatOpen = false, setMobileChatOpen }: { mobileChat
                 ) : (
                   <>
                     <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className={`flex flex-col sm:flex-row gap-2 ${isMobileChat ? 'flex-row items-end gap-2' : ''}`}>
-                      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={2} className={`flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0 ${isMobileChat ? 'text-xs p-2' : ''}`} />
-                      <button type="submit" disabled={sending || !reply.trim()} className={`inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px] ${isMobileChat ? 'px-3 py-2 rounded-lg text-xs min-h-auto' : ''}`}>
-                        {sending ? 'Sending…' : 'Send Reply'}
+                      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={isMobileChat ? 1 : 2} className={`flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0 ${isMobileChat ? 'text-xs p-2 min-h-0' : ''}`} />
+                      <button type="submit" disabled={sending || !reply.trim()} className={`inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px] ${isMobileChat ? 'px-3 py-1.5 rounded-full text-xs min-h-0 h-8 shrink-0' : ''}`}>
+                        {isMobileChat ? (sending ? '…' : 'Send') : (sending ? 'Sending…' : 'Send Reply')}
                       </button>
                     </form>
                     {replyError && (
