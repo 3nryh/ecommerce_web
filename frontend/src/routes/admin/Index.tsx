@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  AlertTriangle,
   ChevronRight,
   Mail,
   Plus,
@@ -1021,6 +1022,9 @@ function MembersTab({ me }: { me: Me }) {
   const [suspendDraft, setSuspendDraft] = useState<{ duration: '24h' | '3d' | '7d' | '30d' | 'indefinite'; reason: string }>({ duration: '24h', reason: '' });
   const [messageDraft, setMessageDraft] = useState('');
   const notify = useUi((s) => s.notify);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const dismissActionError = () => setActionError(null);
 
   const setSavingFlag = (key: 'role' | 'suspend' | 'delete' | 'message', id: string | null, value: boolean) => {
     setSaving((prev) => {
@@ -1060,7 +1064,13 @@ function MembersTab({ me }: { me: Me }) {
       if (res.ok) {
         setUsers(users.map((x) => (x.id === u.id ? { ...x, role: newRole } : x)));
         notify(`Role updated to ${newRole}`);
-      } else { setError('Failed to update role.'); }
+      } else {
+        const err = (await res.json().catch(() => ({})) as { error?: string });
+        setActionError(String(err.error ?? `Role update failed (${res.status})`));
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Role update failed';
+      setActionError(message);
     } finally { setSavingFlag('role', u.id, false); }
   };
 
@@ -1090,7 +1100,13 @@ function MembersTab({ me }: { me: Me }) {
         await loadUsers();
         setSuspendOpen(null);
         notify(u.status === 'suspended' ? 'Suspension lifted' : 'Member suspended');
-      } else { setError('Failed to suspend member.'); }
+      } else {
+        const err = (await res.json().catch(() => ({})) as { error?: string });
+        setActionError(String(err.error ?? `Suspend failed (${res.status})`));
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Suspend failed';
+      setActionError(message);
     } finally { setSavingFlag('suspend', u.id, false); }
   };
 
@@ -1128,7 +1144,13 @@ function MembersTab({ me }: { me: Me }) {
         setUsers(users.filter((x) => x.id !== id));
         setDeleteConfirmId(null);
         notify('Account deleted');
-      } else { setError('Failed to delete account.'); }
+      } else {
+        const err = (await res.json().catch(() => ({})) as { error?: string });
+        setActionError(String(err.error ?? `Delete failed (${res.status})`));
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Delete failed';
+      setActionError(message);
     } finally { setSavingFlag('delete', id, false); }
   };
 
@@ -1172,8 +1194,12 @@ function MembersTab({ me }: { me: Me }) {
       api.admin.members[':id'].suspend.$patch({ param: { id: u.id }, json: { suspendedUntil: null, suspensionReason: null } })
         .then(async (res) => {
           if (res.ok) { await loadUsers(); notify('Suspension lifted'); }
-          else { setError('Failed to unsuspend member.'); }
+          else {
+            const err = (await res.json().catch(() => ({})) as { error?: string });
+            setActionError(String(err.error ?? `Unsuspend failed (${res.status})`));
+          }
         })
+        .catch((err) => setActionError(err instanceof Error ? err.message : 'Unsuspend failed'))
         .finally(() => setSavingFlag('suspend', u.id, false));
     } else {
       openSuspend(u);
@@ -1182,6 +1208,19 @@ function MembersTab({ me }: { me: Me }) {
 
   if (loading) return <Spinner />;
   if (error) return <div className="py-16 text-center">{error}</div>;
+
+  const actionAlert = actionError ? (
+    <div className="mb-4 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 animate-in fade-in slide-in-from-top-2 duration-200">
+      <div className="flex-shrink-0"><AlertTriangle className="h-5 w-5 text-red-600" /></div>
+      <div className="flex-1">
+        <p className="font-bold text-[#0b1320] text-sm">Action failed</p>
+        <p className="text-xs text-red-700">{actionError}</p>
+      </div>
+      <button onClick={dismissActionError} className="rounded-md p-1.5 text-red-500 hover:bg-red-100 transition-colors" aria-label="Dismiss">
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  ) : null;
 
   const roleChip = (u: Member) => (
     <span className={`rounded-full px-2 py-0.5 text-xs font-bold border ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>{u.role}</span>
@@ -1222,6 +1261,7 @@ function MembersTab({ me }: { me: Me }) {
 
   return (
     <div className="space-y-5">
+      {actionAlert}
       <div className="flex gap-4">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />

@@ -1,3 +1,4 @@
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
@@ -121,13 +122,29 @@ export const adminRoutes = new Hono<AuthEnv>()
     '/members/:id/role',
     zValidator('param', idParam),
     zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
-    async (c) => c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role)),
+    async (c) => {
+      try {
+        return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
   )
   .post(
     '/members/:id/role',
     zValidator('param', idParam),
     zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
-    async (c) => c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role)),
+    async (c) => {
+      try {
+        return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
   )
   .post(
     '/members/:id/message',
@@ -139,17 +156,45 @@ export const adminRoutes = new Hono<AuthEnv>()
     '/members/:id/suspend',
     zValidator('param', idParam),
     zValidator('json', suspendInput),
-    async (c) => c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+    async (c) => {
+      try {
+        return c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json')));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
   )
   .post(
     '/members/:id/suspend',
     zValidator('param', idParam),
     zValidator('json', suspendInput),
-    async (c) => c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+    async (c) => {
+      try {
+        return c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json')));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
   )
-  .delete('/members/:id', zValidator('param', idParam), async (c) =>
-    c.json(await deleteMember(c.get('user').id, c.req.valid('param').id)),
-  )
-  .post('/members/:id', zValidator('param', idParam), async (c) =>
-    c.json(await deleteMember(c.get('user').id, c.req.valid('param').id)),
-  );
+  .delete('/members/:id', zValidator('param', idParam), async (c) => {
+    try {
+      return c.json(await deleteMember(c.get('user').id, c.req.valid('param').id));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Server error';
+      const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+      return c.json({ error: message }, { status });
+    }
+  })
+  .post('/members/:id', zValidator('param', idParam), async (c) => {
+    try {
+      return c.json(await deleteMember(c.get('user').id, c.req.valid('param').id));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Server error';
+      const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+      return c.json({ error: message }, { status });
+    }
+  });
