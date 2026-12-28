@@ -395,6 +395,15 @@ export const updateUserRole = (actorUserId: string, targetUserId: string, role: 
     return { ok: true, member: updated };
   });
 
+const ensureSuspensionColumns = async () => {
+  try {
+    await db.execute(sql`ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "suspended_until" timestamp with time zone`);
+    await db.execute(sql`ALTER TABLE "user" ADD COLUMN IF NOT EXISTS "suspension_reason" text`);
+  } catch {
+    // columns may already exist; migrations handle the rest
+  }
+};
+
 type SuspendInput = { suspendedUntil: string | null; suspensionReason?: string | null | undefined };
 
 const suspendBlock = (u: { status?: string; suspendedUntil?: Date | string | null }) => {
@@ -432,8 +441,9 @@ export const sendMemberMessage = (actorUserId: string, targetUserId: string, bod
     return { threadId: thread.id, reply };
   });
 
-export const suspendMember = (actorUserId: string, targetUserId: string, input: SuspendInput) =>
-  db.transaction(async (tx) => {
+export const suspendMember = async (actorUserId: string, targetUserId: string, input: SuspendInput) => {
+  await ensureSuspensionColumns();
+  return db.transaction(async (tx) => {
     if (targetUserId === actorUserId) throw new AppError('You cannot suspend your own account', 400);
     const [target] = await tx.select().from(user).where(eq(user.id, targetUserId));
     if (!target) throw new AppError('Member not found', 404);
@@ -464,6 +474,7 @@ export const suspendMember = (actorUserId: string, targetUserId: string, input: 
     await logAudit(tx, { actorUserId, action: 'user.suspend', entityType: 'user', entityId: targetUserId, afterJson: { status: updated.status, suspendedUntil: updated.suspendedUntil, suspensionReason: updated.suspensionReason } });
       return { ok: true, action: 'suspended' as const, member: updated };
   });
+};
 
 export const deleteMember = (actorUserId: string, targetUserId: string) =>
   db.transaction(async (tx) => {

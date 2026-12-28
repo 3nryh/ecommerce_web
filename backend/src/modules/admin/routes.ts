@@ -124,6 +124,12 @@ export const adminRoutes = new Hono<AuthEnv>()
     async (c) => c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role)),
   )
   .post(
+    '/members/:id/role',
+    zValidator('param', idParam),
+    zValidator('json', z.object({ role: z.enum(['customer', 'admin']) })),
+    async (c) => c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role)),
+  )
+  .post(
     '/members/:id/message',
     zValidator('param', idParam),
     zValidator('json', z.object({ body: z.string().min(1).max(5000) })),
@@ -135,6 +141,15 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('json', suspendInput),
     async (c) => c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
   )
+  .post(
+    '/members/:id/suspend',
+    zValidator('param', idParam),
+    zValidator('json', suspendInput),
+    async (c) => c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
+  )
   .delete('/members/:id', zValidator('param', idParam), async (c) =>
+    c.json(await deleteMember(c.get('user').id, c.req.valid('param').id)),
+  )
+  .post('/members/:id', zValidator('param', idParam), async (c) =>
     c.json(await deleteMember(c.get('user').id, c.req.valid('param').id)),
   );

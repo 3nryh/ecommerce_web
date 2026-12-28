@@ -2,11 +2,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
-  Ban,
   ChevronRight,
-  Clock,
-  Crown,
-  MessageSquare,
+  Mail,
   Plus,
   Search,
   ShoppingCart,
@@ -850,12 +847,12 @@ function MessagesTab() {
 
   return (
     <div className="w-full min-h-screen bg-slate-50">
-      <div className="flex flex-col md:flex-row h-[460px] border border-slate-200 rounded-2xl overflow-hidden bg-white">
-        <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
-          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 h-[460px]">
+        <div className={`${showListOnMobile ? 'block' : 'hidden'} md:col-span-4 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col`}>
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-[#0b1320]">Inbox</h2>
           </div>
-          <div className="overflow-y-auto divide-y divide-slate-100">
+          <div className="overflow-y-auto divide-y divide-slate-100 flex-1 min-h-0">
             {msgs.length === 0 ? (
               <div className="p-6 text-center">
                 <p className="text-sm text-slate-500">No messages.</p>
@@ -863,15 +860,30 @@ function MessagesTab() {
             ) : (
               msgs.map((m) => {
                 const hasUnread = unreadCount(m) > 0;
+                const isProduct = !!m.productTitle;
                 return (
                   <div key={m.id} className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === m.id ? 'bg-amber-50/60' : ''}`}>
-                    <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openThread(m.id)}>
-                      <p className="font-bold text-[#0b1320] text-sm truncate">{m.name}</p>
-                      {m.productTitle && <p className="text-[10px] font-bold text-[#b47d11] truncate">{m.productTitle}</p>}
-                      <p className="text-xs text-slate-500 line-clamp-2 mt-1">{latestSnippet(m)}</p>
-                      <p className="text-[10px] text-slate-400 mt-1">{new Date(latestTime(m)).toLocaleString()}</p>
+                    <div className="flex items-start gap-2 mb-1">
+                      {isProduct && m.productImage ? (
+                        <img
+                          src={m.productImage}
+                          alt=""
+                          className="w-9 h-9 rounded-lg object-cover shrink-0"
+                          onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }}
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-lg bg-slate-100 shrink-0 flex items-center justify-center">
+                          <Mail className="h-4 w-4 text-slate-400" />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openThread(m.id)}>
+                        <p className="font-bold text-[#0b1320] text-sm truncate">{m.name}</p>
+                        {m.productTitle && <p className="text-[10px] font-bold text-[#b47d11] truncate">{m.productTitle}</p>}
+                        <p className="text-xs text-slate-500 line-clamp-2 mt-1">{latestSnippet(m)}</p>
+                        <p className="text-[10px] text-slate-400 mt-1">{new Date(latestTime(m)).toLocaleString()}</p>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 mt-2">
                       {hasUnread && <span className="w-6 h-6 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{unreadCount(m)}</span>}
                       <button onClick={(e) => { e.stopPropagation(); void deleteThread(m.id); }} disabled={deleting === m.id} className="p-1.5 text-slate-400 hover:text-red-600 transition-colors" aria-label="Delete conversation">
                         <Trash2 className="h-4 w-4" />
@@ -884,10 +896,10 @@ function MessagesTab() {
           </div>
         </div>
 
-        <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
+        <div className={`${showContentOnMobile ? 'block' : 'hidden'} md:col-span-8 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col`}>
           {open ? (
             <div className="flex flex-col h-full min-h-0">
-              <div className="p-4 border-b border-slate-200 flex items-center gap-3">
+              <div className="p-4 border-b border-slate-200 flex items-center gap-3 shrink-0">
                 <button onClick={() => setOpenId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors" title="Back to Inbox" aria-label="Back to Inbox">
                   <ArrowLeft className="h-4 w-4" />
                 </button>
@@ -904,7 +916,7 @@ function MessagesTab() {
               {open.productTitle && (() => {
                 const slug = open.productSlug || open.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || open.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
                 return (
-                  <div className="px-4 py-3 border-b border-slate-200">
+                  <div className="px-4 py-3 border-b border-slate-200 shrink-0">
                     <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer">
                       {open.productImage ? (
                         <img src={open.productImage} alt="" className="w-10 h-10 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
@@ -942,7 +954,7 @@ function MessagesTab() {
                   <p className="text-sm text-slate-500">No replies yet.</p>
                 )}
               </div>
-              <div className="border-t border-slate-200 p-4 bg-white">
+              <div className="border-t border-slate-200 p-4 bg-white shrink-0">
                 {open.status === 'closed' ? (
                   <div className="bg-slate-50 border-t border-slate-200 p-4 text-center text-xs text-slate-500">
                     This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
@@ -958,14 +970,18 @@ function MessagesTab() {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col h-full min-h-0 items-center justify-center text-center p-8">
+            <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
               {msgs.length === 0 ? (
                 <>
+                  <Mail className="h-12 w-12 mb-3 opacity-30 text-slate-300" />
                   <p className="font-bold text-[#0b1320] text-sm">No messages yet.</p>
+                  <p className="mt-1 text-xs text-slate-500">Inquire on any product or use our Contact form to start a chat.</p>
                 </>
               ) : (
                 <>
-                  <p className="font-bold text-[#0b1320] text-sm">Select a conversation to view messages and reply</p>
+                  <Mail className="h-12 w-12 mb-3 opacity-30 text-slate-300" />
+                  <p className="font-bold text-[#0b1320] text-sm">Select a conversation</p>
+                  <p className="mt-1 text-xs text-slate-500">Click a conversation on the left to view messages and reply.</p>
                 </>
               )}
             </div>
@@ -1103,52 +1119,33 @@ function MembersTab({ me }: { me: Me }) {
     if (isSelf(u)) {
       return <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">You</span>;
     }
+    const btn = (label: string, onClick: () => void, disabled: boolean, color: string) => (
+      <button
+        onClick={onClick}
+        disabled={disabled}
+        className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap border md:py-1 md:text-xs ${color}`}
+      >
+        {label}
+      </button>
+    );
     return (
       <div className="flex items-center gap-1.5 whitespace-nowrap">
-      <button
-        onClick={() => openMessage(u)}
-        disabled={saving.message[u.id]}
-        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
-        title="Message"
-      >
-        <MessageSquare className="h-3.5 w-3.5" /> Message
-      </button>
-      {u.status === 'suspended' ? (
+        {btn('Message', () => openMessage(u), saving.message[u.id], 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors')}
+        {u.status === 'suspended' ? (
+          btn('Unsuspend', () => toggleSuspend(u), saving.suspend[u.id], 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors')
+        ) : (
+          btn('Suspend', () => openSuspend(u), saving.suspend[u.id], 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors')
+        )}
+        {btn(u.role === 'admin' ? 'Revoke' : 'Make Admin', () => toggleRole(u), saving.role[u.id], u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]')}
         <button
-          onClick={() => toggleSuspend(u)}
-          disabled={saving.suspend[u.id]}
-          className="px-2 py-1.5 rounded-lg text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors"
-          title="Unsuspend"
+          onClick={() => requestDelete(u)}
+          disabled={saving.delete[u.id]}
+          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap md:py-1 md:text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+          title="Delete Account"
         >
-          <Clock className="h-3.5 w-3.5" /> Unsuspend
+          <Trash2 className="h-3.5 w-3.5" />
         </button>
-      ) : (
-        <button
-          onClick={() => openSuspend(u)}
-          disabled={saving.suspend[u.id]}
-          className="px-2 py-1.5 rounded-lg text-xs font-bold border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors whitespace-nowrap"
-          title="Suspend"
-        >
-          <Ban className="h-3.5 w-3.5" /> Suspend
-        </button>
-      )}
-      <button
-        onClick={() => toggleRole(u)}
-        disabled={saving.role[u.id]}
-        className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
-        title={u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
-      >
-        {u.role === 'admin' ? <><Crown className="h-3.5 w-3.5 mr-1" />Revoke</> : <><Crown className="h-3.5 w-3.5 mr-1" />Make Admin</>}
-      </button>
-      <button
-        onClick={() => requestDelete(u)}
-        disabled={saving.delete[u.id]}
-        className="px-2 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors whitespace-nowrap"
-        title="Delete Account"
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </button>
-    </div>
+      </div>
     );
   };
 
