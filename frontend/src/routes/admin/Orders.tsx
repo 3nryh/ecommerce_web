@@ -21,7 +21,7 @@ type OrderDetail = {
   customer: { id: string; name: string; email: string } | null;
 };
 
-const STATUSES = ['all', 'pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed', 'refunded'];
+const STATUSES = ['all', 'pending', 'paid', 'shipped', 'delivered', 'failed'];
 
 const badgeClass = (s: string) => {
   switch (s) {
@@ -68,7 +68,7 @@ export function AdminOrders() {
   useEffect(() => { void load(); }, []);
 
   async function update(id: string, status: string) {
-    const response = await api.admin.orders[':id'].status.$patch({ param: { id }, json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' | 'refunded' } });
+    const response = await api.admin.orders[':id'].status.$patch({ param: { id }, json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' } });
     if (!response.ok) { setError('Failed to update status'); return; }
     setOrders((cur) => cur.map((o) => (o.id === id ? { ...o, status } : o)));
     setToast(`Order #${id.slice(0, 8)} updated to ${status}`);
@@ -160,7 +160,7 @@ export function AdminOrders() {
                 <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(order.status)}`}>{order.status}</span></td>
                 <td className="p-3">
                   <select value={order.status} onChange={(e) => void update(order.id, e.target.value)} className={`rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold ${badgeClass(order.status)}`}>
-                    {['pending','paid','shipped','delivered','cancelled','failed','refunded'].map((s) => <option key={s} value={s}>{s}</option>)}
+                    {['pending','paid','shipped','delivered','failed'].map((s) => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </td>
                 <td className="p-3">

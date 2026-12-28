@@ -594,7 +594,7 @@ function OrdersTab() {
   };
   const filtered = orders.filter((o) => matchStatus(o) && (o.shipping?.fullName?.toLowerCase().includes(q.toLowerCase()) || o.id.slice(0, 8).includes(q.toUpperCase())));
 
-  const setStatus = async (id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') => {
+  const setStatus = async (id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered') => {
     const res = await api.admin.orders[':id'].status.$patch({ param: { id }, json: { status } });
     if (res.ok) {
       const updated: Order = (await res.json()) as unknown as Order;
@@ -690,8 +690,7 @@ function OrdersTab() {
                   )}
                   {drawer.status === 'pending' && (
                     <>
-                      <button onClick={() => setStatus(drawer.id, 'shipped')} className="rounded-lg bg-[#e5b93b] px-4 py-2 font-bold text-[#0b1320] hover:bg-[#d4a72c] mr-2">Dispatch Order (Mark In Delivery)</button>
-                      <button onClick={() => setStatus(drawer.id, 'cancelled')} className="rounded-lg border border-red-200 px-4 py-2 font-bold text-red-600 hover:bg-red-50">Mark as Failed</button>
+<button onClick={() => setStatus(drawer.id, 'shipped')} className="rounded-lg bg-[#e5b93b] px-4 py-2 font-bold text-[#0b1320] hover:bg-[#d4a72c] mr-2">Dispatch Order (Mark In Delivery)</button>
                     </>
                   )}
                   {drawer.status === 'shipped' && (
