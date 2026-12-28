@@ -212,7 +212,15 @@ export function AdminOrders() {
                   ))}
                 </div>
               </div>
-              <button onClick={() => { window.location.href = '/admin/messages'; }} className="w-full mt-4 rounded-xl bg-[#e5b93b] px-4 py-2 text-sm font-bold text-[#0b1320]">Message Customer</button>
+<div className="flex gap-2 mt-4">
+              {detail.order.status === 'paid' && (
+                <button onClick={() => void update(detail.order.id, 'shipped').then(() => setDetail((d) => d ? { ...d, order: { ...d.order, status: 'shipped' } } : d))} className="flex-1 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white">Mark Shipped</button>
+              )}
+              {detail.order.status === 'shipped' && (
+                <button onClick={() => void update(detail.order.id, 'delivered').then(() => setDetail((d) => d ? { ...d, order: { ...d.order, status: 'delivered' } } : d))} className="flex-1 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white">Mark Delivered</button>
+              )}
+              <button onClick={() => { window.location.href = '/admin/messages'; }} className="flex-1 rounded-xl bg-[#e5b93b] px-4 py-2 text-sm font-bold text-[#0b1320]">Message Customer</button>
+            </div>
             </div>
           </div>
         </div>
