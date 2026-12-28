@@ -788,7 +788,7 @@ function MessagesTab() {
   };
 
   const markRead = async (id: string) => {
-    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, unreadCount: 0 } : m)));
+    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, replies: m.replies.map((r) => ({ ...r, isRead: true })) } : m)));
     try {
       await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
     } catch {
@@ -837,7 +837,7 @@ function MessagesTab() {
           <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-[#0b1320]">Inbox</h2>
           </div>
-          <div className="overflow-y-auto divide-y divide-slate-100 flex-1 min-h-0">
+          <div className="overflow-y-auto flex-1 min-h-0">
             {msgs.length === 0 ? (
               <div className="p-6 text-center">
                 <p className="text-sm text-slate-500">No messages.</p>
@@ -854,10 +854,7 @@ function MessagesTab() {
                 const isProduct = !!m.productTitle;
                 const hasUnread = unreadCount(m) > 0;
                 return (
-                  <div
-                    key={m.id}
-                    className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors border-b border-slate-50 last:border-0 ${openId === m.id ? 'bg-amber-50/60' : ''}`}
-                  >
+                  <div key={m.id} className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors ${openId === m.id ? 'bg-amber-50/60' : ''}`}>
                     <div className="flex-1 min-w-0 cursor-pointer group" onClick={() => openThread(m.id)}>
                       <div className="flex items-start gap-2 mb-1">
                         {isProduct && m.productImage ? (
