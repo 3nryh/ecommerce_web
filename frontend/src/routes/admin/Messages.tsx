@@ -253,7 +253,13 @@ export function AdminMessages() {
                   <p className="text-sm text-slate-500">No messages.</p>
                 </div>
               ) : (
-                messages.map((m) => {
+[...messages]
+                  .sort((a, b) => {
+                    const la = Math.max(new Date(a.createdAt).getTime(), ...a.replies.map((r) => new Date(r.createdAt).getTime()));
+                    const lb = Math.max(new Date(b.createdAt).getTime(), ...b.replies.map((r) => new Date(r.createdAt).getTime()));
+                    return lb - la;
+                  })
+                  .map((m) => {
                   const allMessages = [
                     { body: m.message, createdAt: m.createdAt },
                     ...m.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),

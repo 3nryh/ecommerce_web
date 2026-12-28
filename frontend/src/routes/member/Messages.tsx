@@ -233,7 +233,13 @@ export function Messages() {
                   <p className="mt-1 text-xs text-slate-400">Inquire on any product or use our Contact form to start a chat.</p>
                 </div>
               ) : (
-                threads.map((t) => {
+[...threads]
+                  .sort((a, b) => {
+                    const la = Math.max(new Date(a.createdAt).getTime(), ...a.replies.map((r) => new Date(r.createdAt).getTime()));
+                    const lb = Math.max(new Date(b.createdAt).getTime(), ...b.replies.map((r) => new Date(r.createdAt).getTime()));
+                    return lb - la;
+                  })
+                  .map((t) => {
                   const allMessages = [
                     { body: t.message, createdAt: t.createdAt },
                     ...t.replies.map((r) => ({ body: r.body, createdAt: r.createdAt })),
