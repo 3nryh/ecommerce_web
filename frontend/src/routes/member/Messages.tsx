@@ -308,7 +308,7 @@ export function Messages() {
                       return (
                         <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
                           <p className="text-[10px] font-bold text-slate-500 uppercase">
-                            {isAdmin ? 'HBstudio' : 'You'} · {dateTime(r.createdAt)}
+                            {isAdmin ? 'HBSTUDIO' : 'YOU'} · {dateTime(r.createdAt)}
                           </p>
                           <div className={`max-w-[85%] ${isAdmin ? 'self-start' : 'self-end'}`}>
                             <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#0b1320] text-white rounded-tl-none' : 'bg-[#e5b93b] text-[#0b1320] rounded-tr-none'}`}>

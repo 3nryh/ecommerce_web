@@ -831,7 +831,7 @@ function MessagesTab() {
 
   return (
     <div className="w-full min-h-screen bg-slate-50">
-      <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
+      <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[480px]">
         <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
           <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-[#0b1320]">Inbox</h2>
@@ -915,31 +915,19 @@ function MessagesTab() {
         <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
           {open ? (
             <div className="flex flex-col h-full min-h-0">
-              <div className="p-4 border-b border-slate-200 flex items-center gap-3 shrink-0">
-                <button onClick={() => setOpenId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors" title="Back to Inbox" aria-label="Back to Inbox">
-                  <ArrowLeft className="h-4 w-4" />
-                </button>
+              <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2.5">
+                  <button onClick={() => setOpenId(null)} className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors" title="Back to Inbox" aria-label="Back to Inbox">
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-bold text-[#0b1320] text-sm truncate">{open.name}</p>
+                    <p className="text-xs text-slate-500 truncate">{open.email}</p>
+                  </div>
+                </div>
                 <button onClick={() => void deleteThread(open.id)} disabled={deleting === open.id} className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors" aria-label="Delete conversation">
                   <Trash2 className="h-4 w-4" />
                 </button>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-[#0b1320] text-sm truncate">{open.name}</p>
-                    <span className="inline-flex items-center rounded-full bg-[#e5b93b] text-[#0b1320] text-[10px] font-bold px-2 py-0.5">HB</span>
-                    {open.status === 'closed' && (
-                      <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-500 truncate">HBstudio Support</p>
-                  {open.productTitle && (
-                    <div className="mt-1 inline-flex items-center gap-2 rounded-full bg-[#e5b93b]/15 border border-[#e5b93b]/40 px-2.5 py-0.5">
-                      {open.productImage ? (
-                        <img src={open.productImage} alt="" className="w-4 h-4 rounded object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
-                      ) : null}
-                      <span className="text-[10px] font-bold text-[#b47d11] truncate max-w-[180px]">{open.productTitle}</span>
-                    </div>
-                  )}
-                </div>
               </div>
               {open.productTitle && (() => {
                 const slug = open.productSlug || open.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || open.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -967,12 +955,12 @@ function MessagesTab() {
                 {allMessages(open).map((r) => {
                   const isAdmin = r.senderRole === 'admin';
                   return (
-                    <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-start' : 'items-end'}`}>
+                    <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-end' : 'items-start'}`}>
                       <p className="text-[10px] font-bold text-slate-500 uppercase">
-                        {isAdmin ? 'HBstudio' : 'Customer'} · {new Date(r.createdAt).toLocaleString()}
+                        {isAdmin ? 'YOU (HBSTUDIO)' : 'CUSTOMER'} · {new Date(r.createdAt).toLocaleString()}
                       </p>
-                      <div className={`max-w-[85%] ${isAdmin ? 'self-start' : 'self-end'}`}>
-                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#0b1320] text-white rounded-tl-none' : 'bg-[#e5b93b] text-[#0b1320] rounded-tr-none'}`}>
+                      <div className={`max-w-[85%] ${isAdmin ? 'self-end' : 'self-start'}`}>
+                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#e5b93b] text-[#0b1320] rounded-tl-none' : 'bg-slate-100 text-[#0b1320] rounded-tr-none'}`}>
                           {r.body}
                         </div>
                       </div>
