@@ -142,6 +142,7 @@ export const adminRoutes = new Hono<AuthEnv>()
       try {
         return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role as 'customer' | 'admin'));
       } catch (err) {
+        console.error('[admin] role error:', err);
         const message = err instanceof Error ? err.message : 'Server error';
         const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
         return c.json({ error: message }, { status });
@@ -156,6 +157,7 @@ export const adminRoutes = new Hono<AuthEnv>()
       try {
         return c.json(await updateUserRole(c.get('user').id, c.req.valid('param').id, c.req.valid('json').role as 'customer' | 'admin'));
       } catch (err) {
+        console.error('[admin] role error:', err);
         const message = err instanceof Error ? err.message : 'Server error';
         const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
         return c.json({ error: message }, { status });
@@ -166,7 +168,16 @@ export const adminRoutes = new Hono<AuthEnv>()
     '/members/:id/message',
     zValidator('param', idParam),
     zValidator('json', z.object({ body: z.string().min(1).max(5000) })),
-    async (c) => c.json(await sendMemberMessage(c.get('user').id, c.req.valid('param').id, c.req.valid('json').body), 201),
+    async (c) => {
+      try {
+        return c.json(await sendMemberMessage(c.get('user').id, c.req.valid('param').id, c.req.valid('json').body), 201);
+      } catch (err) {
+        console.error('[admin] message error:', err);
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
   )
   .patch(
     '/members/:id/suspend',
@@ -176,6 +187,7 @@ export const adminRoutes = new Hono<AuthEnv>()
       try {
         return c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json')));
       } catch (err) {
+        console.error('[admin] suspend error:', err);
         const message = err instanceof Error ? err.message : 'Server error';
         const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
         return c.json({ error: message }, { status });
@@ -190,6 +202,7 @@ export const adminRoutes = new Hono<AuthEnv>()
       try {
         return c.json(await suspendMember(c.get('user').id, c.req.valid('param').id, c.req.valid('json')));
       } catch (err) {
+        console.error('[admin] suspend error:', err);
         const message = err instanceof Error ? err.message : 'Server error';
         const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
         return c.json({ error: message }, { status });
@@ -200,6 +213,7 @@ export const adminRoutes = new Hono<AuthEnv>()
     try {
       return c.json(await deleteMember(c.get('user').id, c.req.valid('param').id));
     } catch (err) {
+      console.error('[admin] delete error:', err);
       const message = err instanceof Error ? err.message : 'Server error';
       const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
       return c.json({ error: message }, { status });

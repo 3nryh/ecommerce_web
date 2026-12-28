@@ -58,6 +58,18 @@ export function AdminMembers() {
 
   const isSelf = (u: Member) => u.id === me.id;
 
+  const formatError = (err: unknown, fallback: string) => {
+    if (err instanceof Error) return err.message;
+    if (typeof err === 'string') return err;
+    if (err && typeof err === 'object') {
+      const e = err as Record<string, unknown>;
+      if (typeof e.error === 'string') return e.error;
+      if (typeof e.message === 'string') return e.message;
+      return JSON.stringify(e);
+    }
+    return fallback;
+  };
+
   const suspendedUntilLabel = (u: Member) => {
     if (!u.suspendedUntil) return 'Suspended (indefinite)';
     return `Suspended until ${new Date(u.suspendedUntil).toLocaleString()}`;
@@ -74,7 +86,7 @@ export function AdminMembers() {
         notify(`Role updated to ${newRole}`);
       } else {
         const err = (await res.json().catch(() => ({})) as { error?: string });
-        setActionError(String(err.error ?? `Role update failed (${res.status})`));
+        setActionError(formatError(err.error, `Role update failed (${res.status})`));
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Role update failed';
@@ -110,7 +122,7 @@ export function AdminMembers() {
         notify(u.status === 'suspended' ? 'Suspension lifted' : 'Member suspended');
       } else {
         const err = (await res.json().catch(() => ({})) as { error?: string });
-        setActionError(String(err.error ?? `Suspend failed (${res.status})`));
+        setActionError(formatError(err.error, `Suspend failed (${res.status})`));
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Suspend failed';
@@ -133,7 +145,10 @@ export function AdminMembers() {
         setMessageOpen(null);
         setMessageDraft('');
         notify(`Message sent to ${u.name}`);
-      } else { setError('Failed to send message.'); }
+      } else {
+        const err = (await res.json().catch(() => ({})) as { error?: string });
+        setActionError(formatError(err.error, `Send failed (${res.status})`));
+      }
     } finally { setSavingFlag('message', u.id, false); }
   };
 
@@ -154,7 +169,7 @@ export function AdminMembers() {
         notify('Account deleted');
       } else {
         const err = (await res.json().catch(() => ({})) as { error?: string });
-        setActionError(String(err.error ?? `Delete failed (${res.status})`));
+        setActionError(formatError(err.error, `Delete failed (${res.status})`));
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Delete failed';
@@ -204,10 +219,10 @@ export function AdminMembers() {
           if (res.ok) { await loadUsers(); notify('Suspension lifted'); }
           else {
             const err = (await res.json().catch(() => ({})) as { error?: string });
-            setActionError(String(err.error ?? `Unsuspend failed (${res.status})`));
+            setActionError(formatError(err.error, `Unsuspend failed (${res.status})`));
           }
         })
-        .catch((err) => setActionError(err instanceof Error ? err.message : 'Unsuspend failed'))
+        .catch((err) => setActionError(formatError(err, 'Unsuspend failed')))
         .finally(() => setSavingFlag('suspend', u.id, false));
     } else {
       openSuspend(u);
