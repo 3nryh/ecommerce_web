@@ -712,6 +712,7 @@ function MessagesTab() {
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const pollingInterval = useRef<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const open = msgs.find((m) => m.id === openId) ?? null;
 
@@ -909,15 +910,28 @@ function MessagesTab() {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-bold text-[#0b1320] text-sm truncate">{open.name}</p>
+                    <span className="inline-flex items-center rounded-full bg-[#e5b93b] text-[#0b1320] text-[10px] font-bold px-2 py-0.5">HB</span>
+                    {open.status === 'closed' && (
+                      <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">Closed</span>
+                    )}
                   </div>
-                  <p className="text-xs text-slate-500 truncate">{open.email}</p>
+                  <p className="text-xs text-slate-500 truncate">HBstudio Support</p>
+                  {open.productTitle && (
+                    <div className="mt-1 inline-flex items-center gap-2 rounded-full bg-[#e5b93b]/15 border border-[#e5b93b]/40 px-2.5 py-0.5">
+                      {open.productImage ? (
+                        <img src={open.productImage} alt="" className="w-4 h-4 rounded object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
+                      ) : null}
+                      <span className="text-[10px] font-bold text-[#b47d11] truncate max-w-[180px]">{open.productTitle}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               {open.productTitle && (() => {
                 const slug = open.productSlug || open.message.match(/\(([a-z0-9-]+)\)/i)?.[1] || open.productTitle.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
                 return (
-                  <div className="px-4 py-3 border-b border-slate-200 shrink-0">
-                    <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer">
+                <div className="px-4 py-3 border-b border-slate-200 shrink-0">
+                  <p className="text-[10px] font-bold text-[#b47d11] mb-1">Product Inquiry</p>
+                  <a href={`/products/${slug}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-2 hover:border-[#e5b93b] transition-colors cursor-pointer">
                       {open.productImage ? (
                         <img src={open.productImage} alt="" className="w-10 h-10 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E'; }} />
                       ) : (
@@ -934,7 +948,7 @@ function MessagesTab() {
                   </div>
                 );
               })()}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
                 {allMessages(open).map((r) => {
                   const isAdmin = r.senderRole === 'admin';
                   return (
