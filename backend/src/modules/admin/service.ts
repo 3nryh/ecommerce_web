@@ -278,7 +278,6 @@ export const listMessages = async (): Promise<AdminMessage[]> => {
     arr.push(r);
     repliesByThread.set(r.messageId, arr);
   }
-  const threadIds = new Set(rows.map((r) => r.id));
 
   const toReply = (r: (typeof replyRows)[number]): AdminMessageReply => ({
     id: r.id,

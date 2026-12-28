@@ -935,8 +935,9 @@ function MessagesTab() {
                           {r.body}
                         </div>
                       </div>
-                    </div>
-                  );
+      </div>
+      );
+  };
                 })}
                 {open.replies.length === 0 && (
                   <p className="text-sm text-slate-500">No replies yet.</p>
@@ -1149,7 +1150,8 @@ function MembersTab({ me }: { me: Me }) {
         <Trash2 className="h-3.5 w-3.5" />
       </button>
     </div>
-  );
+    );
+  };
 
   const toggleSuspend = (u: Member) => {
     if (u.status === 'suspended') {
