@@ -179,7 +179,7 @@ export function AdminMembers() {
 
   const actionButtons = (u: Member) => {
     if (isSelf(u)) {
-      return <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">You</span>;
+      return <span className="text-[10px] font-bold text-[#A8B3C4] uppercase tracking-wide">You</span>;
     }
     const btn = (label: string, onClick: () => void, disabled: boolean, color: string) => (
       <button
@@ -192,17 +192,17 @@ export function AdminMembers() {
     );
     return (
       <div className="flex items-center gap-1.5 whitespace-nowrap">
-        {btn('Message', () => openMessage(u), saving.message[u.id], 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors')}
+        {btn('Message', () => openMessage(u), saving.message[u.id], 'border border-[#2A3548] bg-[#151E2E] text-[#F1F5F9] hover:bg-[#0B1120] transition-colors')}
         {u.status === 'suspended' ? (
           btn('Unsuspend', () => toggleSuspend(u), saving.suspend[u.id], 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors')
         ) : (
           btn('Suspend', () => openSuspend(u), saving.suspend[u.id], 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors')
         )}
-        {btn(u.role === 'admin' ? 'Revoke' : 'Make Admin', () => toggleRole(u), saving.role[u.id], u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]')}
+        {btn(u.role === 'admin' ? 'Revoke' : 'Make Admin', () => toggleRole(u), saving.role[u.id], u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#F1F5F9] hover:bg-[#d4a72c]')}
         <button
           onClick={() => requestDelete(u)}
           disabled={saving.delete[u.id]}
-          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap md:py-1 md:text-xs text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
+          className="px-2.5 py-1.5 text-[11px] font-semibold rounded-lg whitespace-nowrap md:py-1 md:text-xs text-[#A8B3C4] hover:text-red-600 hover:bg-red-50 transition-colors"
           title="Delete Account"
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -236,7 +236,7 @@ export function AdminMembers() {
     <div className="mb-4 flex items-center gap-3 rounded-lg border border-red-200 bg-red-50 p-3 animate-in fade-in slide-in-from-top-2 duration-200">
       <div className="flex-shrink-0"><AlertTriangle className="h-5 w-5 text-red-600" /></div>
       <div className="flex-1">
-        <p className="font-bold text-[#0b1320] text-sm">Action failed</p>
+        <p className="font-bold text-[#F1F5F9] text-sm">Action failed</p>
         <p className="text-xs text-red-700">{actionError}</p>
       </div>
       <button onClick={dismissActionError} className="rounded-md p-1.5 text-red-500 hover:bg-red-100 transition-colors" aria-label="Dismiss">
@@ -246,7 +246,7 @@ export function AdminMembers() {
   ) : null;
 
   const roleChip = (u: Member) => (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-bold border ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'}`}>{u.role}</span>
+    <span className={`rounded-full px-2 py-0.5 text-xs font-bold border ${u.role === 'admin' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-[#151E2E] text-[#A8B3C4] border-[#2A3548]'}`}>{u.role}</span>
   );
 
   const suspendedBadge = (u: Member) => {
@@ -259,24 +259,24 @@ export function AdminMembers() {
   };
 
   const memberRow = (u: Member) => (
-    <tr key={u.id} className="border-b group hover:bg-slate-50">
+    <tr key={u.id} className="border-b group hover:bg-[#0B1120]">
       <td className="p-3 font-bold">{u.name}</td>
       <td className="p-3">{u.email}</td>
       <td className="p-3">{roleChip(u)}{suspendedBadge(u)}</td>
-      <td className="p-3 text-slate-600">{new Date(u.createdAt).toLocaleDateString()}</td>
+      <td className="p-3 text-[#A8B3C4]">{new Date(u.createdAt).toLocaleDateString()}</td>
       <td className="p-3">{actionButtons(u)}</td>
     </tr>
   );
 
   const memberCard = (u: Member) => (
-    <div key={u.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+    <div key={u.id} className="bg-[#151E2E] border border-[#2A3548] rounded-2xl p-4 space-y-3">
       <div className="flex flex-col gap-1">
-        <p className="font-bold text-[#0b1320] text-sm">{u.name}</p>
-        <p className="text-xs text-slate-500">{u.email}</p>
+        <p className="font-bold text-[#F1F5F9] text-sm">{u.name}</p>
+        <p className="text-xs text-[#A8B3C4]">{u.email}</p>
         <div className="flex items-center gap-1.5">
           {roleChip(u)}{suspendedBadge(u)}
         </div>
-        <p className="text-xs text-slate-500">Joined {new Date(u.createdAt).toLocaleDateString()}</p>
+        <p className="text-xs text-[#A8B3C4]">Joined {new Date(u.createdAt).toLocaleDateString()}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">{actionButtons(u)}</div>
     </div>
@@ -287,17 +287,17 @@ export function AdminMembers() {
       {actionAlert}
       <div className="flex gap-4">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
-          <input placeholder="Search members by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 w-full rounded-xl border border-slate-200 bg-slate-50 p-2 sm:p-3" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#A8B3C4]" aria-hidden="true" />
+          <input placeholder="Search members by name or email..." value={q} onChange={(e) => setQ(e.target.value)} className="pl-9 w-full rounded-xl border border-[#2A3548] bg-[#0B1120] p-2 sm:p-3" />
         </div>
-        <span className="self-baseline text-xs font-bold text-slate-500">{filtered.length} member(s)</span>
+        <span className="self-baseline text-xs font-bold text-[#A8B3C4]">{filtered.length} member(s)</span>
       </div>
 
       <div className="md:block hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-slate-500">
+              <tr className="border-b text-[#A8B3C4]">
                 <th className="p-3 text-left">Member</th>
                 <th className="p-3 text-left">Email</th>
                 <th className="p-3 text-left">Role</th>
@@ -310,27 +310,27 @@ export function AdminMembers() {
             </tbody>
           </table>
         </div>
-        {filtered.length === 0 && <p className="py-8 text-center text-slate-500">No members found.</p>}
+        {filtered.length === 0 && <p className="py-8 text-center text-[#A8B3C4]">No members found.</p>}
       </div>
 
       <div className="md:hidden space-y-3">
         {filtered.map(memberCard)}
-        {filtered.length === 0 && <p className="py-8 text-center text-slate-500">No members found.</p>}
+        {filtered.length === 0 && <p className="py-8 text-center text-[#A8B3C4]">No members found.</p>}
       </div>
 
       {suspendOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" onClick={() => setSuspendOpen(null)}>
-          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="font-black text-[#0b1320]">{suspendOpen.status === 'suspended' ? 'Unsuspend Member' : 'Suspend Member'}</h2>
-              <button onClick={() => setSuspendOpen(null)} className="p-1 hover:bg-slate-100 rounded-full"><X className="h-5 w-5" /></button>
+          <div className="bg-[#151E2E] rounded-3xl shadow-2xl overflow-hidden max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-[#2A3548] flex items-center justify-between">
+              <h2 className="font-black text-[#F1F5F9]">{suspendOpen.status === 'suspended' ? 'Unsuspend Member' : 'Suspend Member'}</h2>
+              <button onClick={() => setSuspendOpen(null)} className="p-1 hover:bg-[#151E2E] rounded-full"><X className="h-5 w-5" /></button>
             </div>
             <div className="p-6 space-y-5">
-              <p className="text-sm text-slate-600">{suspendOpen.name} ({suspendOpen.email})</p>
+              <p className="text-sm text-[#A8B3C4]">{suspendOpen.name} ({suspendOpen.email})</p>
               {suspendOpen.status === 'suspended' ? <p className="text-xs text-emerald-600 font-medium">Currently suspended — clicking unsuspend will clear it.</p> : null}
               {suspendOpen.status !== 'suspended' ? (
                 <>
-                  <p className="text-sm font-bold text-[#0b1320] mb-2">Duration</p>
+                  <p className="text-sm font-bold text-[#F1F5F9] mb-2">Duration</p>
                   <div className="flex flex-wrap gap-2">
                     {(['24h', '3d', '7d', '30d', 'indefinite'] as const).map((d) => {
                       const label = d === 'indefinite' ? 'Indefinite' : d === '24h' ? '24 Hours' : d === '3d' ? '3 Days' : d === '7d' ? '7 Days' : '30 Days';
@@ -339,7 +339,7 @@ export function AdminMembers() {
                         <button
                           key={d}
                           onClick={() => setSuspendDraft({ ...suspendDraft, duration: d })}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${active ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${active ? 'bg-amber-100 text-amber-700 border-amber-300' : 'bg-[#0B1120] text-[#A8B3C4] border-[#2A3548] hover:bg-[#151E2E]'}`}
                         >
                           {label}
                         </button>
@@ -347,15 +347,15 @@ export function AdminMembers() {
                     })}
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-[#0b1320] mb-1">Reason (optional)</label>
-                    <textarea value={suspendDraft.reason} onChange={(e) => setSuspendDraft({ ...suspendDraft, reason: e.target.value })} rows={3} className="w-full rounded-xl border border-slate-200 p-2" placeholder="Why is this member being suspended?" />
+                    <label className="block text-sm font-bold text-[#F1F5F9] mb-1">Reason (optional)</label>
+                    <textarea value={suspendDraft.reason} onChange={(e) => setSuspendDraft({ ...suspendDraft, reason: e.target.value })} rows={3} className="w-full rounded-xl border border-[#2A3548] p-2" placeholder="Why is this member being suspended?" />
                   </div>
                 </>
               ) : null}
               <div className="mt-4 flex justify-end gap-2">
-                <button onClick={() => setSuspendOpen(null)} className="px-4 py-2 rounded-lg text-slate-600 font-semibold hover:bg-slate-100">Cancel</button>
+                <button onClick={() => setSuspendOpen(null)} className="px-4 py-2 rounded-lg text-[#A8B3C4] font-semibold hover:bg-[#151E2E]">Cancel</button>
                 <button onClick={submitSuspend} disabled={saving.suspend[suspendOpen.id]}
-                  className={`px-5 py-2 rounded-lg font-bold text-white transition-colors disabled:opacity-50 ${suspendOpen.status === 'suspended' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}>
+                  className={`px-5 py-2 rounded-lg font-bold text-white transition-colors disabled:opacity-50 ${suspendOpen.status === 'suspended' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-[#e5b93b] text-[#F1F5F9] hover:bg-[#d4a72c]'}`}>
                   {saving.suspend[suspendOpen.id] ? 'Saving…' : suspendOpen.status === 'suspended' ? 'Unsuspend' : 'Suspend Member'}
                 </button>
               </div>
@@ -366,17 +366,17 @@ export function AdminMembers() {
 
       {messageOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" onClick={() => setMessageOpen(null)}>
-          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-            <div className="p-5 border-b border-slate-200 flex items-center justify-between">
-              <h2 className="font-black text-[#0b1320]">Send Message</h2>
-              <button onClick={() => setMessageOpen(null)} className="p-1 hover:bg-slate-100 rounded-full"><X className="h-5 w-5" /></button>
+          <div className="bg-[#151E2E] rounded-3xl shadow-2xl overflow-hidden max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <div className="p-5 border-b border-[#2A3548] flex items-center justify-between">
+              <h2 className="font-black text-[#F1F5F9]">Send Message</h2>
+              <button onClick={() => setMessageOpen(null)} className="p-1 hover:bg-[#151E2E] rounded-full"><X className="h-5 w-5" /></button>
             </div>
             <div className="p-6 space-y-4">
-              <p className="text-sm text-slate-600">Message to <span className="font-bold text-[#0b1320]">{messageOpen.name}</span> ({messageOpen.email}). It will appear in their inbox.</p>
-              <textarea value={messageDraft} onChange={(e) => setMessageDraft(e.target.value)} rows={5} className="w-full rounded-xl border border-slate-200 p-2" placeholder="Type your message…" />
+              <p className="text-sm text-[#A8B3C4]">Message to <span className="font-bold text-[#F1F5F9]">{messageOpen.name}</span> ({messageOpen.email}). It will appear in their inbox.</p>
+              <textarea value={messageDraft} onChange={(e) => setMessageDraft(e.target.value)} rows={5} className="w-full rounded-xl border border-[#2A3548] p-2" placeholder="Type your message…" />
               <div className="mt-4 flex justify-end gap-2">
-                <button onClick={() => setMessageOpen(null)} className="px-4 py-2 rounded-lg text-slate-600 font-semibold hover:bg-slate-100">Cancel</button>
-                <button onClick={submitMessage} disabled={saving.message[messageOpen.id] || !messageDraft.trim()} className="px-5 py-2 rounded-lg bg-[#e5b93b] text-[#0b1320] font-bold hover:bg-[#d4a72c] disabled:opacity-50">Send</button>
+                <button onClick={() => setMessageOpen(null)} className="px-4 py-2 rounded-lg text-[#A8B3C4] font-semibold hover:bg-[#151E2E]">Cancel</button>
+                <button onClick={submitMessage} disabled={saving.message[messageOpen.id] || !messageDraft.trim()} className="px-5 py-2 rounded-lg bg-[#e5b93b] text-[#F1F5F9] font-bold hover:bg-[#d4a72c] disabled:opacity-50">Send</button>
               </div>
             </div>
           </div>
@@ -385,11 +385,11 @@ export function AdminMembers() {
 
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4" onClick={() => setDeleteConfirmId(null)}>
-          <div className="bg-white rounded-3xl shadow-2xl p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-black text-[#0b1320] mb-2">Delete Account?</h2>
-            <p className="text-sm text-slate-600 mb-6">Are you sure you want to permanently delete this member's account? This cannot be undone.</p>
+          <div className="bg-[#151E2E] rounded-3xl shadow-2xl p-6 max-w-md w-full" onClick={(e) => e.stopPropagation()}>
+            <h2 className="font-black text-[#F1F5F9] mb-2">Delete Account?</h2>
+            <p className="text-sm text-[#A8B3C4] mb-6">Are you sure you want to permanently delete this member's account? This cannot be undone.</p>
             <div className="flex justify-end gap-2">
-              <button onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 rounded-lg text-slate-600 font-semibold hover:bg-slate-100">Cancel</button>
+              <button onClick={() => setDeleteConfirmId(null)} className="px-4 py-2 rounded-lg text-[#A8B3C4] font-semibold hover:bg-[#151E2E]">Cancel</button>
               <button onClick={executeDelete} disabled={saving.delete[deleteConfirmId]} className="px-5 py-2 rounded-lg bg-red-600 text-white font-bold hover:bg-red-700 disabled:opacity-50">
                 {saving.delete[deleteConfirmId] ? 'Deleting…' : 'Delete Account'}
               </button>

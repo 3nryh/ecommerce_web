@@ -16,6 +16,11 @@ button, input, select, textarea { font: inherit; }
   --color-gold: #cfb13f;
   --color-gold-hover: #b38910;
   --color-cream: #faf7f2;
+  --color-admin-page: #0B1120;
+  --color-admin-card: #151E2E;
+  --color-admin-border: #2A3548;
+  --color-admin-text: #F1F5F9;
+  --color-admin-text-secondary: #A8B3C4;
 }
 
 @keyframes strip { to { transform: translateX(-33.333%); } }
@@ -26,3 +31,11 @@ button, input, select, textarea { font: inherit; }
 @media (max-width: 639px) {
   .hero-zoom { zoom: 1.1; }
 }
+
+/* Admin dark theme */
+.admin-dark { background-color: #0B1120; color: #F1F5F9; }
+.admin-dark .admin-card { background-color: #151E2E; border-color: #2A3548; }
+.admin-dark input, .admin-dark textarea, .admin-dark select {
+  background-color: #151E2E; border-color: #2A3548; color: #F1F5F9;
+}
+.admin-dark input::placeholder, .admin-dark textarea::placeholder { color: #A8B3C4; }
