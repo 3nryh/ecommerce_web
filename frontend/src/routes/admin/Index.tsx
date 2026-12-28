@@ -838,7 +838,7 @@ function MessagesTab() {
   const viewerRole = 'admin' as const;
 
   return (
-    <div className="w-full bg-slate-50 py-8">
+    <div className="w-full bg-white py-8">
       <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[480px]">
         <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
           <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">

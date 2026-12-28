@@ -133,7 +133,7 @@ export function AdminMessages() {
   const showContentOnMobile = openId !== null;
 
   return (
-    <div className="w-full min-h-screen bg-slate-50">
+    <div className="w-full bg-white">
       <header className="w-full bg-[#0b1320] text-white border-b border-white/10">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <p className="text-xs font-bold uppercase tracking-widest text-[#b4860b]">HBSTUDIO STORE COMMAND</p>
