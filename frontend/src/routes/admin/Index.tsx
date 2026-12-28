@@ -935,7 +935,6 @@ function MessagesTab() {
                           {r.body}
                         </div>
                       </div>
-                      </div>
                     </div>
                   );
                 })}
