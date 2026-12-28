@@ -65,7 +65,7 @@ export function AdminOrders() {
     }
   }
 
-  useEffect(() => { void load(); }, []);
+useEffect(() => { void load(); const iv = setInterval(() => void load(true), 15000); return () => clearInterval(iv); }, []);
 
   async function update(id: string, status: string) {
     const response = await api.admin.orders[':id'].status.$patch({ param: { id }, json: { status: status as 'pending' | 'paid' | 'shipped' | 'delivered' } });
