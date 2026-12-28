@@ -794,7 +794,6 @@ function MessagesTab() {
     } catch {
       // ignore
     }
-    await load();
   };
 
   const openThread = (id: string) => {
@@ -854,7 +853,7 @@ function MessagesTab() {
                 const isProduct = !!m.productTitle;
                 const hasUnread = unreadCount(m) > 0;
                 return (
-                  <div key={m.id} className={`w-full p-4 text-left hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors ${openId === m.id ? 'bg-amber-50/60' : ''}`}>
+                  <div key={m.id} className={`w-full p-4 text-left bg-white hover:bg-slate-50 flex justify-between items-start gap-3 transition-colors ${openId === m.id ? 'bg-amber-50/60' : ''}`}>
                     <div className="flex-1 min-w-0 cursor-pointer group" onClick={() => openThread(m.id)}>
                       <div className="flex items-start gap-2 mb-1">
                         {isProduct && m.productImage ? (
