@@ -224,15 +224,29 @@ export function Messages() {
           <div className={`${showContentOnMobile ? 'flex' : 'hidden'} md:flex md:flex-1 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
             {openThread ? (
               <div className="flex flex-col h-full min-h-0">
-                <div className="p-4 border-b border-slate-200 flex items-center gap-3">
-                  <button
-                    onClick={() => setOpenId(null)}
-                    className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors"
-                    title="Back to Inbox"
-                    aria-label="Back to Inbox"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                  </button>
+                <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
+                    <button
+                      onClick={() => setOpenId(null)}
+                      className="p-2 rounded-lg hover:bg-slate-100 text-slate-600 hover:text-[#0b1320] transition-colors"
+                      title="Back to Inbox"
+                      aria-label="Back to Inbox"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </button>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-[#0b1320] text-sm truncate">Admin</p>
+                      <p className="text-xs text-slate-500 truncate">HBstudio Support</p>
+                      {openThread.productTitle && (
+                        <div className="mt-1 inline-flex items-center gap-2 rounded-full bg-[#e5b93b]/15 border border-[#e5b93b]/40 px-2.5 py-0.5">
+                          {openThread.productImage ? (
+                            <img src={openThread.productImage} alt="" className="w-4 h-4 rounded object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
+                          ) : null}
+                          <span className="text-[10px] font-bold text-[#b47d11] truncate max-w-[180px]">{openThread.productTitle}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                   <button
                     onClick={() => void deleteThread(openThread.id)}
                     disabled={deleting === openThread.id}
@@ -241,26 +255,6 @@ export function Messages() {
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-bold text-[#0b1320] text-sm truncate">Admin</p>
-                      <span className="inline-flex items-center rounded-full bg-[#e5b93b] text-[#0b1320] text-[10px] font-bold px-2 py-0.5">HB</span>
-                      {openThread.status === 'closed' && (
-                        <span className="bg-slate-100 text-slate-500 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full">
-                          Closed
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-500 truncate">HBstudio Support</p>
-                    {openThread.productTitle && (
-                      <div className="mt-1 inline-flex items-center gap-2 rounded-full bg-[#e5b93b]/15 border border-[#e5b93b]/40 px-2.5 py-0.5">
-                        {openThread.productImage ? (
-                          <img src={openThread.productImage} alt="" className="w-4 h-4 rounded object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
-                        ) : null}
-                        <span className="text-[10px] font-bold text-[#b47d11] truncate max-w-[180px]">{openThread.productTitle}</span>
-                      </div>
-                    )}
-                  </div>
                 </div>
                 {openThread.productTitle && (() => {
                   const slug =

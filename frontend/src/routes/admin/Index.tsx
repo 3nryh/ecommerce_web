@@ -789,9 +789,9 @@ function MessagesTab() {
   };
 
   const markRead = async (id: string) => {
-    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, replies: m.replies.map((r) => ({ ...r, isRead: true })) } : m)));
+    setMsgs((prev) => prev.map((m) => (m.id === id ? { ...m, replies: m.replies.map((r) => ({ ...r, isRead: true })), unreadCount: 0 } : m)));
     try {
-      await api.admin.messages[':id'].status.$patch({ param: { id }, json: { status: 'read' } });
+      await api.admin.messages[':id'].read.$post({ param: { id } });
     } catch {
       // ignore
     }
@@ -830,8 +830,10 @@ function MessagesTab() {
 
   const unreadCount = (m: Message) => m.replies.filter((r) => r.senderRole === 'user' && !r.isRead).length;
 
+  const viewerRole = 'admin' as const;
+
   return (
-    <div className="w-full min-h-screen bg-slate-50">
+    <div className="w-full bg-slate-50 py-8">
       <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[480px]">
         <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden`}>
           <div className="p-4 border-b border-slate-200 flex items-center justify-between shrink-0">
@@ -954,14 +956,14 @@ function MessagesTab() {
               })()}
               <div className="flex-1 overflow-y-auto p-4 space-y-4" ref={scrollRef}>
                 {allMessages(open).map((r) => {
-                  const isAdmin = r.senderRole === 'admin';
+                  const isViewer = r.senderRole === viewerRole;
                   return (
-                    <div key={r.id} className={`flex flex-col gap-1 ${isAdmin ? 'items-end' : 'items-start'}`}>
+                    <div key={r.id} className={`flex flex-col gap-1 ${isViewer ? 'items-end' : 'items-start'}`}>
                       <p className="text-[10px] font-bold text-slate-500 uppercase">
-                        {isAdmin ? 'YOU (HBSTUDIO)' : 'CUSTOMER'} · {new Date(r.createdAt).toLocaleString()}
+                        {isViewer ? 'YOU (HBSTUDIO)' : 'CUSTOMER'} · {new Date(r.createdAt).toLocaleString()}
                       </p>
-                      <div className={`max-w-[85%] ${isAdmin ? 'self-end' : 'self-start'}`}>
-                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isAdmin ? 'bg-[#e5b93b] text-[#0b1320] rounded-tl-none' : 'bg-slate-100 text-[#0b1320] rounded-tr-none'}`}>
+                      <div className={`max-w-[85%] ${isViewer ? 'self-end' : 'self-start'}`}>
+                        <div className={`rounded-2xl p-3 text-sm leading-relaxed ${isViewer ? 'bg-[#e5b93b] text-[#0b1320] rounded-tl-none' : 'bg-slate-100 text-[#0b1320] rounded-tr-none'}`}>
                           {r.body}
                         </div>
                       </div>

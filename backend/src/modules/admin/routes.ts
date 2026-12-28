@@ -117,6 +117,19 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('param', idParam),
     async (c) => c.json(await deleteMessage(c.req.valid('param').id)),
   )
+  .post(
+    '/messages/:id/read',
+    zValidator('param', idParam),
+    async (c) => {
+      try {
+        return c.json(await updateMessageStatus(c.req.valid('param').id, 'read'));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
+  )
   .get('/members', async (c) => c.json(await listUsers()))
   .patch(
     '/members/:id/role',
