@@ -712,6 +712,7 @@ function MessagesTab() {
   const [reply, setReply] = useState('');
   const [sending, setSending] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [replyError, setReplyError] = useState<string | null>(null);
   const pollingInterval = useRef<number | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -772,17 +773,20 @@ function MessagesTab() {
     if (sending) return;
     if (!open || !reply.trim()) return;
     setSending(true);
+    setReplyError(null);
     try {
       const res = await api.admin.messages[':id'].reply.$patch({ param: { id: open.id }, json: { adminReply: reply.trim() } });
       if (!res.ok) {
-        setError('Failed to send reply.');
+        const err = (await res.json().catch(() => ({})) as { error?: string; code?: string });
+        setReplyError(`Failed to send reply (${res.status}): ${err.error ?? 'Unknown error'}${err.code ? ` [${err.code}]` : ''}`);
         return;
       }
       const fresh = await load();
       if (fresh) setOpenId(fresh.find((m) => m.id === open.id) ? open.id : null);
       setReply('');
-    } catch {
-      setError('Failed to send reply.');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to send reply.';
+      setReplyError(message);
     } finally {
       setSending(false);
     }
@@ -799,6 +803,7 @@ function MessagesTab() {
 
   const openThread = (id: string) => {
     setOpenId(id);
+    setReplyError(null);
     void markRead(id);
   };
 
@@ -980,12 +985,17 @@ function MessagesTab() {
                     This conversation has been closed. Need help with something else? Reach out via our Contact form or inquire on any product.
                   </div>
                 ) : (
-                  <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex flex-col sm:flex-row gap-2">
-                    <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={2} className="flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0" />
-                    <button type="submit" disabled={sending || !reply.trim()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
-                      {sending ? 'Sending…' : 'Send Reply'}
-                    </button>
-                  </form>
+                  <>
+                    <form onSubmit={(e) => { e.preventDefault(); sendReply(); }} className="flex flex-col sm:flex-row gap-2">
+                      <textarea value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Type your reply…" rows={2} className="flex-1 resize-none rounded-xl border border-slate-200 bg-white p-3 text-sm text-[#0b1320] placeholder-slate-400 focus:border-[#e5b93b] focus:outline-none focus:ring-0" />
+                      <button type="submit" disabled={sending || !reply.trim()} className="inline-flex items-center justify-center gap-2 rounded-full bg-[#e5b93b] px-5 py-2.5 text-sm font-bold text-[#0b1320] hover:bg-[#d4a72c] disabled:opacity-50 min-h-[44px]">
+                        {sending ? 'Sending…' : 'Send Reply'}
+                      </button>
+                    </form>
+                    {replyError && (
+                      <p className="mt-2 text-xs text-red-600 font-medium">{replyError}</p>
+                    )}
+                  </>
                 )}
               </div>
             </div>

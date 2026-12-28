@@ -109,7 +109,16 @@ export const adminRoutes = new Hono<AuthEnv>()
     '/messages/:id/reply',
     zValidator('param', idParam),
     zValidator('json', z.object({ adminReply: z.string().min(1) })),
-    async (c) => c.json(await updateMessageReply(c.req.valid('param').id, c.get('user').id, c.req.valid('json').adminReply)),
+    async (c) => {
+      try {
+        return c.json(await updateMessageReply(c.req.valid('param').id, c.get('user').id, c.req.valid('json').adminReply));
+      } catch (err) {
+        console.error('[admin] reply error:', err);
+        const message = err instanceof Error ? err.message : 'Server error';
+        const status = ((err as { status?: number }).status ?? 500) as ContentfulStatusCode;
+        return c.json({ error: message }, { status });
+      }
+    },
   )
   .patch(
     '/messages/:id/close',

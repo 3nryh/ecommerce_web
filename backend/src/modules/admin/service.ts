@@ -386,28 +386,26 @@ export const deleteMessage = async (id: string) => {
 };
 
 export const updateMessageReply = async (messageId: string, actorUserId: string, adminReply: string) => {
-  return db.transaction(async (tx) => {
-    const [existing] = await tx.select().from(contactMessages).where(eq(contactMessages.id, messageId));
-    if (!existing) throw new AppError('Message not found', 404);
-    if (existing.status === 'closed') throw new AppError('This conversation has been closed', 400);
-    const [reply] = await tx
-      .insert(messageReplies)
-      .values({ messageId, senderRole: 'admin', body: adminReply })
-      .returning();
-    if (!reply) throw new AppError('Failed to save reply', 400);
-    await tx
-      .update(contactMessages)
-      .set({ status: 'read' })
-      .where(eq(contactMessages.id, messageId));
-    await logAudit(tx, {
-      actorUserId,
-      action: 'message.reply',
-      entityType: 'message',
-      entityId: messageId,
-      afterJson: { replyId: reply.id, body: adminReply },
-    });
-    return reply;
+  const [existing] = await db.select().from(contactMessages).where(eq(contactMessages.id, messageId));
+  if (!existing) throw new AppError('Message not found', 404);
+  if (existing.status === 'closed') throw new AppError('This conversation has been closed', 400);
+  const [reply] = await db
+    .insert(messageReplies)
+    .values({ messageId, senderRole: 'admin', body: adminReply })
+    .returning();
+  if (!reply) throw new AppError('Failed to save reply', 400);
+  await db
+    .update(contactMessages)
+    .set({ status: 'read' })
+    .where(eq(contactMessages.id, messageId));
+  await logAudit(db, {
+    actorUserId,
+    action: 'message.reply',
+    entityType: 'message',
+    entityId: messageId,
+    afterJson: { replyId: reply.id, body: adminReply },
   });
+  return reply;
 };
 
 export const listUsers = () =>
