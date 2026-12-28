@@ -233,7 +233,7 @@ export function AdminMessages() {
   }
 
   return (
-    <div className="w-full bg-white min-h-[100dvh] flex flex-col">
+    <div className="w-full bg-white h-[100dvh] flex flex-col">
       <header className="w-full bg-[#0b1320] text-white border-b border-white/10 shrink-0">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <p className="text-xs font-bold uppercase tracking-widest text-[#b4860b]">HBSTUDIO STORE COMMAND</p>
