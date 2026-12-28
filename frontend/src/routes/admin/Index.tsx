@@ -935,9 +935,9 @@ function MessagesTab() {
                           {r.body}
                         </div>
                       </div>
-      </div>
-      );
-  };
+                      </div>
+                    </div>
+                  );
                 })}
                 {open.replies.length === 0 && (
                   <p className="text-sm text-slate-500">No replies yet.</p>
