@@ -310,26 +310,6 @@ export const listMessages = async (): Promise<AdminMessage[]> => {
     };
   });
 
-  for (const r of replyRows) {
-    if (threadIds.has(r.messageId)) continue;
-    result.push({
-      id: r.id,
-      name: 'Unknown',
-      email: '',
-      message: r.body,
-      userId: null,
-      productId: null,
-      productTitle: null,
-      productSlug: null,
-      productImage: null,
-      productPrice: null,
-      status: 'new',
-      createdAt: new Date(r.createdAt).toISOString(),
-      unreadCount: r.senderRole === 'user' && !r.isRead ? 1 : 0,
-      replies: [],
-    });
-  }
-
   return result.sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
   );
@@ -413,10 +393,10 @@ export const updateUserRole = (actorUserId: string, targetUserId: string, role: 
     if (targetUserId === actorUserId) throw new AppError('You cannot change your own role', 400);
     const [updated] = await tx.update(user).set({ role }).where(eq(user.id, targetUserId)).returning();
     await logAudit(tx, { actorUserId, action: 'user.role_change', entityType: 'user', entityId: targetUserId, afterJson: { role } });
-    return updated;
+    return { ok: true, member: updated };
   });
 
-type SuspendInput = { suspendedUntil?: string | null | undefined; suspensionReason?: string | null | undefined };
+type SuspendInput = { suspendedUntil: string | null; suspensionReason?: string | null | undefined };
 
 const suspendBlock = (u: { status?: string; suspendedUntil?: Date | string | null }) => {
   if (u.status !== 'suspended') return null;
@@ -462,15 +442,15 @@ export const suspendMember = (actorUserId: string, targetUserId: string, input: 
     if (input.suspendedUntil === null) {
       await tx.update(user).set({ status: 'active', suspendedUntil: null, suspensionReason: null, updatedAt: new Date() }).where(eq(user.id, targetUserId));
       await logAudit(tx, { actorUserId, action: 'user.unsuspend', entityType: 'user', entityId: targetUserId, afterJson: { status: 'active' } });
-      return { ok: true, action: 'cleared' as const };
+      return { ok: true, action: 'cleared' as const, member: null };
     }
     const blocked = suspendBlock(target);
     if (blocked === 'expired') {
       await tx.update(user).set({ status: 'active', suspendedUntil: null, suspensionReason: null, updatedAt: new Date() }).where(eq(user.id, targetUserId));
-      return { ok: true, action: 'cleared' as const };
+      return { ok: true, action: 'cleared' as const, member: null };
     }
     if (blocked !== null) {
-      return { ok: true, action: 'already_suspended' as const };
+      return { ok: true, action: 'already_suspended' as const, member: target };
     }
     const indefinite = input.suspendedUntil === 'indefinite';
     const [updated] = await tx.update(user)
@@ -483,7 +463,7 @@ export const suspendMember = (actorUserId: string, targetUserId: string, input: 
       .where(eq(user.id, targetUserId))
       .returning();
     await logAudit(tx, { actorUserId, action: 'user.suspend', entityType: 'user', entityId: targetUserId, afterJson: { status: updated.status, suspendedUntil: updated.suspendedUntil, suspensionReason: updated.suspensionReason } });
-    return { ok: true, action: 'suspended' as const, user: updated };
+      return { ok: true, action: 'suspended' as const, member: updated };
   });
 
 export const deleteMember = (actorUserId: string, targetUserId: string) =>

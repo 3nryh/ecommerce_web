@@ -810,6 +810,7 @@ function MessagesTab() {
     try {
       await api.admin.messages[':id'].$delete({ param: { id } });
       setOpenId(null);
+      setMsgs((prev) => prev.filter((m) => m.id !== id));
       await load();
     } catch {
       setError('Failed to delete conversation.');
@@ -849,7 +850,7 @@ function MessagesTab() {
 
   return (
     <div className="w-full min-h-screen bg-slate-50">
-      <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
+      <div className="flex flex-col md:flex-row h-[460px] border border-slate-200 rounded-2xl overflow-hidden bg-white">
         <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
           <div className="p-4 border-b border-slate-200 flex items-center justify-between">
             <h2 className="font-bold text-[#0b1320]">Inbox</h2>
@@ -1098,13 +1099,17 @@ function MembersTab({ me }: { me: Me }) {
     } finally { setSavingFlag('delete', id, false); }
   };
 
-  const actionButtons = (u: Member) => (
-    <div className="flex flex-wrap items-center gap-1.5">
+  const actionButtons = (u: Member) => {
+    if (isSelf(u)) {
+      return <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">You</span>;
+    }
+    return (
+      <div className="flex items-center gap-1.5 whitespace-nowrap">
       <button
         onClick={() => openMessage(u)}
-        disabled={saving.message[u.id] || isSelf(u)}
-        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
-        title={isSelf(u) ? 'You cannot message yourself' : 'Message'}
+        disabled={saving.message[u.id]}
+        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap"
+        title="Message"
       >
         <MessageSquare className="h-3.5 w-3.5" /> Message
       </button>
@@ -1120,30 +1125,29 @@ function MembersTab({ me }: { me: Me }) {
       ) : (
         <button
           onClick={() => openSuspend(u)}
-          disabled={saving.suspend[u.id] || isSelf(u)}
-          className="px-2 py-1.5 rounded-lg text-xs font-bold border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
-          title={isSelf(u) ? 'You cannot suspend yourself' : 'Suspend'}
+          disabled={saving.suspend[u.id]}
+          className="px-2 py-1.5 rounded-lg text-xs font-bold border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors whitespace-nowrap"
+          title="Suspend"
         >
           <Ban className="h-3.5 w-3.5" /> Suspend
         </button>
       )}
       <button
         onClick={() => toggleRole(u)}
-        disabled={saving.role[u.id] || isSelf(u)}
-        className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-colors ${u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
+        disabled={saving.role[u.id]}
+        className={`px-2 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
         title={u.role === 'admin' ? 'Revoke Admin' : 'Make Admin'}
       >
         {u.role === 'admin' ? <><Crown className="h-3.5 w-3.5 mr-1" />Revoke</> : <><Crown className="h-3.5 w-3.5 mr-1" />Make Admin</>}
       </button>
       <button
         onClick={() => requestDelete(u)}
-        disabled={saving.delete[u.id] || isSelf(u)}
-        className="px-2 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
-        title={isSelf(u) ? 'You cannot delete yourself' : 'Delete Account'}
+        disabled={saving.delete[u.id]}
+        className="px-2 py-1.5 rounded-lg text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors whitespace-nowrap"
+        title="Delete Account"
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
-      {isSelf(u) && <span className="text-[10px] font-bold text-slate-400">You</span>}
     </div>
   );
 
@@ -1188,18 +1192,16 @@ function MembersTab({ me }: { me: Me }) {
   );
 
   const memberCard = (u: Member) => (
-    <div key={u.id} className="p-4 rounded-xl border border-slate-200 bg-white">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 mb-2">
-        <div className="flex-1 min-w-0">
-          <p className="font-bold text-[#0b1320]">{u.name}</p>
-          <p className="text-xs text-slate-500">{u.email}</p>
-          <p className="text-xs text-slate-500 mt-1">Joined {new Date(u.createdAt).toLocaleDateString()}</p>
-        </div>
-        <div className="flex items-start gap-1 sm:items-center">
+    <div key={u.id} className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+      <div className="flex flex-col gap-1">
+        <p className="font-bold text-[#0b1320] text-sm">{u.name}</p>
+        <p className="text-xs text-slate-500">{u.email}</p>
+        <div className="flex items-center gap-1.5">
           {roleChip(u)}{suspendedBadge(u)}
         </div>
+        <p className="text-xs text-slate-500">Joined {new Date(u.createdAt).toLocaleDateString()}</p>
       </div>
-      <div className="flex items-center gap-1.5">{actionButtons(u)}</div>
+      <div className="grid grid-cols-2 gap-2">{actionButtons(u)}</div>
     </div>
   );
 

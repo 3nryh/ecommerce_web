@@ -140,8 +140,7 @@ export function AdminMessages() {
           <h1 className="text-2xl sm:text-3xl font-black">Messages</h1>
         </div>
       </header>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 h-[calc(100vh-15rem)] min-h-[520px]">
+      <div className="flex flex-col md:flex-row h-[460px] border border-slate-200 rounded-2xl overflow-hidden bg-white max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
           <div className={`${showListOnMobile ? 'flex' : 'hidden'} md:flex md:w-1/3 flex-col min-h-0 bg-white border border-slate-200 rounded-2xl shadow-sm`}>
             <div className="p-4 border-b border-slate-200 flex items-center justify-between">
               <h2 className="font-bold text-[#0b1320]">Inbox</h2>
@@ -284,7 +283,6 @@ export function AdminMessages() {
             )}
           </div>
         </div>
-      </div>
     </div>
   );
 }
