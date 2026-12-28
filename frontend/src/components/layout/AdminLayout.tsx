@@ -59,8 +59,10 @@ export function AdminLayout() {
           </nav>
         </div>
       </header>
-      <main className="max-w-7xl mx-auto px-6 py-10 flex-1">
-        <Outlet />
+      <main className="flex-1 w-full bg-slate-50 py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
