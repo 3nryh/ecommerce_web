@@ -341,7 +341,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
       setModal(null);
       setLoading(true);
       const res = await api.admin.products.$get();
-      if (res.ok) { const json = await res.json(); setProducts((json as { products: Product[] }).products); onNotify('Product saved'); }
+      if (res.ok) { const json = (await res.json()) as unknown as Product[] | { products: Product[] }; setProducts(Array.isArray(json) ? json : json.products ?? []); onNotify('Product saved'); }
       setLoading(false);
     } catch { setError('Failed to save product.'); } finally { setSaving(false); }
   };
