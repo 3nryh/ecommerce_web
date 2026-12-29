@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
-import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, AlertCircle, RefreshCw, ChevronDown } from 'lucide-react';
+import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, AlertCircle, RefreshCw, ChevronDown, CheckCircle2 } from 'lucide-react';
 
 type Product = {
   id: string;
@@ -32,6 +32,8 @@ const PAGE_SIZES = [10, 25, 50];
 
 const naira = (kobo: number) => formatPrice(kobo);
 
+const PRESET_TAGS = ['Hot', 'New', 'Exclusive', 'Limited'] as const;
+
 const slugify = (value: string) =>
   value
     .trim()
@@ -39,22 +41,45 @@ const slugify = (value: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'item';
 
+const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, ' ');
 
 function Combobox({ options, value, onChange, onAdd, placeholder, addLabel }: {
   options: { value: string; label: string }[];
   value: string;
   onChange: (value: string) => void;
-  onAdd: (raw: string) => void;
+  onAdd: (raw: string) => void | Promise<void>;
   placeholder: string;
   addLabel: (raw: string) => string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [addError, setAddError] = useState('');
   const filtered = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()));
+
+  const selectedLabel = options.find((o) => o.value === value)?.label || placeholder;
+
+  const handleAdd = async () => {
+    const name = newName.trim();
+    if (!name) { setAddError('Name is required'); return; }
+    setAddError('');
+    try {
+      const result = onAdd(name);
+      if (result && typeof result.then === 'function') await result;
+      setAdding(false);
+      setNewName('');
+      setQ('');
+      setOpen(false);
+    } catch (e) {
+      setAddError(e instanceof Error ? e.message : 'Failed to add');
+    }
+  };
+
   return (
     <div className="relative">
       <button type="button" onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none">
-        <span className={value ? 'text-[#0b1320]' : 'text-slate-400'}>{options.find((o) => o.value === value)?.label || placeholder}</span>
+        <span className={value ? 'text-[#0b1320]' : 'text-slate-400'}>{selectedLabel}</span>
         <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
       </button>
       {open && (
@@ -67,7 +92,47 @@ function Combobox({ options, value, onChange, onAdd, placeholder, addLabel }: {
               <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); setQ(''); }} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">{o.label}</button>
             ))}
             {filtered.length === 0 && (
-              <button type="button" onClick={() => { onAdd(q); setOpen(false); setQ(''); }} className="w-full px-3 py-2 text-left text-sm font-bold text-[#b47d11] hover:bg-amber-50">{addLabel(q)}</button>
+              <div className="px-3 py-2 text-[10px] text-slate-400">No results</div>
+            )}
+          </div>
+          <div className="border-t border-[#e5e7eb] p-3">
+            {adding ? (
+              <div className="space-y-2">
+                <input
+                  autoFocus
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
+                  placeholder="Enter name"
+                  className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-1.5 text-sm focus:border-[#e5b93b] focus:outline-none"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleAdd}
+                    disabled={!newName.trim()}
+                    className="flex-1 py-2 rounded-xl border border-transparent bg-[#e5b93b] text-[#0b1320] text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d4a72c]"
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setAdding(false); setNewName(''); setAddError(''); }}
+                    className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                {addError && <p className="text-[10px] text-red-600">{addError}</p>}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setAdding(true); setQ(''); setAddError(''); }}
+                className="w-full px-3 py-2 text-left text-sm font-bold text-[#b47d11] hover:bg-amber-50"
+              >
+                {addLabel(q)}
+              </button>
             )}
           </div>
         </div>
@@ -85,11 +150,13 @@ export function AdminProducts() {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerMode, setDrawerMode] = useState<'create' | 'edit'>('create');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -116,7 +183,6 @@ export function AdminProducts() {
 
   const [brands, setBrands] = useState<string[]>([]);
   const [allSlugs, setAllSlugs] = useState<string[]>([]);
-  const [tagInput, setTagInput] = useState('');
   const [uploading, setUploading] = useState<Record<string, { progress: number; error: string | null }>>({});
   const [pendingUploads, setPendingUploads] = useState<Array<{ file: File; type: 'images' | 'videos'; url: string }>>([]);
 
@@ -184,16 +250,29 @@ export function AdminProducts() {
     }
   };
 
+  const clearFieldError = (field: string) => {
+    if (fieldErrors[field]) {
+      setFieldErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[field];
+        return copy;
+      });
+    }
+  };
+
   const openCreate = useCallback(() => {
+    setSuccess(null);
+    setFieldErrors({});
     setDrawerMode('create');
     setEditingProduct(null);
     setForm({ title: '', slug: '', brand: '', description: '', collectionId: '', tags: [], images: [], videos: [], coverIndex: 0, price: '', compareAt: '', stock: '', isActive: true });
-    setTagInput('');
     document.body.style.overflow = 'hidden';
     setDrawerOpen(true);
   }, []);
 
   const openEdit = useCallback((product: Product) => {
+    setSuccess(null);
+    setFieldErrors({});
     setDrawerMode('edit');
     setEditingProduct(product);
     setForm({
@@ -211,7 +290,6 @@ export function AdminProducts() {
       stock: product.stockCount.toString(),
       isActive: product.isActive,
     });
-    setTagInput('');
     document.body.style.overflow = 'hidden';
     setDrawerOpen(true);
   }, []);
@@ -219,17 +297,17 @@ export function AdminProducts() {
   const closeDrawer = useCallback(() => {
     setDrawerOpen(false);
     setEditingProduct(null);
+    setFieldErrors({});
     document.body.style.overflow = '';
   }, []);
 
-  const addTag = (raw: string) => {
-    const t = raw.trim();
-    if (!t || form.tags.includes(t)) return;
-    setForm((prev) => ({ ...prev, tags: [...prev.tags, t] }));
-  };
-
-  const removeTag = (tag: string) => {
-    setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tag) }));
+  const toggleTag = (tag: string) => {
+    setForm((prev) => ({
+      ...prev,
+      tags: prev.tags.includes(tag)
+        ? prev.tags.filter((t) => t !== tag)
+        : [...prev.tags, tag],
+    }));
   };
 
   const removeImage = (url: string) => {
@@ -366,30 +444,29 @@ export function AdminProducts() {
     return `${b}-${suffix}`;
   };
 
-  const addBrand = (raw: string) => {
+  const addBrand = async (raw: string) => {
     const name = raw.trim();
-    if (!name) return;
-    const normalized = name.toLowerCase().replace(/\s+/g, ' ');
-    if (brands.some((b) => b.toLowerCase().replace(/\s+/g, ' ') === normalized)) return;
+    if (!name) throw new Error('Brand name is required');
+    const normalized = normalize(name);
+    if (brands.some((b) => normalize(b) === normalized)) throw new Error('Brand already exists');
     setBrands((prev) => [...prev, name]);
     setForm((prev) => ({ ...prev, brand: name }));
   };
 
   const addCategory = async (raw: string) => {
     const name = raw.trim();
-    if (!name) return;
-    const normalized = name.toLowerCase().replace(/\s+/g, ' ');
-    if (collections.some((c) => c.name.toLowerCase().replace(/\s+/g, ' ') === normalized)) return;
+    if (!name) throw new Error('Category name is required');
+    const normalized = normalize(name);
+    if (collections.some((c) => normalize(c.name) === normalized)) throw new Error('Category already exists');
     const slug = slugify(name);
-    try {
-      const res = await api.admin.collections.$post({ json: { name, slug, description: '' } });
-      if (!res.ok) throw new Error('Failed to create category');
-      const created = (await res.json()) as Collection;
-      setCollections((prev) => [...prev, created]);
-      setForm((prev) => ({ ...prev, collectionId: created.id }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create category');
+    const res = await api.admin.collections.$post({ json: { name, slug, description: '' } });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as { message?: string }).message ?? 'Failed to create category');
     }
+    const created = (await res.json()) as Collection;
+    setCollections((prev) => [...prev, created]);
+    setForm((prev) => ({ ...prev, collectionId: created.id }));
   };
 
   const moveImage = (from: number, to: number) => {
@@ -414,10 +491,28 @@ export function AdminProducts() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError(null);
+    setFieldErrors({});
+
+    let invalid = false;
+    if (!form.title.trim()) {
+      setFieldErrors((prev) => ({ ...prev, title: 'Product name is required' }));
+      invalid = true;
+    }
+    const priceVal = Number(form.price);
+    if (!form.price.trim() || !Number.isFinite(priceVal) || priceVal < 0) {
+      setFieldErrors((prev) => ({ ...prev, price: 'Enter a valid selling price' }));
+      invalid = true;
+    }
+    if (drawerMode === 'create' && !form.collectionId) {
+      setFieldErrors((prev) => ({ ...prev, collectionId: 'Select a category' }));
+      invalid = true;
+    }
+    if (invalid) return;
+
+    setSaving(true);
     try {
-      const priceKobo = Math.round(Number(form.price || 0) * 100);
+      const priceKobo = Math.round(priceVal * 100);
       const compareAtKobo = form.compareAt ? Math.round(Number(form.compareAt) * 100) : null;
       const isCreate = drawerMode === 'create';
 
@@ -488,8 +583,10 @@ export function AdminProducts() {
       }
 
       closeDrawer();
+      setSuccess(drawerMode === 'create' ? 'Product created successfully.' : 'Product updated successfully.');
       setPage(1);
       await load();
+      setTimeout(() => setSuccess(null), 5000);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to save product');
     } finally {
@@ -584,6 +681,13 @@ export function AdminProducts() {
         {error && (
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 mb-6">
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 mb-6 flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4" />
+            {success}
           </div>
         )}
 
@@ -893,7 +997,7 @@ export function AdminProducts() {
         {drawerOpen && (
           <>
             <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={closeDrawer} />
-            <div className={`fixed inset-0 z-50 lg:w-[640px] w-full bg-white shadow-2xl h-full flex flex-col`} onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 z-50 bg-white shadow-2xl flex flex-col lg:left-auto lg:inset-y-0 lg:right-0 lg:w-[640px] lg:h-full" onClick={(e) => e.stopPropagation()}>
               <div className="p-5 border-b border-[#e5e7eb] flex items-center justify-between shrink-0">
                 <h2 className="font-bold text-[#0b1320]">{drawerMode === 'create' ? 'Create Product' : 'Edit Product'}</h2>
                 <button onClick={closeDrawer} className="text-slate-400 hover:text-[#0b1320] shrink-0"><X className="h-5 w-5" /></button>
@@ -910,18 +1014,19 @@ export function AdminProducts() {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Product Name <span className="text-red-500">*</span></label>
                         <input
-                          required
                           value={form.title}
                           onChange={(e) => {
                             const v = e.target.value;
+                            clearFieldError('title');
                             setForm((prev) => {
                               const next = { ...prev, title: v };
                               if (drawerMode === 'create') next.slug = uniqueSlug(slugify(v));
                               return next;
                             });
                           }}
-                          className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                          className={`w-full rounded-xl border px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none ${fieldErrors.title ? 'border-red-500' : 'border-[#e5e7eb]'}`}
                         />
+                        {fieldErrors.title && <p className="text-[10px] text-red-600">{fieldErrors.title}</p>}
                       </div>
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Brand</label>
@@ -930,8 +1035,8 @@ export function AdminProducts() {
                           value={form.brand}
                           onChange={(v) => setForm({ ...form, brand: v })}
                           onAdd={addBrand}
-                          placeholder="Select or type a brand…"
-                          addLabel={(q) => `+ Add brand '${q}'`}
+                          placeholder="Select or add a brand…"
+                          addLabel={(q) => `+ Add new brand '${q}'`}
                         />
                       </div>
                       <div className="space-y-2">
@@ -969,36 +1074,28 @@ export function AdminProducts() {
                         <Combobox
                           options={collectionOptions}
                           value={form.collectionId}
-                          onChange={(v) => setForm({ ...form, collectionId: v })}
+                          onChange={(v) => { clearFieldError('collectionId'); setForm({ ...form, collectionId: v }); }}
                           onAdd={addCategory}
                           placeholder="Select or create a category…"
-                          addLabel={(q) => `+ Create category '${q}'`}
+                          addLabel={(q) => `+ Create new category '${q}'`}
                         />
+                        {fieldErrors.collectionId && <p className="text-[10px] text-red-600">{fieldErrors.collectionId}</p>}
                       </div>
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Tags</label>
-                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus-within:border-[#e5b93b] focus-within:outline-none">
-                          {form.tags.map((tag) => (
-                            <span key={tag} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0b1320] text-[#e5b93b] text-[10px] font-bold">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {PRESET_TAGS.map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              onClick={() => toggleTag(tag)}
+                              className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors ${form.tags.includes(tag) ? 'bg-[#0b1320] text-[#e5b93b] border-[#0b1320]' : 'bg-white text-slate-600 border-[#e5e7eb] hover:border-[#e5b93b]'}`}
+                            >
                               {tag}
-                              <button type="button" onClick={() => removeTag(tag)} className="hover:opacity-70"><X className="h-3 w-3" /></button>
-                            </span>
+                            </button>
                           ))}
-                          <input
-                            value={tagInput}
-                            onChange={(e) => setTagInput(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ',') {
-                                e.preventDefault();
-                                addTag(tagInput);
-                                setTagInput('');
-                              }
-                            }}
-                            placeholder="Type a tag, press Enter or ,"
-                            className="flex-1 min-w-[120px] bg-transparent border-none text-sm focus:outline-none"
-                          />
                         </div>
-                        <p className="text-[10px] text-slate-400 mt-1">Press Enter or comma to add each tag</p>
+                        <p className="text-[10px] text-slate-400 mt-1">Select all that apply: Hot, New, Exclusive, Limited</p>
                       </div>
                     </div>
 
@@ -1140,14 +1237,17 @@ export function AdminProducts() {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Selling Price (₦) <span className="text-red-500">*</span></label>
                         <input
-                          required
                           type="number"
                           min="0"
                           step="0.01"
                           value={form.price}
-                          onChange={(e) => setForm({ ...form, price: e.target.value })}
-                          className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                          onChange={(e) => {
+                            clearFieldError('price');
+                            setForm({ ...form, price: e.target.value });
+                          }}
+                          className={`w-full rounded-xl border px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none ${fieldErrors.price ? 'border-red-500' : 'border-[#e5e7eb]'}`}
                         />
+                        {fieldErrors.price && <p className="text-[10px] text-red-600">{fieldErrors.price}</p>}
                       </div>
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Market Price (₦)</label>
@@ -1188,7 +1288,7 @@ export function AdminProducts() {
                   </div>
                 </form>
               </div>
-              <div className="mt-6 pt-4 border-t border-[#e5e7eb] flex items-center justify-between gap-3 shrink-0 sticky bottom-0 px-5 py-4 border-t border-[#e5e7eb] bg-white z-10">
+              <div className="mt-6 pt-4 border-t border-[#e5e7eb] flex items-center justify-between gap-3 shrink-0 sticky bottom-0 px-5 py-4 bg-white z-10">
                 <div className="flex gap-3">
                   <button
                     type="button"
@@ -1202,7 +1302,7 @@ export function AdminProducts() {
                     type="submit"
                     className="px-6 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50"
                   >
-                    {saving ? 'Saving…' : drawerMode === 'create' ? 'Create Product' : 'Save Changes'}
+                    {saving ? (drawerMode === 'create' ? 'Creating…' : 'Saving…') : drawerMode === 'create' ? 'Create Product' : 'Save Changes'}
                   </button>
                 </div>
               </div>
