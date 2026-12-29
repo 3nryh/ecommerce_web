@@ -161,16 +161,16 @@ export function OrderDetail() {
             </div>
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex items-center justify-between">
+              <div className="relative overflow-hidden">
                 {['Order Placed', 'In Delivery', 'Delivered'].map((step, i) => {
                   const active = (isInDelivery && i >= 1) || isDelivered ? i <= (isDelivered ? 2 : 1) : i === 0;
                   return (
-                    <div key={step} className="flex-1 flex flex-col items-center">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${active ? 'bg-[#e5b93b] text-[#0b1320]' : 'bg-slate-200 text-slate-500'}`}>
+                    <div key={step} className="relative flex-1 flex flex-col items-center">
+                      <div className={`relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${active ? 'bg-[#e5b93b] text-[#0b1320]' : 'bg-slate-200 text-slate-500'}`}>
                         {i + 1}
                       </div>
                       <p className={`mt-2 text-xs font-semibold ${active ? 'text-[#0b1320]' : 'text-slate-400'}`}>{step}</p>
-                      {i < 2 && <div className={`hidden sm:block absolute h-0.5 w-full ${active ? 'bg-[#e5b93b]' : 'bg-slate-200'}`} />}
+                      {i < 2 && <div className={`hidden sm:block absolute top-1/2 -translate-y-1/2 z-0 left-0 right-0 h-0.5 ${active ? 'bg-[#e5b93b]' : 'bg-slate-200'}`} />}
                     </div>
                   );
                 })}
