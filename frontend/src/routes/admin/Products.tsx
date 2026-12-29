@@ -3,7 +3,7 @@ import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
 import { Modal } from '../../components/ui/Modal';
-import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Video as VideoIcon, Upload, RotateCcw, AlertCircle, RefreshCw } from 'lucide-react';
+import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Upload, RotateCcw, AlertCircle, RefreshCw, ChevronDown } from 'lucide-react';
 
 type Product = {
   id: string;
@@ -43,6 +43,42 @@ const slugify = (value: string) =>
 function authHeaders(): Record<string, string> {
   const token = localStorage.getItem('hb_token');
   return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function Combobox({ options, value, onChange, onAdd, placeholder, addLabel }: {
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+  onAdd: (raw: string) => void;
+  placeholder: string;
+  addLabel: (raw: string) => string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const filtered = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()));
+  return (
+    <div className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none">
+        <span className={value ? 'text-[#0b1320]' : 'text-slate-400'}>{options.find((o) => o.value === value)?.label || placeholder}</span>
+        <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
+      </button>
+      {open && (
+        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-lg">
+          <div className="border-b border-[#e5e7eb] p-2">
+            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-1.5 text-sm focus:border-[#e5b93b] focus:outline-none" />
+          </div>
+          <div className="max-h-52 overflow-y-auto">
+            {filtered.map((o) => (
+              <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); setQ(''); }} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">{o.label}</button>
+            ))}
+            {filtered.length === 0 && (
+              <button type="button" onClick={() => { onAdd(q); setOpen(false); setQ(''); }} className="w-full px-3 py-2 text-left text-sm font-bold text-[#b47d11] hover:bg-amber-50">{addLabel(q)}</button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function AdminProducts() {
@@ -87,6 +123,13 @@ export function AdminProducts() {
     isActive: true,
   });
 
+  const [brands, setBrands] = useState<string[]>([]);
+  const [allSlugs, setAllSlugs] = useState<string[]>([]);
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [tagInput, setTagInput] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+
   async function load() {
     setLoading(true);
     setError(null);
@@ -118,6 +161,22 @@ export function AdminProducts() {
 
   useEffect(() => { void load(); }, [page, pageSize, search, collectionFilter, statusFilter]);
 
+  useEffect(() => {
+    if (!drawerOpen) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.admin.products.$get({ query: { limit: String(1000) } });
+        if (res.ok && !cancelled) {
+          const data = (await res.json()) as { products: Product[] };
+          setAllSlugs(data.products.map((p) => p.slug));
+          setBrands(Array.from(new Set(data.products.map((p) => p.brand).filter((b): b is string => Boolean(b)))));
+        }
+      } catch { /* ignore */ }
+    })();
+    return () => { cancelled = true; };
+  }, [drawerOpen]);
+
   const collectionOptions = useMemo(
     () => collections.filter((c) => !c.slug?.startsWith('deleted')).map((c) => ({ value: c.id, label: c.name })),
     [collections]
@@ -139,6 +198,10 @@ export function AdminProducts() {
     setDrawerMode('create');
     setEditingProduct(null);
     setForm({ title: '', slug: '', brand: '', description: '', collectionId: '', tags: [], images: [], videos: [], coverIndex: 0, price: '', compareAt: '', stock: '', isActive: true });
+    setSlugTouched(false);
+    setTagInput('');
+    setImageUrl('');
+    setVideoUrl('');
     document.body.style.overflow = 'hidden';
     setDrawerOpen(true);
   }, []);
@@ -161,6 +224,10 @@ export function AdminProducts() {
       stock: product.stockCount.toString(),
       isActive: product.isActive,
     });
+    setSlugTouched(true);
+    setTagInput('');
+    setImageUrl('');
+    setVideoUrl('');
     document.body.style.overflow = 'hidden';
     setDrawerOpen(true);
   }, []);
@@ -243,6 +310,81 @@ export function AdminProducts() {
     }
   }
 
+  const uniqueSlug = (base: string): string => {
+    const b = base || 'item';
+    const blocked = new Set(drawerMode === 'edit' && editingProduct ? allSlugs.filter((s) => s !== editingProduct.slug) : allSlugs);
+    if (!blocked.has(b)) return b;
+    for (let i = 2; i <= 99; i++) {
+      const s = `${b}-${i}`;
+      if (!blocked.has(s)) return s;
+    }
+    let suffix = '';
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    for (let i = 0; i < 4; i++) suffix += chars[Math.floor(Math.random() * chars.length)];
+    return `${b}-${suffix}`;
+  };
+
+  const regenerateSlug = () => {
+    setSlugTouched(false);
+    setForm((prev) => ({ ...prev, slug: uniqueSlug(slugify(prev.title)) }));
+  };
+
+  const addBrand = (raw: string) => {
+    const name = raw.trim();
+    if (!name) return;
+    setBrands((prev) => (prev.includes(name) ? prev : [...prev, name]));
+    setForm((prev) => ({ ...prev, brand: name }));
+  };
+
+  const addCategory = async (raw: string) => {
+    const name = raw.trim();
+    if (!name) return;
+    const slug = slugify(name);
+    try {
+      const res = await api.admin.collections.$post({ json: { name, slug, description: '' } });
+      if (!res.ok) throw new Error('Failed to create category');
+      const created = (await res.json()) as Collection;
+      setCollections((prev) => [...prev, created]);
+      setForm((prev) => ({ ...prev, collectionId: created.id }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to create category');
+    }
+  };
+
+  const addImageUrl = () => {
+    const u = imageUrl.trim();
+    if (!u) return;
+    setForm((prev) => ({ ...prev, images: [...prev.images, u] }));
+    setImageUrl('');
+  };
+
+  const addVideoUrl = () => {
+    const u = videoUrl.trim();
+    if (!u) return;
+    setForm((prev) => ({ ...prev, videos: [...prev.videos, u] }));
+    setVideoUrl('');
+  };
+
+  const moveImage = (from: number, to: number) => {
+    if (from === to) return;
+    setForm((prev) => {
+      const images = [...prev.images];
+      const [removed] = images.splice(from, 1);
+      images.splice(to, 0, removed);
+      return { ...prev, images };
+    });
+  };
+
+  const moveVideo = (from: number, to: number) => {
+    if (from === to) return;
+    setForm((prev) => {
+      const videos = [...prev.videos];
+      const [removed] = videos.splice(from, 1);
+      videos.splice(to, 0, removed);
+      return { ...prev, videos };
+    });
+  };
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -253,7 +395,7 @@ export function AdminProducts() {
       const media = { images: form.images.filter((u) => u.startsWith('http')), videos: form.videos.filter((u) => u.startsWith('http')) };
       const payload = {
         title: form.title,
-        slug: drawerMode === 'create' ? (form.slug || slugify(form.title)) : form.slug,
+        slug: drawerMode === 'create' ? uniqueSlug(form.slug || slugify(form.title)) : form.slug,
         brand: form.brand || '',
         description: form.description || '',
         tags: form.tags,
@@ -334,11 +476,6 @@ export function AdminProducts() {
     document.body.style.overflow = 'hidden';
   }
 
-  const openCategoryCreate = () => {
-    setCategoryForm({ name: '', slug: '', description: '' });
-    setCategoryDialog({ open: true, mode: 'create' });
-  };
-
   const closeCategoryDialog = () => setCategoryDialog({ open: false, mode: 'create' });
 
   async function submitCategory(e: React.FormEvent) {
@@ -374,6 +511,17 @@ export function AdminProducts() {
   const productUrl = (slug: string) => `${window.location.origin}/products/${slug}`;
 
   const isMobile = () => window.innerWidth < 768;
+
+  const mediaItems = [
+    ...form.images.map((url, i) => ({ kind: 'image' as const, url, i })),
+    ...form.videos.map((url, i) => ({ kind: 'video' as const, url, i })),
+  ];
+  const selling = Number(form.price || 0);
+  const market = Number(form.compareAt || 0);
+  const showBadge = market > 0 && selling > 0 && selling !== market;
+  const discountPct = market > selling ? Math.round(((market - selling) / market) * 100) : 0;
+  const markupPct = selling > market ? Math.round(((selling - market) / market) * 100) : 0;
+  const stockCount = Number(form.stock) || 0;
 
   return (
     <div className="min-h-screen bg-[#f8fafc]">
@@ -713,42 +861,124 @@ export function AdminProducts() {
                 {error && (
                   <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>
                 )}
-                <form onSubmit={submit} className="space-y-5">
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Basic Info</h3>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                <form onSubmit={submit} className="flex-1 flex flex-col min-h-0 space-y-5">
+                  <div className="space-y-5">
+                    {/* Basic Info */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Basic Info</h3>
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Product Name <span className="text-red-500">*</span></label>
                         <input
                           required
                           value={form.title}
-                          onChange={(e) => setForm({ ...form, title: e.target.value })}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setForm((prev) => {
+                              const next = { ...prev, title: v };
+                              if (drawerMode === 'create' && !slugTouched) next.slug = uniqueSlug(slugify(v));
+                              return next;
+                            });
+                          }}
                           className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-[#0b1320]">Brand</label>
-                        <input
-                          value={form.brand}
-                          onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                        <label className="text-xs font-bold text-[#0b1320]">URL Slug</label>
+                        <div className="relative">
+                          <input
+                            value={form.slug}
+                            onChange={(e) => { setSlugTouched(true); setForm({ ...form, slug: e.target.value }); }}
+                            placeholder="auto-generated from name"
+                            className="w-full rounded-xl border border-[#e5e7eb] pr-12 pl-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                          />
+                          <button type="button" onClick={regenerateSlug} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0b1320]"><RotateCcw className="h-4 w-4" /></button>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs">
+                          <span className="font-mono text-slate-400">{window.location.origin}/products/</span>
+                          <span className="font-semibold text-[#0b1320]">{form.slug || '…'}</span>
+                          <button type="button" onClick={() => copyText(productUrl(form.slug))} disabled={!form.slug} className="ml-auto text-[#b47d11] font-bold hover:underline disabled:opacity-30">Copy link</button>
+                        </div>
+                        <p className="text-[10px] text-slate-400">Auto-generated from the product name. Regenerate or append -2 / -x8k9 to keep it unique.</p>
+                      </div>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-[#0b1320]">Brand</label>
+                          <Combobox
+                            options={brands.map((b) => ({ value: b, label: b }))}
+                            value={form.brand}
+                            onChange={(v) => setForm({ ...form, brand: v })}
+                            onAdd={addBrand}
+                            placeholder="Select or type a brand…"
+                            addLabel={(q) => `+ Add '${q}'`}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-[#0b1320]">Category</label>
+                          <Combobox
+                            options={collectionOptions}
+                            value={form.collectionId}
+                            onChange={(v) => setForm({ ...form, collectionId: v })}
+                            onAdd={addCategory}
+                            placeholder="Select or create a category…"
+                            addLabel={(q) => `+ Create '${q}'`}
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-[#0b1320]">Description</label>
+                        <textarea
+                          value={form.description}
+                          onChange={(e) => setForm({ ...form, description: e.target.value })}
+                          rows={3}
                           className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                         />
                       </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-[#0b1320]">Tags</label>
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus-within:border-[#e5b93b] focus-within:outline-none">
+                          {form.tags.map((tag) => (
+                            <span key={tag} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0b1320] text-[#e5b93b] text-[10px] font-bold">
+                              {tag}
+                              <button type="button" onClick={() => removeTag(tag)} className="hover:opacity-70"><X className="h-3 w-3" /></button>
+                            </span>
+                          ))}
+                          <input
+                            value={tagInput}
+                            onChange={(e) => setTagInput(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ',') {
+                                e.preventDefault();
+                                addTag(tagInput);
+                                setTagInput('');
+                              }
+                            }}
+                            placeholder="Type a tag, press Enter or ,"
+                            className="flex-1 min-w-[120px] bg-transparent border-none text-sm focus:outline-none"
+                          />
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-1">Press Enter or comma to add each tag</p>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0b1320]">Description</label>
-                      <textarea
-                        value={form.description}
-                        onChange={(e) => setForm({ ...form, description: e.target.value })}
-                        rows={3}
-                        className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                      />
-                    </div>
-                  </div>
 
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Media</h3>
-                    <div className="space-y-3">
+                    {/* Media */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Media</h3>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-[#0b1320]">Photo URL</label>
+                          <div className="flex gap-2">
+                            <input value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://example.com/photo.jpg" className="flex-1 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none" />
+                            <button type="button" onClick={addImageUrl} className="rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm hover:bg-[#f8fafc]"><Plus className="h-4 w-4" /></button>
+                          </div>
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-[#0b1320]">Video URL</label>
+                          <div className="flex gap-2">
+                            <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://example.com/video.mp4" className="flex-1 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none" />
+                            <button type="button" onClick={addVideoUrl} className="rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm hover:bg-[#f8fafc]"><Plus className="h-4 w-4" /></button>
+                          </div>
+                        </div>
+                      </div>
                       <button
                         type="button"
                         onClick={() => document.getElementById('media-file-input')?.click()}
@@ -771,91 +1001,82 @@ export function AdminProducts() {
                           }
                         }}
                       />
-                      {form.images.length > 0 && (
-                        <div className="space-y-2">
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Photos</p>
-                          <div className="grid gap-2 grid-cols-3 md:grid-cols-4">
-                            {form.images.map((url, i) => {
-                              const isBlob = url.startsWith('blob:');
-                              return (
-                                <div key={i} className="relative group">
-                                  <img
-                                    src={url}
-                                    alt=""
-                                    className="w-full h-20 rounded-lg object-cover border border-[#e5e7eb] bg-[#f8fafc]"
-                                    onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/200x200?text=IMG'; }}
-                                  />
-                                  <button
-                                    onClick={() => { if (!isBlob) removeImage(url); }}
-                                    className="absolute -top-1 -right-1 rounded-full bg-red-500/90 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                                    aria-label="Remove photo"
-                                  >
-                                    <X className="h-3 w-3" />
-                                  </button>
-                                  <button
-                                    onClick={() => setCover(i)}
-                                    className="absolute bottom-1 left-1 rounded-full bg-black/60 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity"
-                                    aria-label={form.coverIndex === i ? 'Cover image' : 'Set as cover'}
-                                  >
-                                    {form.coverIndex === i ? <RotateCcw className="h-3 w-3 fill-white" /> : <ImageIcon className="h-3 w-3" />}
-                                  </button>
+                      {(form.images.length + form.videos.length) === 0 ? (
+                        <p className="text-xs text-slate-400">No media yet.</p>
+                      ) : (
+                        <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
+                          {mediaItems.map((item) => {
+                            return (
+                              <div key={`${item.kind}-${item.i}`} className="relative group rounded-xl border border-[#e5e7eb] bg-[#f8fafc] p-2 overflow-hidden">
+                                {item.kind === 'image' ? (
+                                  <>
+                                    <img src={item.url} alt="" className="w-full h-20 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/200x200?text=IMG'; }} />
+                                    {form.coverIndex === item.i && <span className="absolute top-1 left-1 rounded-full bg-emerald-500 px-1 py-0.5 text-[9px] text-white font-bold">Cover</span>}
+                                  </>
+                                ) : (
+                                  <>
+                                    <video src={item.url} preload="metadata" className="w-full h-20 rounded-lg object-cover bg-black" muted playsInline />
+                                    <span className="absolute top-1 left-1 rounded-full bg-[#0b1320] px-1.5 py-0.5 text-[9px] text-white font-bold">VIDEO</span>
+                                  </>
+                                )}
+                                <button type="button" onClick={() => (item.kind === 'image' ? removeImage(item.url) : removeVideo(item.url))} className="absolute -top-1 -right-1 rounded-full bg-red-500/90 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity" aria-label="Remove"><X className="h-3 w-3" /></button>
+                                <div className="absolute bottom-1 left-1 -right-1 flex items-center justify-between gap-1 px-1">
+                                  {item.kind === 'image' && (
+                                    <>
+                                      <button type="button" onClick={() => moveImage(item.i, Math.max(0, item.i - 1))} disabled={item.i === 0} className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-[#0b1320] disabled:opacity-30 disabled:pointer-events-none border border-transparent hover:border-slate-300 hover:bg-slate-100">↑</button>
+                                      <button type="button" onClick={() => setCover(item.i)} className={`px-1 py-0.5 rounded text-[9px] ${form.coverIndex === item.i ? 'bg-[#0b1320] text-white' : 'text-slate-400 hover:bg-slate-200'}`} aria-label={form.coverIndex === item.i ? 'Cover image' : 'Set as cover'}>{form.coverIndex === item.i ? <RotateCcw className="h-3 w-3 fill-white" /> : <ImageIcon className="h-3 w-3" />}</button>
+                                      <button type="button" onClick={() => moveImage(item.i, Math.min(form.images.length - 1, item.i + 1))} disabled={item.i === form.images.length - 1} className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-[#0b1320] disabled:opacity-30 disabled:pointer-events-none border border-transparent hover:border-slate-300 hover:bg-slate-100">↓</button>
+                                    </>
+                                  )}
+                                  {item.kind === 'video' && (
+                                    <>
+                                      <button type="button" onClick={() => moveVideo(item.i, Math.max(0, item.i - 1))} disabled={item.i === 0} className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-[#0b1320] disabled:opacity-30 disabled:pointer-events-none border border-transparent hover:border-slate-300 hover:bg-slate-100">↑</button>
+                                      <button type="button" onClick={() => moveVideo(item.i, Math.min(form.videos.length - 1, item.i + 1))} disabled={item.i === form.videos.length - 1} className="px-1 py-0.5 rounded text-[9px] text-slate-400 hover:text-[#0b1320] disabled:opacity-30 disabled:pointer-events-none border border-transparent hover:border-slate-300 hover:bg-slate-100">↓</button>
+                                    </>
+                                  )}
                                 </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                      {form.videos.length > 0 && (
-                        <div className="space-y-2">
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Videos</p>
-                          <div className="space-y-1">
-                            {form.videos.map((url, i) => (
-                              <div key={i} className="flex items-center gap-2 rounded-lg border border-[#e5e7eb] bg-[#f8fafc] p-2">
-                                <VideoIcon className="h-5 w-5 text-slate-400 shrink-0" />
-                                <span className="text-xs text-slate-500 truncate flex-1">Video {i + 1}</span>
-                                <button onClick={() => removeVideo(url)} className="text-slate-400 hover:text-red-600"><X className="h-3 w-3" /></button>
                               </div>
-                            ))}
-                          </div>
+                            );
+                          })}
                         </div>
                       )}
                     </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Pricing & Stock</h3>
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-[#0b1320]">Selling Price (₦) <span className="text-red-500">*</span></label>
-                        <input
-                          required
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={form.price}
-                          onChange={(e) => setForm({ ...form, price: e.target.value })}
-                          className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                        />
+                    {/* Pricing & Stock */}
+                    <div className="space-y-4">
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Pricing & Stock</h3>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-[#0b1320]">Selling Price (₦) <span className="text-red-500">*</span></label>
+                          <input
+                            required
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={form.price}
+                            onChange={(e) => setForm({ ...form, price: e.target.value })}
+                            className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                          />
+                          {showBadge && market > selling && (
+                            <span className="inline-flex items-center gap-1 mt-1 rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 text-[10px] font-bold">-{discountPct}% OFF</span>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          <label className="text-xs font-bold text-[#0b1320]">Market Price (₦)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={form.compareAt}
+                            onChange={(e) => setForm({ ...form, compareAt: e.target.value })}
+                            className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                          />
+                          {showBadge && selling > market && (
+                            <span className="inline-flex items-center gap-1 mt-1 rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 text-[10px] font-bold">+{markupPct}%</span>
+                          )}
+                        </div>
                       </div>
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-[#0b1320]">Market Price (₦)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={form.compareAt}
-                          onChange={(e) => setForm({ ...form, compareAt: e.target.value })}
-                          className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                        />
-                        {form.compareAt && Number(form.compareAt) < Number(form.price || 0) && (
-                          <p className="text-[10px] text-rose-600 font-bold">Market price must be higher than selling price</p>
-                        )}
-                        {form.compareAt && Number(form.compareAt) > Number(form.price || 0) && (
-                          <p className="text-[10px] text-emerald-600 font-medium">Discount shown on storefront</p>
-                        )}
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-[#0b1320]">Stock</label>
+                        <label className="text-xs font-bold text-[#0b1320]">Stock Available</label>
                         <input
                           type="number"
                           min="0"
@@ -863,132 +1084,41 @@ export function AdminProducts() {
                           onChange={(e) => setForm({ ...form, stock: e.target.value })}
                           className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                         />
+                        <p className={`mt-1 text-[10px] font-medium ${stockCount === 0 ? 'text-rose-600' : stockCount <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                          {stockCount === 0 ? 'Out of stock' : `In stock (${stockCount} units)`}
+                        </p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Organization</h3>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-[#0b1320]">Category</label>
-                        <div className="relative">
-                          <select
-                            value={form.collectionId}
-                            onChange={(e) => setForm({ ...form, collectionId: e.target.value })}
-                            className="w-full rounded-xl border border-[#e5e7eb] pr-12 pl-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                          >
-                            <option value="">None</option>
-                            {collectionOptions.map((c) => (
-                              <option key={c.value} value={c.value}>{c.label}</option>
-                            ))}
-                          </select>
-                          <button
-                            type="button"
-                            onClick={openCategoryCreate}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#e5b93b] hover:text-[#d4a72c]"
-                          >
-                            + New category
-                          </button>
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-1">Create a new category from the button above.</p>
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-xs font-bold text-[#0b1320]">Tags</label>
-                        <div className="flex flex-wrap gap-2">
-                          {form.tags.map((tag) => (
-                            <span key={tag} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#0b1320] text-[#e5b93b] text-[10px] font-bold">
-                              {tag}
-                              <button onClick={() => removeTag(tag)} className="ml-1 hover:opacity-70"><X className="h-3 w-3" /></button>
-                            </span>
-                          ))}
-                          <input
-                            value=""
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                const val = (e.target as HTMLInputElement).value;
-                                addTag(val);
-                                (e.target as HTMLInputElement).value = '';
-                              }
-                            }}
-                            placeholder="Type tag, press Enter"
-                            className="flex-1 min-w-[100px] rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                          />
-                        </div>
-                        <p className="text-[10px] text-slate-400">Press Enter to add each tag</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">URL & Publishing</h3>
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0b1320]">URL Slug</label>
-                      <div className="relative">
-                        <input
-                          value={form.slug}
-                          onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                          disabled={drawerMode === 'edit'}
-                          placeholder="auto-generated from name"
-                          className={`w-full rounded-xl border border-[#e5e7eb] pr-28 pl-3 py-2 text-sm ${drawerMode === 'edit' ? 'bg-[#f8fafc] text-slate-500' : 'focus:border-[#e5b93b] focus:outline-none'}`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const val = drawerMode === 'create' ? (form.slug || slugify(form.title)) : form.slug;
-                            copyText(productUrl(val));
-                          }}
-                          disabled={!form.slug}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0b1320] disabled:opacity-30"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-2 text-xs">
-                        <span className="font-mono text-slate-400">{window.location.origin}/products/</span>
-                        <span className="font-semibold text-[#0b1320]">{form.slug || '…'}</span>
-                        <button
-                          onClick={() => window.open(productUrl(form.slug), '_blank')}
-                          disabled={!form.slug}
-                          className="ml-auto text-[#b47d11] font-bold hover:underline disabled:opacity-30"
-                        >
-                          Open
-                        </button>
-                      </div>
-                      <p className="text-[10px] text-slate-400">
-                        {drawerMode === 'edit' ? 'Slug is locked on existing products.' : 'Auto-generated from the product name. Add -2, -3 for duplicates.'}
-                      </p>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="flex items-center gap-2 text-xs font-bold text-[#0b1320]">
+                  <div className="mt-6 pt-4 border-t border-[#e5e7eb] flex items-center justify-between gap-3 shrink-0 sticky bottom-0 px-5 py-4 border-t border-[#e5e7eb] bg-white z-10">
+                    <div className="flex items-center gap-2 text-xs">
+                      <label className="flex items-center gap-2 text-xs font-bold text-[#0b1320] cursor-pointer select-none">
                         <input
                           type="checkbox"
                           checked={form.isActive}
                           onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
                           className="rounded border-slate-300 text-[#e5b93b] focus:ring-[#e5b93b]"
                         />
-                        <span>Published / Active</span>
+                        <span>Published</span>
                       </label>
-                      <p className="text-[10px] text-slate-400">Inactive products are hidden from the storefront.</p>
                     </div>
-                  </div>
-
-                  <div className="mt-6 pt-4 border-t border-[#e5e7eb] flex justify-end gap-3 shrink-0">
-                    <button
-                      type="button"
-                      onClick={closeDrawer}
-                      className="px-4 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      disabled={saving}
-                      type="submit"
-                      className="px-6 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50"
-                    >
-                      {saving ? 'Saving…' : drawerMode === 'create' ? 'Create Product' : 'Save Changes'}
-                    </button>
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={closeDrawer}
+                        className="px-4 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        disabled={saving}
+                        type="submit"
+                        className="px-6 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50"
+                      >
+                        {saving ? 'Saving…' : drawerMode === 'create' ? 'Create Product' : 'Save Changes'}
+                      </button>
+                    </div>
                   </div>
                 </form>
               </div>
