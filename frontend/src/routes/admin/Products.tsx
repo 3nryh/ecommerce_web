@@ -1102,13 +1102,6 @@ export function AdminProducts() {
                               <div className="min-w-0 flex-1">
                                 <p className="font-semibold text-[#0b1320] truncate">{p.title}</p>
                                 {p.brand && <p className="text-xs text-slate-500 truncate">{p.brand}</p>}
-                                <a
-                                  href={`/admin/orders?productId=${p.id}`}
-                                  className="text-[10px] font-bold text-[#b47d11] hover:underline mt-0.5"
-                                  title="View orders containing this product"
-                                >
-                                  View Orders
-                                </a>
                               </div>
                             </div>
                           </td>
