@@ -1,4 +1,4 @@
-import { asc, and, desc, eq, sql } from 'drizzle-orm';
+import { asc, and, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
 import { account, auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, session, user } from '../../db/schema';
@@ -52,7 +52,19 @@ async function uniqueCollectionSlug(base: string, ignoreId?: string) {
   throw new AppError('Could not create a unique slug', 409);
 }
 
-export const listAdminProducts = () => db.select().from(products).orderBy(desc(products.createdAt));
+export const listAdminProducts = async (opts?: { limit?: number; offset?: number; q?: string; collectionId?: string; status?: string }) => {
+  const where = and(
+    isNull(products.deletedAt),
+    opts?.q ? or(ilike(products.title, `%${opts.q}%`), ilike(products.brand, `%${opts.q}%`)) : undefined,
+    opts?.collectionId ? eq(products.collectionId, opts.collectionId) : undefined,
+    opts?.status === 'active' ? eq(products.isActive, true) : opts?.status === 'inactive' ? eq(products.isActive, false) : undefined
+  );
+  const [rows, [{ count }]] = await Promise.all([
+    db.select().from(products).where(where).orderBy(desc(products.createdAt)).limit(opts?.limit ?? 1000).offset(opts?.offset ?? 0),
+    db.select({ count: sql<number>`count(*)` }).from(products).where(where),
+  ]);
+  return { products: rows, total: Number(count) };
+};
 
 export const getOverview = async () => {
   let totalSalesKobo = 0;

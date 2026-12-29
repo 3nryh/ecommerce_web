@@ -53,12 +53,12 @@ export function AdminOverview() {
         const [a, b, c, d] = await Promise.all([
           fetchJson<{ totalSalesKobo: number; orderCount: number; lowStockCount: number }>(await api.admin.overview.$get()),
           fetchJson<Message[]>(await api.admin.messages.$get()),
-          fetchJson<Product[]>(await api.admin.products.$get()),
+          fetchJson<{ products: Product[]; total: number }>(await api.admin.products.$get()),
           fetchJson<Order[]>(await api.admin.orders.$get()),
         ]);
         setOv(a ?? { totalSalesKobo: 0, orderCount: 0, lowStockCount: 0 });
         setMsgs(b ?? []);
-        setProducts(c ?? []);
+        setProducts(c?.products ?? []);
         setOrders(d ?? []);
       } catch {
         setError('Failed to load dashboard data. Please try again.');

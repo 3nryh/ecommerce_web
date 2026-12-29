@@ -53,7 +53,14 @@ export const adminRoutes = new Hono<AuthEnv>()
   .use(requireAuth, requireAdmin)
   .get('/ping', (c) => c.json({ ok: true }))
   .get('/overview', async (c) => c.json(await getOverview()))
-  .get('/products', async (c) => c.json(await listAdminProducts()))
+  .get('/products', async (c) => {
+    const limit = Number(c.req.query('limit') ?? 10);
+    const offset = Number(c.req.query('offset') ?? 0);
+    const q = c.req.query('q') ?? undefined;
+    const collectionId = c.req.query('collectionId') ?? undefined;
+    const status = c.req.query('status') ?? undefined;
+    return c.json(await listAdminProducts({ limit, offset, q, collectionId, status }));
+  })
   .post('/products', zValidator('json', productInput), async (c) =>
     c.json(await createProduct(c.get('user').id, c.req.valid('json')), 201),
   )
