@@ -663,32 +663,7 @@ export function AdminProducts() {
     }
   }
 
-  const toggleSelect = (id: string) => {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleSelectAll = () => {
-    const onPage = products.map((p) => p.id);
-    setSelectedIds((prev) => {
-      const allSelected = onPage.every((id) => prev.has(id));
-      const next = new Set(prev);
-      if (allSelected) {
-        onPage.forEach((id) => next.delete(id));
-      } else {
-        onPage.forEach((id) => next.add(id));
-      }
-      return next;
-    });
-  };
-
   const clearSelection = () => setSelectedIds(new Set());
-
-  const isSelected = (id: string) => selectedIds.has(id);
 
   const copyText = (text: string) => {
     navigator.clipboard.writeText(text);
