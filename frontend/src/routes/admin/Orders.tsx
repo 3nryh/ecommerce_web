@@ -163,13 +163,13 @@ export function AdminOrders() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black text-slate-900">{orders.length}</p></div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-1"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black text-slate-900">{orders.length}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Paid Orders</p><p className="text-2xl font-black text-slate-900">{paidOrders.length}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Pending</p><p className="text-2xl font-black text-slate-900">{pendingCount}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">In Delivery</p><p className="text-2xl font-black text-slate-900">{inDelivery}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Delivered</p><p className="text-2xl font-black text-slate-900">{delivered}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-2"><p className="text-xs text-slate-500">Total Revenue</p><p className="text-3xl font-black text-slate-900">{naira(revenue)}</p></div>
+        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-1"><p className="text-xs text-slate-500">Total Revenue</p><p className="text-3xl font-black text-slate-900">{naira(revenue)}</p></div>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
