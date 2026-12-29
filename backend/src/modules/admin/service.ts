@@ -276,7 +276,7 @@ export const getAdminOrder = async (id: string) => {
   return { order, items, customer: u ?? null };
 };
 
-export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled') =>
+export const updateOrderStatus = (actorUserId: string, id: string, status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled' | 'failed') =>
   setOrderStatus(id, status, actorUserId);
 
 export type AdminMessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; createdAt: string };

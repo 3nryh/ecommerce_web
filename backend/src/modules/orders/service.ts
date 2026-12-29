@@ -165,7 +165,7 @@ export async function getOrder(userId: string, id: string) {
 
 export async function setOrderStatus(
   orderId: string,
-  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled',
+  status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'refunded' | 'cancelled' | 'failed',
   actorUserId: string,
 ) {
   return db.transaction(async (tx) => {

@@ -40,7 +40,7 @@ import {
 
 const idParam = z.object({ id: z.string().uuid() });
 const memberIdParam = z.object({ id: z.string().min(1) });
-const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered']);
+const orderStatus = z.enum(['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed']);
 const suspendInput = z.object({
   suspendedUntil: z.string().nullable().optional(),
   suspensionReason: z.string().nullish().optional(),
