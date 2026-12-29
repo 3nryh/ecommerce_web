@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Card } from '../../components/ui/Card';
@@ -26,6 +26,8 @@ type Collection = { id: string; slug: string; name: string; description: string 
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
+const ITEMS_PER_PAGE = 12;
+
 const naira = (kobo: number) => formatPrice(kobo);
 
 const slugify = (value: string) =>
@@ -41,6 +43,8 @@ function authHeaders(): Record<string, string> {
 }
 
 export function AdminProducts() {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [currentPage, setCurrentPage] = useState(1);
   const [products, setProducts] = useState<Product[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +120,22 @@ export function AdminProducts() {
       return true;
     });
   }, [products, search, collectionFilter, statusFilter]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const paged = useMemo(
+    () => filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE),
+    [filtered, currentPage]
+  );
+
+  useEffect(() => {
+    if (currentPage > pageCount) setCurrentPage(pageCount);
+  }, [currentPage, pageCount]);
+
+  const goToPage = (next: number) => {
+    const target = Math.min(Math.max(1, next), pageCount);
+    setCurrentPage(target);
+    requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   const total = products.length;
   const activeCount = products.filter((p) => p.isActive).length;
@@ -397,7 +417,7 @@ export function AdminProducts() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
               placeholder="Search by title or brand…"
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:border-[#e5b93b] focus:outline-none"
             />
@@ -406,7 +426,7 @@ export function AdminProducts() {
             <AlertCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <select
               value={collectionFilter}
-              onChange={(e) => setCollectionFilter(e.target.value)}
+              onChange={(e) => { setCollectionFilter(e.target.value); setCurrentPage(1); }}
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
             >
               <option value="all">All Categories</option>
@@ -419,7 +439,7 @@ export function AdminProducts() {
             <RefreshCw className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
             >
               <option value="all">All Status</option>
@@ -434,7 +454,8 @@ export function AdminProducts() {
       {loading ? (
         <div className="flex items-center justify-center py-12"><Spinner /></div>
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
+        <>
+          <div ref={listRef} className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b bg-slate-50">
@@ -451,7 +472,7 @@ export function AdminProducts() {
                   <td colSpan={5} className="p-8 text-center text-slate-400">No products found.</td>
                 </tr>
               ) : (
-                filtered.map((p) => {
+                paged.map((p) => {
                   const cover = p.media.images[0];
                   const statusBadge = p.isActive
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
@@ -532,7 +553,33 @@ export function AdminProducts() {
               )}
             </tbody>
           </table>
-        </div>
+          </div>
+
+          {filtered.length > ITEMS_PER_PAGE && (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-slate-200">
+              <p className="text-xs text-slate-500">
+                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} products
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg px-3 py-1.5 text-xs font-medium"
+                >
+                  Previous
+                </button>
+                <span className="text-xs font-medium text-slate-600">Page {currentPage} of {pageCount}</span>
+                <button
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === pageCount}
+                  className="border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg px-3 py-1.5 text-xs font-medium"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       {deleteId && (
