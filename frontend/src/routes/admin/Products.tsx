@@ -26,8 +26,6 @@ type ProductsResponse = {
   total: number;
 };
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
-
 const PAGE_SIZES = [10, 25, 50];
 
 const naira = (kobo: number) => formatPrice(kobo);
@@ -40,6 +38,14 @@ const slugify = (value: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') || 'item';
+
+const fileToDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, ' ');
 
@@ -183,8 +189,7 @@ export function AdminProducts() {
 
   const [brands, setBrands] = useState<string[]>([]);
   const [allSlugs, setAllSlugs] = useState<string[]>([]);
-  const [uploading, setUploading] = useState<Record<string, { progress: number; error: string | null }>>({});
-  const [pendingUploads, setPendingUploads] = useState<Array<{ file: File; type: 'images' | 'videos'; url: string }>>([]);
+  const [pendingUploads, setPendingUploads] = useState<Array<{ file: File; type: 'images' | 'videos' }>>([]);
 
   async function load() {
     setLoading(true);
@@ -346,89 +351,20 @@ export function AdminProducts() {
       }
     }
 
-    const newPending: Array<{ file: File; type: 'images' | 'videos'; url: string }> = [];
+    const newPending: Array<{ file: File; type: 'images' | 'videos' }> = [];
     for (const f of images) {
       const url = URL.createObjectURL(f);
-      newPending.push({ file: f, type: 'images', url });
+      newPending.push({ file: f, type: 'images' });
       setForm((prev) => ({ ...prev, images: [...prev.images, url] }));
     }
     for (const f of videos) {
       const url = URL.createObjectURL(f);
-      newPending.push({ file: f, type: 'videos', url });
+      newPending.push({ file: f, type: 'videos' });
       setForm((prev) => ({ ...prev, videos: [...prev.videos, url] }));
     }
-    setForm((prev) => ({ ...prev, coverIndex: prev.images.length + images.length - 1 }));
+    setForm((prev) => ({ ...prev, coverIndex: Math.max(0, (prev.images.length + images.length) - 1) }));
     setPendingUploads((prev) => [...prev, ...newPending]);
-
-    if (drawerMode === 'edit' && editingProduct) {
-      void uploadPendingFiles();
-    }
   };
-
-  async function uploadSingleFile(file: File, type: 'images' | 'videos', productId: string): Promise<string> {
-    const formData = new FormData();
-    formData.append('files', file);
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.upload.onprogress = (e) => {
-        if (e.lengthComputable) {
-          setUploading((prev) => ({
-            ...prev,
-            [file.name]: { progress: Math.round((e.loaded / e.total) * 100), error: null },
-          }));
-        }
-      };
-      xhr.onload = () => {
-        setUploading((prev) => {
-          const next = { ...prev };
-          delete next[file.name];
-          return next;
-        });
-        if (xhr.status >= 200 && xhr.status < 300) {
-          try {
-            const json = JSON.parse(xhr.responseText);
-            const media = json.media as { images: string[]; videos: string[] };
-            resolve(media[type][0]);
-          } catch {
-            reject(new Error('Upload failed'));
-          }
-        } else {
-          reject(new Error('Upload failed'));
-        }
-      };
-      xhr.onerror = () => {
-        setUploading((prev) => ({
-          ...prev,
-          [file.name]: { progress: 0, error: 'Upload failed' },
-        }));
-        reject(new Error('Upload failed'));
-      };
-      const token = localStorage.getItem('hb_token');
-      xhr.open('POST', `${API_URL}/admin/products/${productId}/media`);
-      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-      xhr.withCredentials = true;
-      xhr.send(formData);
-    });
-  }
-
-  async function uploadPendingFiles() {
-    const pending = [...pendingUploads];
-    setPendingUploads([]);
-    for (const item of pending) {
-      try {
-        const url = await uploadSingleFile(item.file, item.type, editingProduct!.id);
-        setForm((prev) => ({
-          ...prev,
-          [item.type]: prev[item.type].map((u) => (u === item.url ? url : u)),
-        }));
-      } catch {
-        // error already set in uploadSingleFile
-      }
-    }
-    if (editingProduct) {
-      setEditingProduct((p) => (p ? { ...p } : p));
-    }
-  }
 
   const uniqueSlug = (base: string): string => {
     const b = base || 'item';
@@ -516,6 +452,15 @@ export function AdminProducts() {
       const compareAtKobo = form.compareAt ? Math.round(Number(form.compareAt) * 100) : null;
       const isCreate = drawerMode === 'create';
 
+      const pending = [...pendingUploads];
+      setPendingUploads([]);
+      const newImageUrls = await Promise.all(
+        pending.filter((p) => p.type === 'images').map((p) => fileToDataUrl(p.file)),
+      );
+      const newVideoUrls = await Promise.all(
+        pending.filter((p) => p.type === 'videos').map((p) => fileToDataUrl(p.file)),
+      );
+
       if (isCreate) {
         const res = await api.admin.products.$post({
           json: {
@@ -524,7 +469,7 @@ export function AdminProducts() {
             brand: form.brand || '',
             description: form.description || '',
             tags: form.tags,
-            media: { images: [], videos: [] },
+            media: { images: newImageUrls, videos: newVideoUrls },
             priceKobo,
             compareAtKobo,
             stockCount: Number(form.stock) || 0,
@@ -533,35 +478,9 @@ export function AdminProducts() {
           },
         });
         if (!res.ok) throw new Error('Failed to create product');
-        const created = (await res.json()) as { id: string };
-
-        const pending = [...pendingUploads];
-        setPendingUploads([]);
-        for (const item of pending) {
-          try {
-            const url = await uploadSingleFile(item.file, item.type, created.id);
-            setForm((prev) => ({
-              ...prev,
-              [item.type]: prev[item.type].map((u) => (u === item.url ? url : u)),
-            }));
-          } catch {
-            // error already set in uploadSingleFile
-          }
-        }
       } else {
-        const pending = [...pendingUploads];
-        setPendingUploads([]);
-        for (const item of pending) {
-          try {
-            const url = await uploadSingleFile(item.file, item.type, editingProduct!.id);
-            setForm((prev) => ({
-              ...prev,
-              [item.type]: prev[item.type].map((u) => (u === item.url ? url : u)),
-            }));
-          } catch {
-            // error already set in uploadSingleFile
-          }
-        }
+        const existingImages = form.images.filter((u) => u.startsWith('http'));
+        const existingVideos = form.videos.filter((u) => u.startsWith('http'));
 
         const res = await api.admin.products[':id'].$patch({
           param: { id: editingProduct!.id },
@@ -571,7 +490,10 @@ export function AdminProducts() {
             brand: form.brand || '',
             description: form.description || '',
             tags: form.tags,
-            media: { images: form.images.filter((u) => u.startsWith('http')), videos: form.videos.filter((u) => u.startsWith('http')) },
+            media: {
+              images: [...existingImages, ...newImageUrls],
+              videos: [...existingVideos, ...newVideoUrls],
+            },
             priceKobo,
             compareAtKobo,
             stockCount: Number(form.stock) || 0,
@@ -1122,7 +1044,6 @@ export function AdminProducts() {
                       ) : (
                         <div className="grid grid-cols-3 md:grid-cols-4 gap-2">
                           {mediaItems.map((item) => {
-                            const up = uploading[item.url];
                             return (
                               <div
                                 key={`${item.kind}-${item.i}`}
@@ -1150,17 +1071,6 @@ export function AdminProducts() {
                                     <span className="absolute top-1 left-1 rounded-full bg-[#0b1320] px-1.5 py-0.5 text-[9px] text-white font-bold">VIDEO</span>
                                     <button type="button" className="absolute top-2 right-2 bg-[#0b1320]/90 p-1.5 rounded-full text-white"><Play className="h-3 w-3" /></button>
                                   </>
-                                )}
-                                {up && (
-                                  <div className="absolute inset-0 bg-black/40 flex flex-col items-center justify-center">
-                                    <div className="w-full bg-slate-700/50 h-1 rounded-full overflow-hidden">
-                                      <div className="bg-[#e5b93b] h-full" style={{ width: `${up.progress}%` }} />
-                                    </div>
-                                    <span className="text-[9px] text-white mt-1">{up.progress}%</span>
-                                  </div>
-                                )}
-                                {up?.error && (
-                                  <span className="absolute bottom-1 left-1 text-[9px] text-red-500 bg-red-500/10 px-1 py-0.5 rounded">{up.error}</span>
                                 )}
                                 <button
                                   type="button"

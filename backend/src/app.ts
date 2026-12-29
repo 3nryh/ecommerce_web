@@ -34,7 +34,7 @@ const ALLOWED_ORIGINS = [
 
 const base = new Hono();
 base.use(requestLogger);
-base.use('*', bodyLimit({ maxSize: 100 * 1024 }));
+base.use('*', bodyLimit({ maxSize: 10 * 1024 * 1024 }));
 
 base.use(
   cors({
