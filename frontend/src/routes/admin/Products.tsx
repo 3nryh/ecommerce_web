@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
-import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, AlertCircle, RefreshCw, ChevronDown, CheckCircle2, Tag } from 'lucide-react';
+import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, ChevronDown, CheckCircle2, Tag } from 'lucide-react';
 
 type Product = {
   id: string;
@@ -17,6 +17,8 @@ type Product = {
   media: { images: string[]; videos: string[] };
   tags: string[];
   description: string;
+  createdAt: string;
+  deletedAt?: string | null;
 };
 
 type Collection = { id: string; slug: string; name: string; description: string; productCount?: number };
@@ -30,11 +32,9 @@ type ProductsResponse = {
 type BrandItem = { name: string; count: number };
 type TagItem = { name: string; count: number };
 
-const PAGE_SIZES = [10, 25, 50];
+const PRESET_TAGS = ['Hot', 'New', 'Exclusive', 'Limited'] as const;
 
 const naira = (kobo: number) => formatPrice(kobo);
-
-const PRESET_TAGS = ['Hot', 'New', 'Exclusive', 'Limited'] as const;
 
 const slugify = (value: string) =>
   value
@@ -154,7 +154,7 @@ function Combobox({ options, value, onChange, onAdd, placeholder, addLabel }: {
 export function AdminProducts() {
   const tableRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize] = useState(10);
   const [products, setProducts] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -181,11 +181,20 @@ export function AdminProducts() {
   const [tags, setTags] = useState<TagItem[]>([]);
   const [manageLoading, setManageLoading] = useState(false);
 
+  const [manageProducts, setManageProducts] = useState<Product[]>([]);
+  const [manageTotal, setManageTotal] = useState(0);
+  const [managePage, setManagePage] = useState(1);
+  const [managePageSize] = useState(10);
+  const [manageSearch, setManageSearch] = useState('');
+  const [manageSort, setManageSort] = useState<'newest' | 'oldest' | 'priceAsc' | 'priceDesc'>('newest');
+  const [manageStatus, setManageStatus] = useState<'active' | 'deleted' | 'all'>('active');
+  const [manageSelected, setManageSelected] = useState<Set<string>>(new Set());
+  const [manageBatchResult, setManageBatchResult] = useState<{ succeeded: number; failed: number } | null>(null);
+  const [manageBatchDialog, setManageBatchDialog] = useState(false);
+
   const [stats, setStats] = useState({ all: 0, active: 0, lowStock: 0, outOfStock: 0, deleted: 0 });
 
-  const [search, setSearch] = useState('');
-  const [collectionFilter, setCollectionFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [mainTab, setMainTab] = useState<'added' | 'deleted'>('added');
 
   const [form, setForm] = useState({
     title: '',
@@ -230,9 +239,7 @@ export function AdminProducts() {
           query: {
             limit: String(pageSize),
             offset: String((page - 1) * pageSize),
-            q: search || undefined,
-            collectionId: collectionFilter === 'all' ? undefined : collectionFilter,
-            status: statusFilter === 'all' ? undefined : statusFilter,
+            status: mainTab === 'deleted' ? 'deleted' : undefined,
           },
         }),
         api.admin.collections.$get(),
@@ -252,7 +259,7 @@ export function AdminProducts() {
     }
   }
 
-  useEffect(() => { void load(); }, [page, pageSize, search, collectionFilter, statusFilter]);
+  useEffect(() => { void load(); }, [page, pageSize, mainTab]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -292,6 +299,32 @@ export function AdminProducts() {
     })();
     return () => { cancelled = true; };
   }, [manageDialogOpen, manageTab]);
+
+  useEffect(() => {
+    if (!manageDialogOpen || manageTab !== 'products') return;
+    let cancelled = false;
+    (async () => {
+      setManageLoading(true);
+      try {
+        const res = await api.admin.products.$get({
+          query: {
+            limit: String(500),
+            offset: '0',
+            status: manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined,
+            q: manageSearch || undefined,
+          },
+        });
+        if (res.ok && !cancelled) {
+          const data = (await res.json()) as ProductsResponse;
+          setManageProducts(data.products);
+          setManageTotal(data.total);
+        }
+      } catch { /* ignore */ } finally {
+        if (!cancelled) setManageLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [manageDialogOpen, manageTab, manageStatus, manageSearch]);
 
   const collectionOptions = useMemo(
     () => collections.filter((c) => !c.slug?.startsWith('deleted')).map((c) => ({ value: c.id, label: c.name })),
@@ -595,15 +628,6 @@ export function AdminProducts() {
     }
   }
 
-  async function toggleStatus(id: string, current: boolean) {
-    const res = await api.admin.products[':id'].$patch({
-      param: { id },
-      json: { isActive: !current },
-    });
-    if (!res.ok) { setError('Failed to update status'); return; }
-    await load();
-  }
-
   async function remove(id: string) {
     setDeleteId(null);
     setDeleting(true);
@@ -614,22 +638,6 @@ export function AdminProducts() {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to delete product');
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  async function restoreProduct(id: string) {
-    setDeleteId(null);
-    setDeleting(true);
-    try {
-      const res = await api.admin.products[':id'].restore.$patch({ param: { id } });
-      if (!res.ok) throw new Error('Failed to restore');
-      await load();
-      setSuccess('Product restored successfully.');
-      setTimeout(() => setSuccess(null), 5000);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to restore product');
     } finally {
       setDeleting(false);
     }
@@ -682,30 +690,6 @@ export function AdminProducts() {
 
   const isSelected = (id: string) => selectedIds.has(id);
 
-  async function duplicate(id: string) {
-    const product = products.find((p) => p.id === id);
-    if (!product) return;
-    setEditingProduct(null);
-    setForm({
-      title: `Copy of ${product.title}`,
-      slug: '',
-      brand: product.brand,
-      description: product.description,
-      collectionId: product.collectionId ?? '',
-      tags: [...product.tags],
-      images: [...product.media.images],
-      videos: [...product.media.videos],
-      coverIndex: 0,
-      price: (product.priceKobo / 100).toString(),
-      compareAt: product.compareAtKobo ? (product.compareAtKobo / 100).toString() : '',
-      stock: product.stockCount.toString(),
-      isActive: false,
-    });
-    setDrawerMode('create');
-    setDrawerOpen(true);
-    document.body.style.overflow = 'hidden';
-  }
-
   const copyText = (text: string) => {
     navigator.clipboard.writeText(text);
     setError(null);
@@ -725,6 +709,153 @@ export function AdminProducts() {
   const markupPct = selling > market ? Math.round(((selling - market) / market) * 100) : 0;
   const stockCount = Number(form.stock) || 0;
 
+  const managePageCount = Math.max(1, Math.ceil(manageTotal / managePageSize));
+  const manageStart = Math.min((managePage - 1) * managePageSize + 1, manageTotal);
+  const manageEnd = Math.min(managePage * managePageSize, manageTotal);
+
+  const manageGoToPage = (next: number) => {
+    const target = Math.min(Math.max(1, next), managePageCount);
+    if (target !== managePage) setManagePage(target);
+  };
+
+  const manageToggleSelect = (id: string) => {
+    setManageSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const manageToggleSelectAll = () => {
+    const ids = manageProducts.map((p) => p.id);
+    setManageSelected((prev) => {
+      const allSelected = ids.length > 0 && ids.every((id) => prev.has(id));
+      const next = new Set(prev);
+      if (allSelected) ids.forEach((id) => next.delete(id));
+      else ids.forEach((id) => next.add(id));
+      return next;
+    });
+  };
+
+  const manageClearSelection = () => setManageSelected(new Set());
+
+  const manageBatchDelete = async () => {
+    setManageBatchResult(null);
+    setDeleting(true);
+    try {
+      const ids = Array.from(manageSelected);
+      const res = await api.admin.products['batch-delete'].$post({ json: { ids } });
+      if (!res.ok) throw new Error('Batch delete failed');
+      const result = (await res.json()) as { id: string; success: boolean; error?: string }[];
+      setManageBatchResult({ succeeded: result.filter((r) => r.success).length, failed: result.filter((r) => !r.success).length });
+      setManageSelected(new Set());
+      const refreshed = await api.admin.products.$get({
+        query: { limit: String(500), offset: '0', status: manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined, q: manageSearch || undefined },
+      });
+      if (refreshed.ok) {
+        const data = (await refreshed.json()) as ProductsResponse;
+        setManageProducts(data.products);
+        setManageTotal(data.total);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Batch delete failed');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const manageDelete = async (id: string) => {
+    const product = manageProducts.find((p) => p.id === id);
+    if (!window.confirm(`Delete product "${product?.title ?? 'this product'}"? It can be restored from Recently Deleted.`)) return;
+    setDeleting(true);
+    try {
+      const res = await api.admin.products[':id'].$delete({ param: { id } });
+      if (!res.ok) throw new Error('Failed to delete');
+      setManageSelected((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      const refreshed = await api.admin.products.$get({
+        query: { limit: String(500), offset: '0', status: manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined, q: manageSearch || undefined },
+      });
+      if (refreshed.ok) {
+        const data = (await refreshed.json()) as ProductsResponse;
+        setManageProducts(data.products);
+        setManageTotal(data.total);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to delete product');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const manageRestore = async (id: string) => {
+    const product = manageProducts.find((p) => p.id === id);
+    if (!window.confirm(`Restore product "${product?.title ?? 'this product'}"?`)) return;
+    setDeleting(true);
+    try {
+      const res = await api.admin.products[':id'].restore.$patch({ param: { id } });
+      if (!res.ok) throw new Error('Failed to restore');
+      setManageSelected((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      const refreshed = await api.admin.products.$get({ query: { limit: String(500), offset: '0' } });
+      if (refreshed.ok) {
+        const data = (await refreshed.json()) as ProductsResponse;
+        setManageProducts(data.products);
+        setManageTotal(data.total);
+        setManageStatus('active');
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to restore product');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const manageRename = async (kind: 'brand' | 'tag' | 'category', key: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed || trimmed === key) return;
+    try {
+      if (kind === 'brand') await api.admin.brands[':name'].$patch({ param: { name: key }, json: { newName: trimmed } });
+      else if (kind === 'tag') await api.admin.tags[':name'].$patch({ param: { name: key }, json: { newName: trimmed } });
+      else await api.admin.collections[':id'].$patch({ param: { id: key }, json: { name: trimmed } });
+      setManageLoading(true);
+      const [bRes, cRes, tRes] = await Promise.all([
+        api.admin.brands.$get(),
+        api.admin.collections.$get(),
+        api.admin.tags.$get(),
+      ]);
+      if (bRes.ok) setBrands((await bRes.json()) as BrandItem[]);
+      if (cRes.ok) setCollections((await cRes.json()) as Collection[]);
+      if (tRes.ok) setTags((await tRes.json()) as TagItem[]);
+      setManageLoading(false);
+      setSuccess(`Renamed to "${trimmed}".`);
+      setTimeout(() => setSuccess(null), 4000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to rename');
+    }
+  };
+
+  const manageDeleteEntity = async (kind: 'brand' | 'tag' | 'category', key: string, label: string) => {
+    try {
+      if (kind === 'brand') {
+        await api.admin.brands[':name'].$delete({ param: { name: key } });
+        const res = await api.admin.brands.$get();
+        if (res.ok) setBrands((await res.json()) as BrandItem[]);
+      } else if (kind === 'tag') {
+        await api.admin.tags[':name'].$delete({ param: { name: key } });
+        const res = await api.admin.tags.$get();
+        if (res.ok) setTags((await res.json()) as TagItem[]);
+      } else {
+        await api.admin.collections[':id'].$delete({ param: { id: key } });
+        const res = await api.admin.collections.$get();
+        if (res.ok) setCollections((await res.json()) as Collection[]);
+      }
+      setSuccess(`Deleted ${label} "${key}".`);
+      setTimeout(() => setSuccess(null), 4000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `Failed to delete ${label}`);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#f8fafc]">
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -735,16 +866,10 @@ export function AdminProducts() {
             <p className="text-xs text-slate-500">Manage your catalog inventory and pricing.</p>
           </div>
           <button
-            onClick={() => { setManageTab('brands'); setManageDialogOpen(true); }}
+            onClick={() => { setManageTab('products'); setManageDialogOpen(true); }}
             className="h-10 px-4 rounded-xl border border-[#e5e7eb] bg-white text-[#0b1320] text-sm font-semibold flex items-center gap-2 hover:bg-[#f3f4f6] hover:border-[#cbd5e1] transition-colors focus:outline-none focus:ring-2 focus:ring-[#e5b93b]"
           >
             <Tag className="h-4 w-4" /> Manage
-          </button>
-          <button
-            onClick={openCreate}
-            className="h-10 px-4 rounded-xl border border-[#e5e7eb] bg-white text-[#0b1320] text-sm font-semibold flex items-center gap-2 hover:bg-[#f3f4f6] hover:border-[#cbd5e1] transition-colors focus:outline-none focus:ring-2 focus:ring-[#e5b93b]"
-          >
-            <Plus className="h-4 w-4" /> Add Product
           </button>
         </div>
 
@@ -761,103 +886,21 @@ export function AdminProducts() {
           </div>
         )}
 
-        {/* Stat cards */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-          <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Products</p>
-            <p className="text-2xl font-black text-[#0b1320]">{stats.all}</p>
-          </div>
-          <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Active</p>
-            <p className="text-2xl font-black text-emerald-600">{stats.active}</p>
-          </div>
-          <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Low Stock (≤5)</p>
-            <p className="text-2xl font-black text-amber-600">{stats.lowStock}</p>
-          </div>
-          <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Out of Stock</p>
-            <p className="text-2xl font-black text-rose-600">{stats.outOfStock}</p>
-          </div>
-          <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Deleted</p>
-            <p className="text-2xl font-black text-slate-600">{stats.deleted}</p>
-          </div>
+        {/* Tabs */}
+        <div className="flex border-b border-[#e5e7eb] mb-6">
+          <button
+            onClick={() => { setMainTab('added'); setPage(1); }}
+            className={`px-4 py-2 text-sm font-bold transition-colors ${mainTab === 'added' ? 'text-[#b47d11] border-b-2 border-[#e5b93b]' : 'text-slate-500 hover:text-[#0b1320]'}`}
+          >
+            Recently Added
+          </button>
+          <button
+            onClick={() => { setMainTab('deleted'); setPage(1); }}
+            className={`px-4 py-2 text-sm font-bold transition-colors ${mainTab === 'deleted' ? 'text-[#b47d11] border-b-2 border-[#e5b93b]' : 'text-slate-500 hover:text-[#0b1320]'}`}
+          >
+            Recently Deleted
+          </button>
         </div>
-
-        {/* Toolbar */}
-        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 shadow-sm mb-6">
-          <div className="grid gap-3 sm:grid-cols-4 items-start sm:items-center">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                value={search}
-                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                placeholder="Search by title or brand…"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e5e7eb] text-sm focus:border-[#e5b93b] focus:outline-none"
-              />
-            </div>
-            <div className="relative flex-1">
-              <AlertCircle className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <select
-                value={collectionFilter}
-                onChange={(e) => { setCollectionFilter(e.target.value); setPage(1); }}
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
-              >
-                <option value="all">All Categories</option>
-                {collectionOptions.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="relative flex-1 sm:flex-none sm:w-48">
-              <RefreshCw className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <select
-                value={statusFilter}
-                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
-              >
-                <option value="all">All Status</option>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-                <option value="deleted">Deleted</option>
-              </select>
-            </div>
-            <div className="flex gap-2 sm:justify-end">
-              <label className="text-xs text-slate-500">Show</label>
-              <select
-                value={pageSize}
-                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                className="pl-3 pr-8 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none appearance-none"
-              >
-                {PAGE_SIZES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-              <label className="text-xs text-slate-500 ml-2">per page</label>
-            </div>
-          </div>
-        </div>
-
-        {/* Batch selection toolbar */}
-        {selectedIds.size > 0 && (
-          <div className="flex items-center gap-3 rounded-xl border border-[#e5e7eb] bg-white p-3 mb-6">
-            <span className="text-sm font-bold text-[#0b1320]">{selectedIds.size} selected</span>
-            <button
-              onClick={batchDelete}
-              disabled={deleting}
-              className="h-9 px-4 rounded-lg bg-red-600 text-white text-sm font-bold hover:bg-red-700 disabled:opacity-50 transition-colors"
-            >
-              {deleting ? 'Deleting…' : 'Delete selected'}
-            </button>
-            <button
-              onClick={clearSelection}
-              className="h-9 px-4 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-slate-600 hover:bg-[#f8fafc] transition-colors"
-            >
-              Clear
-            </button>
-          </div>
-        )}
 
         {/* Empty state */}
         {loading ? (
@@ -908,26 +951,6 @@ export function AdminProducts() {
                         </div>
                       </div>
                     </div>
-                    <div className="mt-3 flex gap-2">
-                      <button
-                        onClick={(ev) => { ev.stopPropagation(); openEdit(p); }}
-                        className="flex-1 py-2 rounded-lg border border-[#e5e7eb] text-xs font-semibold text-[#0b1320] hover:bg-slate-50 transition-colors"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={(ev) => { ev.stopPropagation(); duplicate(p.id); }}
-                        className="px-3 py-2 rounded-lg border border-[#e5e7eb] text-xs font-semibold text-[#e5b93b] hover:bg-[#fdf3e3] transition-colors"
-                      >
-                        Duplicate
-                      </button>
-                      <button
-                        onClick={(ev) => { ev.stopPropagation(); setDeleteId(p.id); }}
-                        className="px-3 py-2 rounded-lg border border-[#e5e7eb] text-xs font-semibold text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                      >
-                        Delete
-                      </button>
-                    </div>
                   </div>
                 ))}
               </div>
@@ -936,20 +959,11 @@ export function AdminProducts() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#e5e7eb] bg-[#f8fafc]">
-                      <th className="p-4 w-10">
-                        <input
-                          type="checkbox"
-                          checked={products.length > 0 && products.every((p) => selectedIds.has(p.id))}
-                          onChange={toggleSelectAll}
-                          className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
-                        />
-                      </th>
                       <th className="p-4 font-semibold text-slate-600">Product</th>
                       <th className="p-4 font-semibold text-slate-600">Category</th>
                       <th className="p-4 font-semibold text-slate-600">Price</th>
                       <th className="p-4 font-semibold text-slate-600">Stock</th>
-                      <th className="p-4 font-semibold text-slate-600">Status</th>
-                      <th className="p-4 font-semibold text-slate-600 text-right">Actions</th>
+                      <th className="p-4 font-semibold text-slate-600">Date</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#e5e7eb]">
@@ -962,15 +976,7 @@ export function AdminProducts() {
                       else if (p.stockCount <= 5) { stockClass = 'text-amber-600'; stockLabel = `Low stock (${p.stockCount})`; }
 
                       return (
-                        <tr key={p.id} className="border-b border-[#e5e7eb] hover:bg-[#f8fafc] group">
-                          <td className="p-4">
-                            <input
-                              type="checkbox"
-                              checked={isSelected(p.id)}
-                              onChange={() => toggleSelect(p.id)}
-                              className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
-                            />
-                          </td>
+                        <tr key={p.id} className="border-b border-[#e5e7eb] hover:bg-[#f8fafc]">
                           <td className="p-4">
                             <div className="flex items-center gap-3">
                               {cover ? (
@@ -1001,51 +1007,8 @@ export function AdminProducts() {
                           <td className="p-4 text-sm text-slate-600">{collectionName}</td>
                           <td className="p-4 font-bold text-[#0b1320]">{naira(p.priceKobo)}</td>
                           <td className={`p-4 font-bold ${stockClass}`}>{stockLabel}</td>
-                          <td className="p-4">
-                            <button
-                              onClick={(e) => { e.stopPropagation(); toggleStatus(p.id, p.isActive); }}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border ${p.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-[#e5e7eb]'}`}
-                            >
-                              <span className={`w-1.5 h-1.5 rounded-full ${p.isActive ? 'bg-emerald-600' : 'bg-slate-400'}`} />
-                              {p.isActive ? 'Active' : 'Inactive'}
-                            </button>
-                          </td>
-                          <td className="p-4 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              {statusFilter === 'deleted' && (
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); restoreProduct(p.id); }}
-                                  className="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
-                                  aria-label="Restore product"
-                                  title="Restore"
-                                >
-                                  <RotateCcw className="h-4 w-4" />
-                                </button>
-                              )}
-                              <button
-                                onClick={(e) => { e.stopPropagation(); openEdit(p); }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
-                                aria-label="Edit product"
-                              >
-                                <Edit2 className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={(e) => { e.stopPropagation(); duplicate(p.id); }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-[#e5b93b] hover:bg-[#f8fafc] transition-colors"
-                                aria-label="Duplicate product"
-                              >
-                                <Copy className="h-4 w-4" />
-                              </button>
-                              {statusFilter !== 'deleted' && (
-                                <button
-                                  onClick={(e) => { e.stopPropagation(); setDeleteId(p.id); }}
-                                  className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                  aria-label="Delete product"
-                                >
-                                  <Trash2 className="h-4 w-4" />
-                                </button>
-                              )}
-                            </div>
+                          <td className="p-4 text-xs text-slate-500">
+                            {mainTab === 'deleted' ? new Date(p.deletedAt ?? 0).toLocaleDateString() : new Date(p.createdAt ?? 0).toLocaleDateString()}
                           </td>
                         </tr>
                       );
@@ -1466,6 +1429,29 @@ export function AdminProducts() {
           </div>
         )}
 
+{/* Manage batch delete dialog */}
+        {manageBatchDialog && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { setManageBatchDialog(false); setManageBatchResult(null); }}>
+            <div className="bg-white rounded-2xl p-6 shadow-xl max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-bold text-[#0b1320] mb-2">Delete Selected Products?</h3>
+              {manageBatchResult ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-600">{manageBatchResult.succeeded} succeeded, {manageBatchResult.failed} failed.</p>
+                  <button onClick={() => { setManageBatchDialog(false); setManageBatchResult(null); manageClearSelection(); }} className="w-full py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c]">Done</button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm text-slate-600 mb-6">Are you sure you want to delete {manageSelected.size} product{manageSelected.size > 1 ? 's' : ''}?</p>
+                  <div className="flex gap-3">
+                    <button onClick={() => setManageBatchDialog(false)} className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]">Cancel</button>
+                    <button onClick={manageBatchDelete} disabled={deleting} className="flex-1 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50">{deleting ? 'Deleting…' : 'Delete'}</button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Manage brands/categories/tags dialog */}
         {manageDialogOpen && (
             <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setManageDialogOpen(false)}>
@@ -1494,79 +1480,255 @@ export function AdminProducts() {
                 ) : (
                   <div className="space-y-2">
                     {manageTab === 'products' && (
-                      <div className="text-center py-8">
-                        <p className="text-sm text-slate-500 mb-2">{stats.all} products total</p>
-                        <p className="text-xs text-slate-400">Manage products on the main products page.</p>
-                      </div>
-                    )}
-                    {manageTab === 'brands' && brands.map((b) => (
-                      <div key={b.name} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
-                        <div>
-                          <span className="text-sm font-semibold text-[#0b1320]">{b.name}</span>
-                          <span className="text-xs text-slate-400 ml-2">({b.count} product{b.count !== 1 ? 's' : ''})</span>
-                        </div>
-                        <button
-                          onClick={async () => {
-                            if (!window.confirm(`Delete brand "${b.name}"? Products will be moved to no brand.`)) return;
-                            try {
-                              await api.admin.brands[':name'].$delete({ param: { name: b.name } });
-                              setBrands((prev) => prev.filter((x) => x.name !== b.name));
-                            } catch { setError('Failed to delete brand'); }
-                          }}
-                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                          aria-label="Delete brand"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    ))}
-                    {manageTab === 'categories' && collections.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
-                        <div>
-                          <span className="text-sm font-semibold text-[#0b1320]">{c.name}</span>
-                          <span className="text-xs text-slate-400 ml-2">({c.productCount ?? 0} product{(c.productCount ?? 0) !== 1 ? 's' : ''})</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={async () => {
-                              if (!window.confirm(`Delete category "${c.name}"?`)) return;
-                              try {
-                                await api.admin.collections[':id'].$delete({ param: { id: c.id } });
-                                setCollections((prev) => prev.filter((x) => x.id !== c.id));
-                              } catch { setError('Failed to delete category'); }
-                            }}
-                            className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                            aria-label="Delete category"
+                      <div className="space-y-4">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                          <div className="relative flex-1">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <input
+                              value={manageSearch}
+                              onChange={(e) => { setManageSearch(e.target.value); setManagePage(1); }}
+                              placeholder="Search products…"
+                              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e5e7eb] text-sm focus:border-[#e5b93b] focus:outline-none"
+                            />
+                          </div>
+                          <select
+                            value={manageStatus}
+                            onChange={(e) => { setManageStatus(e.target.value as 'active' | 'deleted' | 'all'); setManagePage(1); }}
+                            className="px-3 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <option value="active">Active</option>
+                            <option value="deleted">Recently Deleted</option>
+                            <option value="all">All</option>
+                          </select>
+                          <select
+                            value={manageSort}
+                            onChange={(e) => setManageSort(e.target.value as typeof manageSort)}
+                            className="px-3 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
+                          >
+                            <option value="newest">Newest</option>
+                            <option value="oldest">Oldest</option>
+                            <option value="priceAsc">Price: Low to High</option>
+                            <option value="priceDesc">Price: High to Low</option>
+                          </select>
+                          <button
+                            onClick={openCreate}
+                            className="h-10 px-4 rounded-xl border border-[#e5e7eb] bg-white text-[#0b1320] text-sm font-semibold flex items-center gap-2 hover:bg-[#f3f4f6] transition-colors"
+                          >
+                            <Plus className="h-4 w-4" /> Add Product
                           </button>
                         </div>
-                      </div>
-                    ))}
-                    {manageTab === 'tags' && tags.map((t) => (
-                      <div key={t.name} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
-                        <div>
-                          <span className="text-sm font-semibold text-[#0b1320]">{t.name}</span>
-                          <span className="text-xs text-slate-400 ml-2">({t.count} product{t.count !== 1 ? 's' : ''})</span>
+
+                        {manageBatchResult && (
+                          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+                            <span>{manageBatchResult.succeeded} deleted, {manageBatchResult.failed} failed.</span>
+                            <button onClick={() => setManageBatchResult(null)} className="ml-auto font-bold text-emerald-700 hover:underline">Dismiss</button>
+                          </div>
+                        )}
+
+                        {manageSelected.size > 0 && (
+                          <div className="flex items-center gap-3 rounded-xl bg-[#0b1320] px-4 py-2 text-white text-sm">
+                            <span className="font-bold">{manageSelected.size} selected</span>
+                            <button onClick={() => setManageBatchDialog(true)} className="text-xs font-bold text-[#e5b93b] hover:underline">Delete selected</button>
+                            <button onClick={manageClearSelection} className="text-xs font-bold text-slate-300 hover:underline ml-auto">Clear</button>
+                          </div>
+                        )}
+
+                        <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden shadow-sm">
+                          <table className="w-full text-left text-sm">
+                            <thead>
+                              <tr className="border-b border-[#e5e7eb] bg-[#f8fafc]">
+                                <th className="p-4 w-10">
+                                  <input
+                                    type="checkbox"
+                                    checked={manageProducts.length > 0 && manageProducts.every((p) => manageSelected.has(p.id))}
+                                    onChange={manageToggleSelectAll}
+                                    className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                                  />
+                                </th>
+                                <th className="p-4 font-semibold text-slate-600">Product</th>
+                                <th className="p-4 font-semibold text-slate-600">Brand</th>
+                                <th className="p-4 font-semibold text-slate-600">Category</th>
+                                <th className="p-4 font-semibold text-slate-600">Price</th>
+                                <th className="p-4 font-semibold text-slate-600">Stock</th>
+                                <th className="p-4 font-semibold text-slate-600">Status</th>
+                                <th className="p-4 font-semibold text-slate-600">Date</th>
+                                <th className="p-4 font-semibold text-slate-600 text-right">Actions</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#e5e7eb]">
+                              {manageProducts.map((p) => {
+                                const cover = p.media.images[0];
+                                const collectionName = p.collectionId ? (collections.find((c) => c.id === p.collectionId)?.name ?? 'Uncategorized') : 'Uncategorized';
+                                const isDeleted = !!p.deletedAt;
+                                return (
+                                  <tr key={p.id} className="border-b border-[#e5e7eb] hover:bg-[#f8fafc]">
+                                    <td className="p-4">
+                                      <input
+                                        type="checkbox"
+                                        checked={manageSelected.has(p.id)}
+                                        onChange={() => manageToggleSelect(p.id)}
+                                        className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                                      />
+                                    </td>
+                                    <td className="p-4">
+                                      <div className="flex items-center gap-3">
+                                        {cover ? (
+                                          <img src={cover} alt={p.title} className="w-10 h-10 rounded-lg object-cover bg-slate-100 border border-[#e5e7eb]" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80x80?text=IMG'; }} />
+                                        ) : (
+                                          <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center border border-[#e5e7eb]"><ImageIcon className="h-4 w-4 text-slate-400" /></div>
+                                        )}
+                                        <div className="min-w-0 flex-1">
+                                          <p className="font-semibold text-[#0b1320] truncate">{p.title}</p>
+                                          <p className="text-xs text-slate-500 truncate">{p.slug}</p>
+                                        </div>
+                                      </div>
+                                    </td>
+                                    <td className="p-4 text-sm text-slate-600">{p.brand || '—'}</td>
+                                    <td className="p-4 text-sm text-slate-600">{collectionName}</td>
+                                    <td className="p-4 font-bold text-[#0b1320]">{naira(p.priceKobo)}</td>
+                                    <td className={`p-4 font-bold ${p.stockCount === 0 ? 'text-rose-600' : p.stockCount <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                      {p.stockCount === 0 ? 'Out of stock' : p.stockCount <= 5 ? `Low (${p.stockCount})` : `${p.stockCount}`}
+                                    </td>
+                                    <td className="p-4">
+                                      <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${isDeleted ? 'bg-slate-100 text-slate-600 border-[#e5e7eb]' : p.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-[#e5e7eb]'}`}>
+                                        {isDeleted ? 'Deleted' : p.isActive ? 'Active' : 'Inactive'}
+                                      </span>
+                                    </td>
+                                    <td className="p-4 text-xs text-slate-500">
+                                      {new Date((isDeleted ? p.deletedAt : p.createdAt) ?? 0).toLocaleDateString()}
+                                    </td>
+                                    <td className="p-4">
+                                      <div className="flex items-center justify-end gap-1">
+                                        <button onClick={(e) => { e.stopPropagation(); openEdit(p); }} className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors" aria-label="Edit product" title="Edit"><Edit2 className="h-4 w-4" /></button>
+                                        {isDeleted ? (
+                                          <button onClick={(e) => { e.stopPropagation(); manageRestore(p.id); }} className="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors" aria-label="Restore product" title="Restore"><RotateCcw className="h-4 w-4" /></button>
+                                        ) : (
+                                          <button onClick={(e) => { e.stopPropagation(); manageDelete(p.id); }} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors" aria-label="Delete product" title="Delete"><Trash2 className="h-4 w-4" /></button>
+                                        )}
+                                      </div>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                          {manageProducts.length === 0 && (
+                            <div className="p-10 text-center text-sm text-slate-400">No products found.</div>
+                          )}
                         </div>
-                        <button
-                          onClick={async () => {
-                            if (!window.confirm(`Delete tag "${t.name}"? It will be removed from all products.`)) return;
-                            try {
-                              await api.admin.tags[':name'].$delete({ param: { name: t.name } });
-                              setTags((prev) => prev.filter((x) => x.name !== t.name));
-                            } catch { setError('Failed to delete tag'); }
-                          }}
-                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                          aria-label="Delete tag"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                          <div className="text-xs text-slate-500">
+                            Showing <span className="font-bold text-[#0b1320]">{manageStart}</span>–<span className="font-bold text-[#0b1320]">{manageEnd}</span> of <span className="font-bold text-[#0b1320]">{manageTotal}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button onClick={() => manageGoToPage(managePage - 1)} disabled={managePage === 1} className="h-9 px-3 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] transition-colors">Previous</button>
+                            <div className="flex items-center gap-1">
+                              {Array.from({ length: Math.min(5, managePageCount) }, (_, i) => {
+                                const n = Math.min(managePageCount, Math.max(1, managePage - 2 + i));
+                                return (
+                                  <button key={n} onClick={() => manageGoToPage(n)} className={`h-9 w-9 rounded-lg text-sm font-semibold transition-colors ${managePage === n ? 'bg-[#0b1320] text-white' : 'border border-[#e5e7eb] text-[#0b1320] hover:bg-[#f8fafc]'}`}>{n}</button>
+                                );
+                              })}
+                            </div>
+                            <button onClick={() => manageGoToPage(managePage + 1)} disabled={managePage === managePageCount} className="h-9 px-3 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] transition-colors">Next</button>
+                          </div>
+                        </div>
                       </div>
-                    ))}
-                    {manageTab === 'brands' && brands.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No brands found.</p>}
-                    {manageTab === 'categories' && collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
-                    {manageTab === 'tags' && tags.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No tags found.</p>}
+                    )}
+                    {manageTab === 'brands' && (
+                      <div className="space-y-2">
+                        {brands.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No brands found.</p>}
+                        {brands.map((b) => (
+                          <div key={b.name} className="flex items-center justify-between gap-3 py-2 border-b border-[#e5e7eb]">
+                            <div className="min-w-0">
+                              <span className="text-sm font-semibold text-[#0b1320]">{b.name}</span>
+                              <span className="text-xs text-slate-400 ml-2">({b.count} product{b.count !== 1 ? 's' : ''})</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => { const n = window.prompt(`Rename brand "${b.name}":`, b.name); if (n) manageRename('brand', b.name, n); }}
+                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
+                                aria-label="Rename brand"
+                                title="Rename"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => manageDeleteEntity('brand', b.name, 'brand')}
+                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                aria-label="Delete brand"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {manageTab === 'categories' && (
+                      <div className="space-y-2">
+                        {collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
+                        {collections.map((c) => (
+                          <div key={c.id} className="flex items-center justify-between gap-3 py-2 border-b border-[#e5e7eb]">
+                            <div className="min-w-0">
+                              <span className="text-sm font-semibold text-[#0b1320]">{c.name}</span>
+                              <span className="text-xs text-slate-400 ml-2">({c.productCount ?? 0} product{(c.productCount ?? 0) !== 1 ? 's' : ''})</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => { const n = window.prompt(`Rename category "${c.name}":`, c.name); if (n) manageRename('category', c.id, n); }}
+                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
+                                aria-label="Rename category"
+                                title="Rename"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => manageDeleteEntity('category', c.id, 'category')}
+                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                aria-label="Delete category"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {manageTab === 'tags' && (
+                      <div className="space-y-2">
+                        {tags.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No tags found.</p>}
+                        {tags.map((t) => (
+                          <div key={t.name} className="flex items-center justify-between gap-3 py-2 border-b border-[#e5e7eb]">
+                            <div className="min-w-0">
+                              <span className="text-sm font-semibold text-[#0b1320]">{t.name}</span>
+                              <span className="text-xs text-slate-400 ml-2">({t.count} product{t.count !== 1 ? 's' : ''})</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => { const n = window.prompt(`Rename tag "${t.name}":`, t.name); if (n) manageRename('tag', t.name, n); }}
+                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
+                                aria-label="Rename tag"
+                                title="Rename"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => manageDeleteEntity('tag', t.name, 'tag')}
+                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                aria-label="Delete tag"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

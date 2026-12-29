@@ -84,7 +84,7 @@ export function ProductCard({ product }: { product: Product }) {
           className={`absolute top-2.5 left-2.5 z-20 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-slate-600 ${saved ? 'text-rose-500 fill-rose-500' : 'hover:text-rose-500'} transition-colors`}
           aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
         >
-          <Heart className="h-3.5 w-3.5" fill={saved ? 'rose-500' : 'none'} />
+          <Heart className="h-3.5 w-3.5" fill={saved ? 'currentColor' : 'none'} />
         </button>
       </div>
 
