@@ -1006,7 +1006,7 @@ export function AdminProducts() {
                 {error && (
                   <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>
                 )}
-                <form onSubmit={submit} className="flex-1 flex flex-col min-h-0 space-y-6">
+                <form id="product-form" onSubmit={submit} className="flex-1 flex flex-col min-h-0 space-y-6">
                   <div className="space-y-5">
                     {/* Basic Info */}
                     <div className="space-y-4">
@@ -1300,6 +1300,7 @@ export function AdminProducts() {
                   <button
                     disabled={saving}
                     type="submit"
+                    form="product-form"
                     className="px-6 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50"
                   >
                     {saving ? (drawerMode === 'create' ? 'Creating…' : 'Saving…') : drawerMode === 'create' ? 'Create Product' : 'Save Changes'}
