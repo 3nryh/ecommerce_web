@@ -23,18 +23,19 @@ type OrderDetail = {
 
 const STATUSES = ['all', 'pending', 'paid', 'shipped', 'delivered', 'failed'];
 
-const badgeClass = (s: string) => {
+const dotClass = (s: string) => {
   switch (s) {
-    case 'pending': return 'bg-amber-100 text-amber-700';
-    case 'paid': return 'bg-emerald-100 text-emerald-700';
-    case 'shipped': return 'bg-blue-100 text-blue-700';
-    case 'delivered': return 'bg-green-100 text-green-700';
-    case 'cancelled':
-    case 'failed': return 'bg-rose-100 text-rose-700';
-    case 'refunded': return 'bg-slate-200 text-slate-700';
-    default: return 'bg-slate-100 text-slate-600';
+    case 'pending': return 'bg-amber-500';
+    case 'paid': return 'bg-emerald-500';
+    case 'shipped': return 'bg-blue-500';
+    case 'delivered': return 'bg-green-500';
+    case 'failed': return 'bg-rose-500';
+    case 'cancelled': return 'bg-rose-500';
+    default: return 'bg-slate-400';
   }
 };
+
+const label = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString()}`;
 
@@ -113,10 +114,10 @@ useEffect(() => { void load(); const iv = setInterval(() => void load(true), 150
       {toast && <div className="fixed top-4 right-4 z-50 rounded-xl bg-[#0b1320] text-white px-4 py-2 text-sm shadow-lg">{toast}</div>}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black">{total}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Pending</p><p className="text-2xl font-black text-amber-600">{pending}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Paid Revenue</p><p className="text-2xl font-black text-emerald-600">{naira(revenue)}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Cancelled/Failed</p><p className="text-2xl font-black text-rose-600">{cancelled}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black text-slate-900">{total}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Pending</p><p className="text-2xl font-black text-slate-900">{pending}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Paid Revenue</p><p className="text-2xl font-black text-slate-900">{naira(revenue)}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Cancelled/Failed</p><p className="text-2xl font-black text-slate-900">{cancelled}</p></div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
@@ -141,7 +142,6 @@ useEffect(() => { void load(); const iv = setInterval(() => void load(true), 150
               <th className="p-3">Order</th>
               <th className="p-3">Total</th>
               <th className="p-3">Status</th>
-              <th className="p-3">Update</th>
               <th className="p-3">Details</th>
             </tr>
           </thead>
@@ -157,14 +157,19 @@ useEffect(() => { void load(); const iv = setInterval(() => void load(true), 150
                   </span>
                 </td>
                 <td className="p-3">{naira(order.totalKobo)}</td>
-                <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(order.status)}`}>{order.status}</span></td>
                 <td className="p-3">
-                  <select value={order.status} onChange={(e) => void update(order.id, e.target.value)} className={`rounded-lg border border-slate-200 px-2 py-1 text-xs font-bold ${badgeClass(order.status)}`}>
-                    {['pending','paid','shipped','delivered','failed'].map((s) => <option key={s} value={s}>{s}</option>)}
+                  <select value={order.status} onChange={(e) => void update(order.id, e.target.value)} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700">
+                    {['pending','paid','shipped','delivered','failed'].map((s) => <option key={s} value={s}>{label(s)}</option>)}
                   </select>
                 </td>
                 <td className="p-3">
-                  <button onClick={() => void openDetail(order.id)} className="text-xs font-bold text-[#b47d11] hover:underline">View Details</button>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700">
+                    <span className={`h-1.5 w-1.5 rounded-full ${dotClass(order.status)}`} />
+                    {label(order.status)}
+                  </span>
+                </td>
+                <td className="p-3">
+                  <button onClick={() => void openDetail(order.id)} className="text-xs font-bold text-slate-600 hover:text-[#0b1320] hover:underline">View Details</button>
                 </td>
               </tr>
             ))}
@@ -192,7 +197,10 @@ useEffect(() => { void load(); const iv = setInterval(() => void load(true), 150
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-500">Status</p>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass(detail.order.status)}`}>{detail.order.status}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700">
+                  <span className={`h-1.5 w-1.5 rounded-full ${dotClass(detail.order.status)}`} />
+                  {label(detail.order.status)}
+                </span>
               </div>
               <div>
                 <p className="text-xs font-bold text-slate-500">Total</p>
