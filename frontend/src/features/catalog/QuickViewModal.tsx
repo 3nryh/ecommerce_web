@@ -168,7 +168,7 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
                 {inquireSending ? 'Sending…' : <><Mail className="h-3.5 w-3.5" /> Inquire About This Product</>}
               </button>
               <button onClick={() => { const wasSaved = saved; toggleWishlist(product); notify(wasSaved ? 'Removed from wishlist' : 'Saved to wishlist'); }} className={`p-1.5 rounded-full ${saved ? 'text-rose-500' : 'text-slate-600'}`} aria-label="Wishlist">
-                <Heart className="h-4 w-4" fill={saved ? 'currentColor' : 'none'} />
+                <Heart className="h-4 w-4" fill={saved ? '#dc2626' : 'none'} />
               </button>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">

@@ -220,7 +220,7 @@ export function ProductDetail() {
               onClick={handleToggleWish}
               className={`h-11 px-4 rounded-xl flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap transition-colors border ${saved ? 'text-rose-600 hover:border-rose-400 border-rose-400/50' : 'border-slate-300 text-slate-600 hover:border-rose-400 hover:text-rose-600'}`}
             >
-              <Heart className={`h-3.5 w-3.5 ${saved ? 'fill-rose-600 text-rose-600' : 'text-slate-600'}`} />
+              <Heart className={`h-3.5 w-3.5 ${saved ? 'text-rose-600' : 'text-slate-600'}`} fill={saved ? '#dc2626' : 'none'} />
               {saved ? 'Saved' : 'Wishlist'}
             </button>
           </div>
