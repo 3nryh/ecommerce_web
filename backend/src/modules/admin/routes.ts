@@ -83,9 +83,16 @@ export const adminRoutes = new Hono<AuthEnv>()
     zValidator('json', updateCollectionInput),
     async (c) => c.json(await updateCollection(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
   )
-  .delete('/collections/:id', zValidator('param', idParam), async (c) =>
-    c.json(await softDeleteCollection(c.get('user').id, c.req.valid('param').id)),
-  )
+  .delete('/collections/:id', zValidator('param', idParam), async (c) => {
+    let reassignTo: string | undefined;
+    try {
+      const body = await c.req.json().catch(() => ({}));
+      reassignTo = body.reassignTo ?? undefined;
+    } catch {
+      // no body
+    }
+    c.json(await softDeleteCollection(c.get('user').id, c.req.valid('param').id, reassignTo));
+  })
   .get('/orders', async (c) => c.json(await listAllOrders()))
   .get('/orders/:id', zValidator('param', idParam), async (c) => c.json(await getAdminOrder(c.req.valid('param').id)))
   .patch(

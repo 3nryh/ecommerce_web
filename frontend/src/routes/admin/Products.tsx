@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
-import { Spinner } from '../../components/ui/Spinner';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
-import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, AlertCircle, RefreshCw } from 'lucide-react';
+import { Spinner } from '../../components/ui/Spinner';
+import { Modal } from '../../components/ui/Modal';
+import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Video as VideoIcon, Upload, RotateCcw, AlertCircle, RefreshCw } from 'lucide-react';
 
 type Product = {
   id: string;
@@ -12,6 +13,7 @@ type Product = {
   brand: string;
   slug: string;
   priceKobo: number;
+  compareAtKobo: number | null;
   stockCount: number;
   collectionId: string | null;
   isActive: boolean;
@@ -20,9 +22,23 @@ type Product = {
   description: string;
 };
 
-type Collection = { id: string; slug: string; name: string };
+type Collection = { id: string; slug: string; name: string; description: string };
+
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 const naira = (kobo: number) => formatPrice(kobo);
+
+const slugify = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'item';
+
+function authHeaders(): Record<string, string> {
+  const token = localStorage.getItem('hb_token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
 
 export function AdminProducts() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -42,19 +58,25 @@ export function AdminProducts() {
   const [collectionFilter, setCollectionFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
 
+  const [categoryDialog, setCategoryDialog] = useState<{ open: boolean; mode: 'create' | 'edit'; collection?: Collection }>({ open: false, mode: 'create' });
+  const [categoryForm, setCategoryForm] = useState({ name: '', slug: '', description: '' });
+  const [categorySaving, setCategorySaving] = useState(false);
+
   const [form, setForm] = useState({
     title: '',
+    slug: '',
     brand: '',
-    price: '',
-    stock: '',
-    collectionId: '',
     description: '',
+    collectionId: '',
     tags: [] as string[],
-    imageUrl: '',
+    images: [] as string[],
+    videos: [] as string[],
+    coverIndex: 0,
+    price: '',
+    compareAt: '',
+    stock: '',
     isActive: true,
   });
-
-  const imageUrlRef = useRef<HTMLInputElement | null>(null);
 
   async function load() {
     setLoading(true);
@@ -78,7 +100,7 @@ export function AdminProducts() {
   useEffect(() => { void load(); }, []);
 
   const collectionOptions = useMemo(
-    () => collections.map((c) => ({ value: c.id, label: c.name })),
+    () => collections.filter((c) => !c.slug?.startsWith('deleted')).map((c) => ({ value: c.id, label: c.name })),
     [collections]
   );
 
@@ -103,7 +125,7 @@ export function AdminProducts() {
   const openCreate = useCallback(() => {
     setDrawerMode('create');
     setEditingProduct(null);
-    setForm({ title: '', brand: '', price: '', stock: '', collectionId: '', description: '', tags: [], imageUrl: '', isActive: true });
+    setForm({ title: '', slug: '', brand: '', description: '', collectionId: '', tags: [], images: [], videos: [], coverIndex: 0, price: '', compareAt: '', stock: '', isActive: true });
     setDrawerOpen(true);
   }, []);
 
@@ -112,13 +134,17 @@ export function AdminProducts() {
     setEditingProduct(product);
     setForm({
       title: product.title,
+      slug: product.slug,
       brand: product.brand,
-      price: (product.priceKobo / 100).toString(),
-      stock: product.stockCount.toString(),
-      collectionId: product.collectionId ?? '',
       description: product.description,
+      collectionId: product.collectionId ?? '',
       tags: [...product.tags],
-      imageUrl: product.media.images[0] ?? '',
+      images: [...product.media.images],
+      videos: [...product.media.videos],
+      coverIndex: 0,
+      price: (product.priceKobo / 100).toString(),
+      compareAt: product.compareAtKobo ? (product.compareAtKobo / 100).toString() : '',
+      stock: product.stockCount.toString(),
       isActive: product.isActive,
     });
     setDrawerOpen(true);
@@ -139,22 +165,87 @@ export function AdminProducts() {
     setForm((prev) => ({ ...prev, tags: prev.tags.filter((t) => t !== tag) }));
   };
 
+  const removeImage = (url: string) => {
+    setForm((prev) => ({ ...prev, images: prev.images.filter((u) => u !== url) }));
+  };
+
+  const removeVideo = (url: string) => {
+    setForm((prev) => ({ ...prev, videos: prev.videos.filter((u) => u !== url) }));
+  };
+
+  const setCover = (index: number) => {
+    setForm((prev) => ({ ...prev, coverIndex: index }));
+  };
+
+  async function handleFiles(files: File[], type: 'images' | 'videos') {
+    const validImageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const validVideoTypes = ['video/mp4', 'video/webm'];
+    const MAX_IMAGE = 5 * 1024 * 1024;
+    const MAX_VIDEO = 50 * 1024 * 1024;
+
+    for (const file of files) {
+      const validTypes = type === 'images' ? validImageTypes : validVideoTypes;
+      const maxSize = type === 'images' ? MAX_IMAGE : MAX_VIDEO;
+      if (!validTypes.includes(file.type)) {
+        setError(`${file.name}: unsupported type (${type === 'images' ? 'JPG, PNG, WebP' : 'MP4, WebM'})`);
+        return;
+      }
+      if (file.size > maxSize) {
+        setError(`${file.name} exceeds ${type === 'images' ? '5MB' : '50MB'} limit`);
+        return;
+      }
+    }
+
+    if (drawerMode === 'edit' && editingProduct) {
+      await uploadMediaToProduct(editingProduct.id, files, type);
+    } else {
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        setForm((prev) => ({ ...prev, [type]: [...prev[type], url] }));
+      }
+      setForm((prev) => ({ ...prev, coverIndex: form.images.length - 1 }));
+    }
+  }
+
+  async function uploadMediaToProduct(productId: string, files: File[], type: 'images' | 'videos') {
+    const formData = new FormData();
+    for (const f of files) formData.append('files', f);
+    try {
+      const res = await fetch(`${API_URL}/admin/products/${productId}/media`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders(),
+        body: formData,
+      });
+      if (!res.ok) throw new Error('Upload failed');
+      const json = await res.json();
+      const media = json.media as { images: string[]; videos: string[] };
+      setForm((prev) => ({ ...prev, [type]: [...prev[type], ...media[type]] }));
+      if (editingProduct) setEditingProduct((p) => (p ? { ...p, media } : p));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed');
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError(null);
     try {
       const priceKobo = Math.round(Number(form.price || 0) * 100);
-      const media = form.imageUrl ? { images: [form.imageUrl], videos: [] } : { images: [], videos: [] };
+      const compareAtKobo = form.compareAt ? Math.round(Number(form.compareAt) * 100) : null;
+      const media = { images: form.images.filter((u) => u.startsWith('http')), videos: form.videos.filter((u) => u.startsWith('http')) };
       const payload = {
         title: form.title,
+        slug: drawerMode === 'create' ? (form.slug || slugify(form.title)) : form.slug,
         brand: form.brand || '',
-        priceKobo,
-        stockCount: Number(form.stock) || 0,
-        collectionId: form.collectionId || null,
         description: form.description || '',
         tags: form.tags,
         media,
+        priceKobo,
+        compareAtKobo,
+        stockCount: Number(form.stock) || 0,
+        collectionId: form.collectionId || null,
         isActive: form.isActive,
       };
 
@@ -207,18 +298,61 @@ export function AdminProducts() {
     setEditingProduct(null);
     setForm({
       title: `Copy of ${product.title}`,
+      slug: '',
       brand: product.brand,
-      price: (product.priceKobo / 100).toString(),
-      stock: product.stockCount.toString(),
-      collectionId: product.collectionId ?? '',
       description: product.description,
+      collectionId: product.collectionId ?? '',
       tags: [...product.tags],
-      imageUrl: product.media.images[0] ?? '',
+      images: [...product.media.images],
+      videos: [...product.media.videos],
+      coverIndex: 0,
+      price: (product.priceKobo / 100).toString(),
+      compareAt: product.compareAtKobo ? (product.compareAtKobo / 100).toString() : '',
+      stock: product.stockCount.toString(),
       isActive: false,
     });
     setDrawerMode('create');
     setDrawerOpen(true);
   }
+
+  const openCategoryCreate = () => {
+    setCategoryForm({ name: '', slug: '', description: '' });
+    setCategoryDialog({ open: true, mode: 'create' });
+  };
+
+  const closeCategoryDialog = () => setCategoryDialog({ open: false, mode: 'create' });
+
+  async function submitCategory(e: React.FormEvent) {
+    e.preventDefault();
+    setCategorySaving(true);
+    setError(null);
+    try {
+      const slug = categoryForm.slug || slugify(categoryForm.name);
+      if (categoryDialog.mode === 'create') {
+        const res = await api.admin.collections.$post({ json: { name: categoryForm.name, slug, description: categoryForm.description } });
+        if (!res.ok) throw new Error('Failed to create category');
+      } else {
+        const res = await api.admin.collections[':id'].$patch({
+          param: { id: categoryDialog.collection!.id },
+          json: { name: categoryForm.name, slug, description: categoryForm.description },
+        });
+        if (!res.ok) throw new Error('Failed to update category');
+      }
+      closeCategoryDialog();
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to save category');
+    } finally {
+      setCategorySaving(false);
+    }
+  }
+
+  const copyText = (text: string) => {
+    navigator.clipboard.writeText(text);
+    setError(null);
+  };
+
+  const productUrl = (slug: string) => `${window.location.origin}/products/${slug}`;
 
   return (
     <div className="space-y-6 p-8 sm:p-10">
@@ -228,7 +362,7 @@ export function AdminProducts() {
           <p className="text-sm text-slate-500">Manage your catalog inventory and pricing.</p>
         </div>
         <Button onClick={openCreate}>
-          <Plus className="h-4 w-4 mr-2" /> + Add Product
+          <Plus className="h-4 w-4 mr-2" /> Add Product
         </Button>
       </div>
 
@@ -275,7 +409,7 @@ export function AdminProducts() {
               onChange={(e) => setCollectionFilter(e.target.value)}
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
             >
-              <option value="all">All Collections</option>
+              <option value="all">All Categories</option>
               {collectionOptions.map((c) => (
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
@@ -318,7 +452,7 @@ export function AdminProducts() {
                 </tr>
               ) : (
                 filtered.map((p) => {
-                  const imageUrl = p.media.images[0];
+                  const cover = p.media.images[0];
                   const statusBadge = p.isActive
                     ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                     : 'bg-slate-100 text-slate-600 border border-slate-200';
@@ -331,9 +465,9 @@ export function AdminProducts() {
                     <tr key={p.id} className="border-b border-slate-100 hover:bg-slate-50 group">
                       <td className="p-4">
                         <div className="flex items-center gap-3">
-                          {imageUrl ? (
+                          {cover ? (
                             <img
-                              src={imageUrl}
+                              src={cover}
                               alt={p.title}
                               className="w-10 h-10 rounded-lg object-cover bg-slate-100 border border-slate-200"
                               onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80x80?text=IMG'; }}
@@ -423,7 +557,7 @@ export function AdminProducts() {
       {drawerOpen && (
         <>
           <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={closeDrawer} />
-          <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl h-full flex flex-col" onClick={(e) => e.stopPropagation()}>
+          <div className={`fixed inset-y-0 right-0 z-50 lg:w-[640px] w-full bg-white shadow-2xl h-full flex flex-col`} onClick={(e) => e.stopPropagation()}>
             <div className="p-5 border-b border-slate-100 flex items-center justify-between">
               <h2 className="font-bold text-[#0b1320]">{drawerMode === 'create' ? 'Create Product' : 'Edit Product'}</h2>
               <button onClick={closeDrawer} className="text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
@@ -437,7 +571,7 @@ export function AdminProducts() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Basic Info</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0b1320]">Title <span className="text-red-500">*</span></label>
+                      <label className="text-xs font-bold text-[#0b1320]">Product Name <span className="text-red-500">*</span></label>
                       <input
                         required
                         value={form.title}
@@ -463,48 +597,142 @@ export function AdminProducts() {
                       className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                     />
                   </div>
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-2 text-xs font-bold text-[#0b1320]">
+                      <input
+                        type="checkbox"
+                        checked={form.isActive}
+                        onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
+                        className="rounded border-slate-300 text-[#e5b93b] focus:ring-[#e5b93b]"
+                      />
+                      <span>Published / Active</span>
+                    </label>
+                    <p className="text-[10px] text-slate-400">Inactive products are hidden from the storefront.</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">URL</h3>
+                  <div className="space-y-2">
+                    <label className="text-xs font-bold text-[#0b1320]">URL Slug</label>
+                    <div className="relative">
+                      <input
+                        value={form.slug}
+                        onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                        disabled={drawerMode === 'edit'}
+                        placeholder="auto-generated from name"
+                        className={`w-full rounded-xl border border-slate-200 pr-28 pl-3 py-2 text-sm ${drawerMode === 'edit' ? 'bg-slate-50 text-slate-500' : 'focus:border-[#e5b93b] focus:outline-none'}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const val = drawerMode === 'create' ? (form.slug || slugify(form.title)) : form.slug;
+                          copyText(productUrl(val));
+                        }}
+                        disabled={!form.slug}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0b1320] disabled:opacity-30"
+                      >
+                        <Copy className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-mono text-slate-400">{window.location.origin}/products/</span>
+                      <span className="font-semibold text-[#0b1320]">{form.slug || '…'}</span>
+                      <button
+                        onClick={() => window.open(productUrl(form.slug), '_blank')}
+                        disabled={!form.slug}
+                        className="ml-auto text-[#b47d11] font-bold hover:underline disabled:opacity-30"
+                      >
+                        Open
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-slate-400">
+                      {drawerMode === 'edit' ? 'Slug is locked on existing products.' : 'Auto-generated from the product name. Add -2, -3 for duplicates.'}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Media</h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0b1320]">Image URL</label>
-                      <div className="relative">
-                        <input
-                          ref={imageUrlRef}
-                          value={form.imageUrl}
-                          onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
-                          placeholder="https://example.com/image.jpg"
-                          className="w-full rounded-xl border border-slate-200 pr-10 pl-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => { imageUrlRef.current?.focus(); }}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0b1320]"
-                        >
-                          <ImageIcon className="h-4 w-4" />
-                        </button>
-                      </div>
-                      {form.imageUrl && (
-                        <div className="mt-2 rounded-lg border border-slate-200 overflow-hidden">
-                          <img
-                            src={form.imageUrl}
-                            alt="Preview"
-                            className="w-full h-32 object-cover"
-                            onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/400x200?text=Preview'; }}
-                          />
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => document.getElementById('media-file-input')?.click()}
+                      className="w-full py-3 rounded-xl border border-slate-200 border-dashed text-sm text-slate-600 hover:border-[#e5b93b] hover:text-[#0b1320] transition-colors flex items-center justify-center gap-2"
+                    >
+                      <Upload className="h-4 w-4" /> Add photos or videos
+                    </button>
+                    <input
+                      id="media-file-input"
+                      type="file"
+                      multiple
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+                      className="hidden"
+                      onChange={(e) => {
+                        if (e.target.files) {
+                          const images = Array.from(e.target.files).filter((f) => f.type.startsWith('image/'));
+                          const videos = Array.from(e.target.files).filter((f) => f.type.startsWith('video/'));
+                          if (images.length) void handleFiles(images, 'images');
+                          if (videos.length) void handleFiles(videos, 'videos');
+                        }
+                      }}
+                    />
+                    {form.images.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Photos</p>
+                        <div className="grid gap-2 grid-cols-3 md:grid-cols-4">
+                          {form.images.map((url, i) => {
+                            const isBlob = url.startsWith('blob:');
+                            return (
+                              <div key={i} className="relative group">
+                                <img
+                                  src={url}
+                                  alt=""
+                                  className="w-full h-20 rounded-lg object-cover border border-slate-200 bg-slate-50"
+                                  onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/200x200?text=IMG'; }}
+                                />
+                                <button
+                                  onClick={() => { if (!isBlob) removeImage(url); }}
+                                  className="absolute -top-1 -right-1 rounded-full bg-red-500/90 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                                  aria-label="Remove photo"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                                <button
+                                  onClick={() => setCover(i)}
+                                  className="absolute bottom-1 left-1 rounded-full bg-black/60 p-1 text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                                  aria-label={form.coverIndex === i ? 'Cover image' : 'Set as cover'}
+                                >
+                                  {form.coverIndex === i ? <RotateCcw className="h-3 w-3 fill-white" /> : <ImageIcon className="h-3 w-3" />}
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    )}
+                    {form.videos.length > 0 && (
+                      <div className="space-y-2">
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Videos</p>
+                        <div className="space-y-1">
+                          {form.videos.map((url, i) => (
+                            <div key={i} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2">
+                              <VideoIcon className="h-5 w-5 text-slate-400 shrink-0" />
+                              <span className="text-xs text-slate-500 truncate flex-1">Video {i + 1}</span>
+                              <button onClick={() => removeVideo(url)} className="text-slate-400 hover:text-red-600"><X className="h-3 w-3" /></button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="space-y-4">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Pricing & Inventory</h3>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-3">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0b1320]">Price (₦) <span className="text-red-500">*</span></label>
+                      <label className="text-xs font-bold text-[#0b1320]">Selling Price (₦) <span className="text-red-500">*</span></label>
                       <input
                         required
                         type="number"
@@ -514,6 +742,20 @@ export function AdminProducts() {
                         onChange={(e) => setForm({ ...form, price: e.target.value })}
                         className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-bold text-[#0b1320]">Market Price (₦)</label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={form.compareAt}
+                        onChange={(e) => setForm({ ...form, compareAt: e.target.value })}
+                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                      />
+                      {form.compareAt && Number(form.compareAt) > Number(form.price || 0) && (
+                        <p className="text-[10px] text-emerald-600 font-medium">Discount shown on storefront</p>
+                      )}
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-[#0b1320]">Stock</label>
@@ -532,17 +774,26 @@ export function AdminProducts() {
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Organization</h3>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <label className="text-xs font-bold text-[#0b1320]">Collection</label>
-                      <select
-                        value={form.collectionId}
-                        onChange={(e) => setForm({ ...form, collectionId: e.target.value })}
-                        className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
-                      >
-                        <option value="">None</option>
-                        {collectionOptions.map((c) => (
-                          <option key={c.value} value={c.value}>{c.label}</option>
-                        ))}
-                      </select>
+                      <label className="text-xs font-bold text-[#0b1320]">Category</label>
+                      <div className="relative">
+                        <select
+                          value={form.collectionId}
+                          onChange={(e) => setForm({ ...form, collectionId: e.target.value })}
+                          className="w-full rounded-xl border border-slate-200 pr-12 pl-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                        >
+                          <option value="">None</option>
+                          {collectionOptions.map((c) => (
+                            <option key={c.value} value={c.value}>{c.label}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={openCategoryCreate}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#e5b93b] hover:text-[#d4a72c]"
+                        >
+                          + New category
+                        </button>
+                      </div>
                     </div>
                     <div className="space-y-2">
                       <label className="text-xs font-bold text-[#0b1320]">Tags</label>
@@ -563,25 +814,12 @@ export function AdminProducts() {
                               (e.target as HTMLInputElement).value = '';
                             }
                           }}
-                          onChange={(e) => (e.target as HTMLInputElement).value = e.target.value}
-                          placeholder="Type tag and press Enter…"
+                          placeholder="Type tag, press Enter"
                           className="flex-1 min-w-[100px] rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                         />
                       </div>
                       <p className="text-[10px] text-slate-400">Press Enter to add each tag</p>
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={form.isActive}
-                        onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                        className="rounded border-slate-300 text-[#e5b93b] focus:ring-[#e5b93b]"
-                      />
-                      <span className="text-sm font-bold text-[#0b1320]">Active / Published</span>
-                    </label>
-                    <p className="text-[10px] text-slate-400">Inactive products are hidden from the storefront.</p>
                   </div>
                 </div>
 
@@ -605,6 +843,59 @@ export function AdminProducts() {
             </div>
           </div>
         </>
+      )}
+
+      {categoryDialog.open && (
+        <Modal onClose={closeCategoryDialog}>
+          <div className="space-y-4">
+            <h3 className="font-bold text-[#0b1320]">{categoryDialog.mode === 'create' ? 'New Category' : 'Edit Category'}</h3>
+            <form onSubmit={submitCategory} className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#0b1320]">Category Name <span className="text-red-500">*</span></label>
+                <input
+                  required
+                  value={categoryForm.name}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#0b1320]">URL Slug</label>
+                <input
+                  value={categoryForm.slug}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, slug: e.target.value })}
+                  placeholder="auto-generated"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-xs font-bold text-[#0b1320]">Description</label>
+                <textarea
+                  value={categoryForm.description}
+                  onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                  rows={2}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={closeCategoryDialog}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-bold text-slate-600 hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  disabled={categorySaving}
+                  type="submit"
+                  className="px-6 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50"
+                >
+                  {categorySaving ? 'Saving…' : categoryDialog.mode === 'create' ? 'Create Category' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </Modal>
       )}
     </div>
   );

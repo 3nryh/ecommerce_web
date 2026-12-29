@@ -202,10 +202,26 @@ export const updateCollection = (actorUserId: string, id: string, input: UpdateC
     return updated;
   });
 
-export const softDeleteCollection = (actorUserId: string, id: string) =>
+export const softDeleteCollection = (actorUserId: string, id: string, reassignTo?: string | null) =>
   db.transaction(async (tx) => {
     const [before] = await tx.select().from(collections).where(eq(collections.id, id));
     if (!before) throw new AppError('Collection not found', 404);
+
+    // Count products in this collection
+    const [productCount] = await tx
+      .select({ count: sql<number>`count(*)` })
+      .from(products)
+      .where(eq(products.collectionId, id));
+
+    const count = Number(productCount?.count ?? 0);
+    if (count > 0 && reassignTo === undefined) {
+      throw new AppError('Collection has products. Choose a replacement collection.', 400);
+    }
+
+    if (count > 0 && reassignTo !== undefined) {
+      await tx.update(products).set({ collectionId: reassignTo, updatedAt: new Date() }).where(eq(products.collectionId, id));
+    }
+
     const [updated] = await tx
       .update(collections)
       .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
@@ -217,9 +233,9 @@ export const softDeleteCollection = (actorUserId: string, id: string) =>
       entityType: 'collection',
       entityId: id,
       beforeJson: before,
-      afterJson: updated,
+      afterJson: { ...updated, reassignedCount: count },
     });
-    return updated;
+    return { ...updated, reassignedCount: count };
   });
 
 export const listAuditLogs = (limit = 100) =>

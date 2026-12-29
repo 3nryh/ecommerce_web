@@ -27,7 +27,7 @@ type OrderDetail = {
 type Product = { id: string; slug: string; isActive: boolean };
 type Member = { id: string; name?: string | null; email?: string | null };
 
-const ALL_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'cancelled', 'failed'] as const;
+const ALL_STATUSES = ['pending', 'paid', 'shipped', 'delivered', 'failed'] as const;
 const STATUS_FILTERS = ['all', ...ALL_STATUSES] as const;
 
 const dotClass = (s: string) => {
