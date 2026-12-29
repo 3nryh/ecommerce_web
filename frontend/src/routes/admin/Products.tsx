@@ -618,8 +618,14 @@ export function AdminProducts() {
 
       closeDrawer();
       setSuccess(drawerMode === 'create' ? 'Product created successfully.' : 'Product updated successfully.');
-      setPage(1);
-      await load();
+      if (manageDialogOpen && manageTab === 'products') {
+        await refreshManageProducts();
+        setManagePage(1);
+        setManageStatus('active');
+      } else {
+        setPage(1);
+        await load();
+      }
       setTimeout(() => setSuccess(null), 5000);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to save product');
@@ -714,6 +720,17 @@ export function AdminProducts() {
   };
 
   const manageClearSelection = () => setManageSelected(new Set());
+
+  const refreshManageProducts = async (status: 'active' | 'deleted' | 'all' = manageStatus, q: string = manageSearch) => {
+    const res = await api.admin.products.$get({
+      query: { limit: String(500), offset: '0', status: status === 'deleted' ? 'deleted' : status === 'active' ? 'active' : undefined, q: q || undefined },
+    });
+    if (res.ok) {
+      const data = (await res.json()) as ProductsResponse;
+      setManageProducts(data.products);
+      setManageTotal(data.total);
+    }
+  };
 
   const manageBatchDelete = async () => {
     setManageBatchResult(null);
