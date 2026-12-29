@@ -192,6 +192,19 @@ export function AdminProducts() {
   const [allSlugs, setAllSlugs] = useState<string[]>([]);
   const [pendingUploads, setPendingUploads] = useState<Array<{ file: File; type: 'images' | 'videos' }>>([]);
 
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('hb_created_brands');
+      if (stored) setCreatedBrands(JSON.parse(stored));
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('hb_created_brands', JSON.stringify(createdBrands));
+    } catch { /* ignore */ }
+  }, [createdBrands]);
+
   async function load() {
     setLoading(true);
     setError(null);
@@ -310,6 +323,7 @@ export function AdminProducts() {
   }, []);
 
   const toggleTag = (tag: string) => {
+    clearFieldError('tags');
     setForm((prev) => ({
       ...prev,
       tags: prev.tags.includes(tag)
@@ -331,6 +345,7 @@ export function AdminProducts() {
   };
 
   const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    clearFieldError('media');
     const files = Array.from(e.target.files || []);
     const images = files.filter((f) => f.type.startsWith('image/'));
     const videos = files.filter((f) => f.type.startsWith('video/'));
@@ -438,13 +453,33 @@ export function AdminProducts() {
       setFieldErrors((prev) => ({ ...prev, title: 'Product name is required' }));
       invalid = true;
     }
+    if (!form.brand.trim()) {
+      setFieldErrors((prev) => ({ ...prev, brand: 'Brand is required' }));
+      invalid = true;
+    }
+    if (!form.description.trim()) {
+      setFieldErrors((prev) => ({ ...prev, description: 'Description is required' }));
+      invalid = true;
+    }
+    if (!form.collectionId) {
+      setFieldErrors((prev) => ({ ...prev, collectionId: 'Category is required' }));
+      invalid = true;
+    }
+    if (form.tags.length === 0) {
+      setFieldErrors((prev) => ({ ...prev, tags: 'Select at least one tag' }));
+      invalid = true;
+    }
     const priceVal = Number(form.price);
     if (!form.price.trim() || !Number.isFinite(priceVal) || priceVal < 0) {
       setFieldErrors((prev) => ({ ...prev, price: 'Enter a valid selling price' }));
       invalid = true;
     }
-    if (drawerMode === 'create' && !form.collectionId) {
-      setFieldErrors((prev) => ({ ...prev, collectionId: 'Select a category' }));
+    if (!form.stock.trim() || !Number.isFinite(Number(form.stock)) || Number(form.stock) < 0) {
+      setFieldErrors((prev) => ({ ...prev, stock: 'Stock quantity is required' }));
+      invalid = true;
+    }
+    if ((form.images.length + form.videos.length) === 0) {
+      setFieldErrors((prev) => ({ ...prev, media: 'Add at least one photo or video' }));
       invalid = true;
     }
     if (invalid) return;
@@ -958,20 +993,22 @@ export function AdminProducts() {
                         <Combobox
                           options={allBrands.map((b) => ({ value: b, label: b }))}
                           value={form.brand}
-                          onChange={(v) => setForm({ ...form, brand: v })}
+                          onChange={(v) => { clearFieldError('brand'); setForm({ ...form, brand: v }); }}
                           onAdd={addBrand}
                           placeholder="Select or add a brand…"
                           addLabel={(q) => `+ Add new brand '${q}'`}
                         />
+                        {fieldErrors.brand && <p className="text-[10px] text-red-600">{fieldErrors.brand}</p>}
                       </div>
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Description</label>
                         <textarea
                           value={form.description}
-                          onChange={(e) => setForm({ ...form, description: e.target.value })}
+                          onChange={(e) => { clearFieldError('description'); setForm({ ...form, description: e.target.value }); }}
                           rows={3}
                           className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                         />
+                        {fieldErrors.description && <p className="text-[10px] text-red-600">{fieldErrors.description}</p>}
                       </div>
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">URL Slug</label>
@@ -1021,6 +1058,7 @@ export function AdminProducts() {
                           ))}
                         </div>
                         <p className="text-[10px] text-slate-400 mt-1">Select all that apply: Hot, New, Exclusive, Limited</p>
+                        {fieldErrors.tags && <p className="text-[10px] text-red-600">{fieldErrors.tags}</p>}
                       </div>
                     </div>
 
@@ -1142,6 +1180,7 @@ export function AdminProducts() {
                           })}
                         </div>
                       )}
+                      {fieldErrors.media && <p className="text-[10px] text-red-600">{fieldErrors.media}</p>}
                     </div>
 
                     {/* Pricing & Stock */}
@@ -1193,6 +1232,7 @@ export function AdminProducts() {
                           onChange={(e) => setForm({ ...form, stock: e.target.value })}
                           className="w-full rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none"
                         />
+                        {fieldErrors.stock && <p className="text-[10px] text-red-600">{fieldErrors.stock}</p>}
                         <p className={`mt-1 text-[10px] font-medium ${stockCount === 0 ? 'text-rose-600' : 'text-emerald-600'}`}>
                           {stockCount === 0 ? 'Out of stock' : 'In stock'}
                         </p>
