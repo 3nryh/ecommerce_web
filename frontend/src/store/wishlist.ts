@@ -24,30 +24,68 @@ export const useWishlist = create<WishlistState>()((set, get) => ({
         const data: Product[] = await res.json();
         set({ items: data });
       }
-    } finally { set({ loading: false }); }
+    } finally {
+      set({ loading: false });
+    }
   },
-  add: async (p) => {
+  add: async (p: Product) => {
     const { items } = get();
     if (items.find((i) => i.id === p.id)) return;
     set({ items: [...items, p] });
-    try { await api.wishlist[':productId'].$put({ param: { productId: p.id } }); } catch { await get().fetchWishlist(); }
+    try {
+      const res = await api.wishlist[':productId'].$put({ param: { productId: p.id } });
+      if (!res.ok) {
+        console.error('Wishlist add failed:', res.status);
+        await get().fetchWishlist();
+      }
+    } catch (e) {
+      console.error('Wishlist add error:', e);
+      await get().fetchWishlist();
+    }
   },
-  remove: async (id) => {
+  remove: async (id: string) => {
     const { items } = get();
     set({ items: items.filter((i) => i.id !== id) });
-    try { await api.wishlist[':productId'].$delete({ param: { productId: id } }); } catch { await get().fetchWishlist(); }
+    try {
+      const res = await api.wishlist[':productId'].$delete({ param: { productId: id } });
+      if (!res.ok) {
+        console.error('Wishlist remove failed:', res.status);
+        await get().fetchWishlist();
+      }
+    } catch (e) {
+      console.error('Wishlist remove error:', e);
+      await get().fetchWishlist();
+    }
   },
-  toggle: async (p) => {
+  toggle: async (p: Product) => {
     const { items } = get();
     if (items.find((i) => i.id === p.id)) {
       set({ items: items.filter((i) => i.id !== p.id) });
-      try { await api.wishlist[':productId'].$delete({ param: { productId: p.id } }); } catch { await get().fetchWishlist(); }
+      try {
+        const res = await api.wishlist[':productId'].$delete({ param: { productId: p.id } });
+        if (!res.ok) {
+          console.error('Wishlist toggle (remove) failed:', res.status);
+          await get().fetchWishlist();
+        }
+      } catch (e) {
+        console.error('Wishlist toggle (remove) error:', e);
+        await get().fetchWishlist();
+      }
     } else {
       set({ items: [...items, p] });
-      try { await api.wishlist[':productId'].$put({ param: { productId: p.id } }); } catch { await get().fetchWishlist(); }
+      try {
+        const res = await api.wishlist[':productId'].$put({ param: { productId: p.id } });
+        if (!res.ok) {
+          console.error('Wishlist toggle (add) failed:', res.status);
+          await get().fetchWishlist();
+        }
+      } catch (e) {
+        console.error('Wishlist toggle (add) error:', e);
+        await get().fetchWishlist();
+      }
     }
   },
-  has: (id) => get().items.some((i) => i.id === id),
+  has: (id: string) => get().items.some((i) => i.id === id),
   clear: () => set({ items: [] }),
 }));
 
