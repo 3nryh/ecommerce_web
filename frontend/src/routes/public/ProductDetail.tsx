@@ -66,8 +66,9 @@ export function ProductDetail() {
   };
 
   const handleToggleWish = () => {
+    const wasSaved = saved;
     toggleWishlist(product);
-    notify(saved ? 'Removed from wishlist' : 'Saved to wishlist');
+    notify(wasSaved ? 'Removed from wishlist' : 'Saved to wishlist');
   };
 
   const handleInquire = async () => {

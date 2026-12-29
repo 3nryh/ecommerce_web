@@ -78,8 +78,9 @@ export function ProductCard({ product }: { product: Product }) {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            const wasSaved = saved;
             toggleWishlist(product);
-            notify(saved ? 'Removed from wishlist' : 'Saved to wishlist');
+            notify(wasSaved ? 'Removed from wishlist' : 'Saved to wishlist');
           }}
           className={`absolute top-2.5 left-2.5 z-20 w-7 h-7 rounded-full bg-white/90 backdrop-blur-sm shadow-sm flex items-center justify-center text-slate-600 ${saved ? 'text-rose-500 fill-rose-500' : 'hover:text-rose-500'} transition-colors`}
           aria-label={saved ? 'Remove from wishlist' : 'Add to wishlist'}
