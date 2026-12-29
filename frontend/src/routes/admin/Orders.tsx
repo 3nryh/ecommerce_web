@@ -36,7 +36,6 @@ const dotClass = (s: string) => {
     case 'paid': return 'bg-emerald-500';
     case 'shipped': return 'bg-blue-500';
     case 'delivered': return 'bg-green-500';
-    case 'cancelled':
     case 'failed': return 'bg-rose-500';
     default: return 'bg-slate-400';
   }
@@ -101,14 +100,14 @@ export function AdminOrders() {
   async function applyStatus() {
     if (!pending) return;
     const current = orders.find((o) => o.id === pending.id);
-    const blocked = pending.status === 'paid' && current && (current.status === 'failed' || current.status === 'cancelled');
+    const blocked = pending.status === 'paid' && current && current.status === 'failed';
     if (blocked && !reason.trim()) {
-      setConfirmError('A recorded admin reason is required to mark a Failed/Cancelled order as Paid.');
+      setConfirmError('A recorded admin reason is required to mark a Failed order as Paid.');
       return;
     }
     const res = await api.admin.orders[':id'].status.$patch({
       param: { id: pending.id },
-      json: { status: pending.status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled' | 'failed' },
+      json: { status: pending.status as 'pending' | 'paid' | 'shipped' | 'delivered' | 'failed' },
     });
     if (!res.ok) {
       setConfirmError('Failed to update status. Please try again.');
@@ -150,7 +149,6 @@ export function AdminOrders() {
   const pendingCount = orders.filter((o) => o.status === 'pending').length;
   const inDelivery = orders.filter((o) => o.status === 'shipped').length;
   const delivered = orders.filter((o) => o.status === 'delivered').length;
-  const cancelledFailed = orders.filter((o) => o.status === 'cancelled' || o.status === 'failed').length;
 
   if (loading) return <Spinner />;
 
@@ -168,11 +166,10 @@ export function AdminOrders() {
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black text-slate-900">{orders.length}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Paid Orders</p><p className="text-2xl font-black text-slate-900">{paidOrders.length}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Revenue</p><p className="text-2xl font-black text-slate-900">{naira(revenue)}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Pending</p><p className="text-2xl font-black text-slate-900">{pendingCount}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">In Delivery</p><p className="text-2xl font-black text-slate-900">{inDelivery}</p></div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Delivered</p><p className="text-2xl font-black text-slate-900">{delivered}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Cancelled/Failed</p><p className="text-2xl font-black text-slate-900">{cancelledFailed}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-2"><p className="text-xs text-slate-500">Total Revenue</p><p className="text-3xl font-black text-slate-900">{naira(revenue)}</p></div>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
