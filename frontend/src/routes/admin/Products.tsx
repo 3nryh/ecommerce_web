@@ -187,7 +187,8 @@ export function AdminProducts() {
     isActive: true,
   });
 
-  const [brands, setBrands] = useState<string[]>([]);
+  const [productBrands, setProductBrands] = useState<string[]>([]);
+  const [createdBrands, setCreatedBrands] = useState<string[]>([]);
   const [allSlugs, setAllSlugs] = useState<string[]>([]);
   const [pendingUploads, setPendingUploads] = useState<Array<{ file: File; type: 'images' | 'videos' }>>([]);
 
@@ -231,7 +232,7 @@ export function AdminProducts() {
         if (res.ok && !cancelled) {
           const data = (await res.json()) as { products: Product[] };
           setAllSlugs(data.products.map((p) => p.slug));
-          setBrands(Array.from(new Set(data.products.map((p) => p.brand).filter((b): b is string => Boolean(b)))));
+          setProductBrands(Array.from(new Set(data.products.map((p) => p.brand).filter((b): b is string => Boolean(b)))));
         }
       } catch { /* ignore */ }
     })();
@@ -242,6 +243,8 @@ export function AdminProducts() {
     () => collections.filter((c) => !c.slug?.startsWith('deleted')).map((c) => ({ value: c.id, label: c.name })),
     [collections]
   );
+
+  const allBrands = useMemo(() => [...new Set([...productBrands, ...createdBrands])], [productBrands, createdBrands]);
 
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const start = Math.min((page - 1) * pageSize + 1, total);
@@ -384,8 +387,8 @@ export function AdminProducts() {
     const name = raw.trim();
     if (!name) throw new Error('Brand name is required');
     const normalized = normalize(name);
-    if (brands.some((b) => normalize(b) === normalized)) throw new Error('Brand already exists');
-    setBrands((prev) => [...prev, name]);
+    if (allBrands.some((b) => normalize(b) === normalized)) throw new Error('Brand already exists');
+    setCreatedBrands((prev) => [...prev, name]);
     setForm((prev) => ({ ...prev, brand: name }));
   };
 
@@ -953,7 +956,7 @@ export function AdminProducts() {
                       <div className="space-y-2">
                         <label className="text-xs font-bold text-[#0b1320]">Brand</label>
                         <Combobox
-                          options={brands.map((b) => ({ value: b, label: b }))}
+                          options={allBrands.map((b) => ({ value: b, label: b }))}
                           value={form.brand}
                           onChange={(v) => setForm({ ...form, brand: v })}
                           onAdd={addBrand}
