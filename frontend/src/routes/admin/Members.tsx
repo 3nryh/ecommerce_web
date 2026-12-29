@@ -190,11 +190,10 @@ export function AdminMembers() {
     const suspend = u.status === 'suspended'
       ? btn('Unsuspend', () => toggleSuspend(u), saving.suspend[u.id], 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors')
       : btn('Suspend', () => openSuspend(u), saving.suspend[u.id], 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors');
-    const role = btn(u.role === 'admin' ? 'Revoke' : 'Make Admin', () => toggleRole(u), saving.role[u.id], u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]');
+    const role = btn(u.role === 'admin' ? 'Revoke' : 'Make Admin', () => toggleRole(u), saving.role[u.id], u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50');
     const del = (
-      <button key="delete" onClick={() => requestDelete(u)} disabled={saving.delete[u.id]} className="h-8 px-2 !text-[11px] font-semibold rounded-lg whitespace-nowrap flex items-center justify-center gap-1 border-none text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors md:px-3 md:text-xs" title="Delete Account">
-        <Trash2 className="h-3.5 w-3.5" />
-        <span className="block md:hidden">Delete</span>
+      <button key="delete" onClick={() => requestDelete(u)} disabled={saving.delete[u.id]} className="w-8 h-8 shrink-0 rounded-md flex items-center justify-center border-none text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Delete member">
+        <Trash2 className="w-4 h-4" />
       </button>
     );
     return [message, suspend, role, del];
@@ -253,7 +252,7 @@ export function AdminMembers() {
       <td className="p-3">{u.email}</td>
       <td className="p-3">{roleChip(u)}{suspendedBadge(u)}</td>
       <td className="p-3 text-slate-500">{new Date(u.createdAt).toLocaleDateString()}</td>
-      <td className="p-3">
+      <td className="p-3 min-w-[260px]">
         <div className="flex items-center flex-nowrap gap-1.5">{actionButtons(u)}</div>
       </td>
     </tr>
@@ -292,7 +291,7 @@ export function AdminMembers() {
                 <th className="p-3 text-left">Email</th>
                 <th className="p-3 text-left">Role</th>
                 <th className="p-3 text-left">Joined</th>
-                <th className="p-3 text-left">Actions</th>
+                <th className="p-3 text-left min-w-[260px]">Actions</th>
               </tr>
             </thead>
             <tbody>
