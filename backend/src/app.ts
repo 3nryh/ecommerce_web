@@ -36,20 +36,6 @@ const base = new Hono();
 base.use(requestLogger);
 base.use('*', bodyLimit({ maxSize: 100 * 1024 }));
 
-// Handle OPTIONS preflight before any auth/middleware so CORS preflight always passes.
-base.options('*', (c) => {
-  const origin = c.req.header('origin') ?? env.FRONTEND_URL;
-  return c.json({ ok: true }, {
-    headers: {
-      'Access-Control-Allow-Origin': origin,
-      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      'Access-Control-Allow-Credentials': 'true',
-      'Access-Control-Max-Age': '86400',
-    },
-  });
-});
-
 base.use(
   cors({
     origin: (origin) => {
