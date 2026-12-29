@@ -164,7 +164,6 @@ export function OrderDetail() {
               <div className="relative max-w-md mx-auto flex flex-row items-start justify-between">
                 <div className="absolute top-4 left-[16%] right-[16%] h-[2px] bg-amber-300 z-0" />
                 {['Order Placed', 'In Delivery', 'Delivered'].map((step, i) => {
-                  const active = (isInDelivery && i >= 1) || isDelivered ? i <= (isDelivered ? 2 : 1) : i === 0;
                   return (
                     <div key={step} className="flex-1 flex flex-col items-center text-center relative z-10">
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center bg-amber-300 text-slate-900 font-semibold text-sm`}>
