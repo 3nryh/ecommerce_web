@@ -6,19 +6,27 @@ import { requireAuth, type AuthEnv } from '../../middleware/auth';
 import { requireAdmin } from '../../middleware/roles';
 import {
   adjustStock,
+  batchSoftDeleteProducts,
   createCollection,
   createProduct,
+  deleteBrand,
   deleteMember,
+  deleteTag,
   getOverview,
   getAdminOrder,
   closeMessage,
+  listAdminBrands,
   listAdminCollections,
   listAdminProducts,
+  listAdminTags,
   listAuditLogs,
   listAllOrders,
   deleteMessage,
   listMessages,
   listUsers,
+  renameBrand,
+  renameTag,
+  restoreProduct,
   sendMemberMessage,
   softDeleteCollection,
   softDeleteProduct,
@@ -80,6 +88,33 @@ export const adminRoutes = new Hono<AuthEnv>()
     async (c) =>
       c.json(await adjustStock(c.get('user').id, c.req.valid('param').id, c.req.valid('json'))),
   )
+  .patch('/products/:id/restore', zValidator('param', idParam), async (c) =>
+    c.json(await restoreProduct(c.get('user').id, c.req.valid('param').id)),
+  )
+  .post('/products/batch-delete', zValidator('json', z.object({ ids: z.array(z.string().uuid()) })), async (c) =>
+    c.json(await batchSoftDeleteProducts(c.get('user').id, c.req.valid('json').ids)),
+  )
+  .get('/brands', async (c) => c.json(await listAdminBrands()))
+  .patch('/brands/:name', zValidator('json', z.object({ newName: z.string().min(1) })), async (c) =>
+    c.json(await renameBrand(c.get('user').id, c.req.param('name'), c.req.valid('json').newName)),
+  )
+  .delete('/brands/:name', async (c) => {
+    let reassignTo: string | undefined;
+    try {
+      const body = await c.req.json().catch(() => ({}));
+      reassignTo = body.reassignTo ?? undefined;
+    } catch {
+      // no body
+    }
+    return c.json(await deleteBrand(c.get('user').id, c.req.param('name'), reassignTo));
+  })
+  .get('/tags', async (c) => c.json(await listAdminTags()))
+  .patch('/tags/:name', zValidator('json', z.object({ newName: z.string().min(1) })), async (c) =>
+    c.json(await renameTag(c.get('user').id, c.req.param('name'), c.req.valid('json').newName)),
+  )
+  .delete('/tags/:name', async (c) =>
+    c.json(await deleteTag(c.get('user').id, c.req.param('name'))),
+  )
   .get('/collections', async (c) => c.json(await listAdminCollections()))
   .post('/collections', zValidator('json', collectionInput), async (c) =>
     c.json(await createCollection(c.get('user').id, c.req.valid('json')), 201),
@@ -98,7 +133,7 @@ export const adminRoutes = new Hono<AuthEnv>()
     } catch {
       // no body
     }
-    c.json(await softDeleteCollection(c.get('user').id, c.req.valid('param').id, reassignTo));
+    return c.json(await softDeleteCollection(c.get('user').id, c.req.valid('param').id, reassignTo));
   })
   .get('/orders', async (c) => c.json(await listAllOrders()))
   .get('/orders/:id', zValidator('param', idParam), async (c) => c.json(await getAdminOrder(c.req.valid('param').id)))

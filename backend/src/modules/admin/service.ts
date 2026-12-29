@@ -53,17 +53,38 @@ async function uniqueCollectionSlug(base: string, ignoreId?: string) {
 }
 
 export const listAdminProducts = async (opts?: { limit?: number; offset?: number; q?: string; collectionId?: string; status?: string }) => {
+  const showDeleted = opts?.status === 'deleted';
   const where = and(
-    isNull(products.deletedAt),
+    showDeleted ? sql`${products.deletedAt} is not null` : isNull(products.deletedAt),
     opts?.q ? or(ilike(products.title, `%${opts.q}%`), ilike(products.brand, `%${opts.q}%`)) : undefined,
     opts?.collectionId ? eq(products.collectionId, opts.collectionId) : undefined,
-    opts?.status === 'active' ? eq(products.isActive, true) : opts?.status === 'inactive' ? eq(products.isActive, false) : undefined
+    !showDeleted && opts?.status === 'active' ? eq(products.isActive, true) : !showDeleted && opts?.status === 'inactive' ? eq(products.isActive, false) : undefined,
   );
   const [rows, [{ count }]] = await Promise.all([
     db.select().from(products).where(where).orderBy(desc(products.createdAt)).limit(opts?.limit ?? 1000).offset(opts?.offset ?? 0),
     db.select({ count: sql<number>`count(*)` }).from(products).where(where),
   ]);
-  return { products: rows, total: Number(count) };
+
+  // Stats across ALL products (not just current page/filter)
+  const [allCount, activeCount, lowStockCount, outOfStockCount, deletedCount] = await Promise.all([
+    db.select({ count: sql<number>`count(*)` }).from(products),
+    db.select({ count: sql<number>`count(*)` }).from(products).where(and(isNull(products.deletedAt), eq(products.isActive, true))),
+    db.select({ count: sql<number>`count(*)` }).from(products).where(and(isNull(products.deletedAt), sql`${products.stockCount} > 0 and ${products.stockCount} <= 5`)),
+    db.select({ count: sql<number>`count(*)` }).from(products).where(and(isNull(products.deletedAt), eq(products.stockCount, 0))),
+    db.select({ count: sql<number>`count(*)` }).from(products).where(sql`${products.deletedAt} is not null`),
+  ]);
+
+  return {
+    products: rows,
+    total: Number(count),
+    stats: {
+      all: Number(allCount[0]?.count ?? 0),
+      active: Number(activeCount[0]?.count ?? 0),
+      lowStock: Number(lowStockCount[0]?.count ?? 0),
+      outOfStock: Number(outOfStockCount[0]?.count ?? 0),
+      deleted: Number(deletedCount[0]?.count ?? 0),
+    },
+  };
 };
 
 export const getOverview = async () => {
@@ -156,6 +177,39 @@ export const softDeleteProduct = (actorUserId: string, id: string) =>
     return updated;
   });
 
+export const restoreProduct = (actorUserId: string, id: string) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(products).where(eq(products.id, id));
+    if (!before) throw new AppError('Product not found', 404);
+    const [updated] = await tx
+      .update(products)
+      .set({ deletedAt: null, isActive: true, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'product.restore',
+      entityType: 'product',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const batchSoftDeleteProducts = async (actorUserId: string, ids: string[]) => {
+  const results: { id: string; success: boolean; error?: string }[] = [];
+  for (const id of ids) {
+    try {
+      await softDeleteProduct(actorUserId, id);
+      results.push({ id, success: true });
+    } catch (err) {
+      results.push({ id, success: false, error: err instanceof Error ? err.message : 'Failed' });
+    }
+  }
+  return results;
+};
+
 export const adjustStock = (actorUserId: string, id: string, input: StockInput) =>
   db.transaction(async (tx) => {
     const [before] = await tx.select().from(products).where(eq(products.id, id));
@@ -177,7 +231,7 @@ export const adjustStock = (actorUserId: string, id: string, input: StockInput) 
   });
 
 export const listAdminCollections = () =>
-  db.select().from(collections).orderBy(desc(collections.sortOrder));
+  db.select().from(collections).where(isNull(collections.deletedAt)).orderBy(desc(collections.sortOrder));
 
 export const createCollection = (actorUserId: string, input: CollectionInput) =>
   db.transaction(async (tx) => {
@@ -248,6 +302,113 @@ export const softDeleteCollection = (actorUserId: string, id: string, reassignTo
       afterJson: { ...updated, reassignedCount: count },
     });
     return { ...updated, reassignedCount: count };
+  });
+
+export const listAdminBrands = async () => {
+  const rows = await db
+    .select({ brand: products.brand, count: sql<number>`count(*)` })
+    .from(products)
+    .where(isNull(products.deletedAt))
+    .groupBy(products.brand);
+  return rows
+    .filter((r) => r.brand && r.brand.trim() !== '')
+    .map((r) => ({ name: r.brand, count: Number(r.count) }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+};
+
+export const renameBrand = (actorUserId: string, oldName: string, newName: string) =>
+  db.transaction(async (tx) => {
+    const [result] = await tx
+      .update(products)
+      .set({ brand: newName, updatedAt: new Date() })
+      .where(and(eq(products.brand, oldName), isNull(products.deletedAt)))
+      .returning({ id: products.id });
+    await logAudit(tx, {
+      actorUserId,
+      action: 'brand.rename',
+      entityType: 'brand',
+      entityId: oldName,
+      beforeJson: { name: oldName },
+      afterJson: { name: newName },
+    });
+    return { updated: result ? 1 : 0 };
+  });
+
+export const deleteBrand = (actorUserId: string, name: string, reassignTo?: string | null) =>
+  db.transaction(async (tx) => {
+    if (reassignTo !== undefined && reassignTo !== null) {
+      await tx
+        .update(products)
+        .set({ brand: reassignTo, updatedAt: new Date() })
+        .where(and(eq(products.brand, name), isNull(products.deletedAt)));
+    } else {
+      await tx
+        .update(products)
+        .set({ brand: '', updatedAt: new Date() })
+        .where(and(eq(products.brand, name), isNull(products.deletedAt)));
+    }
+    await logAudit(tx, {
+      actorUserId,
+      action: 'brand.delete',
+      entityType: 'brand',
+      entityId: name,
+      afterJson: { reassignedTo: reassignTo ?? null },
+    });
+    return { ok: true };
+  });
+
+export const listAdminTags = async () => {
+  const rows = await db.select({ tags: products.tags }).from(products).where(isNull(products.deletedAt));
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const tags = (row.tags as string[]) ?? [];
+    for (const t of tags) {
+      if (t && t.trim() !== '') counts.set(t, (counts.get(t) ?? 0) + 1);
+    }
+  }
+  return Array.from(counts.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+};
+
+export const renameTag = (actorUserId: string, oldName: string, newName: string) =>
+  db.transaction(async (tx) => {
+    const rows = await tx.select({ id: products.id, tags: products.tags }).from(products).where(isNull(products.deletedAt));
+    for (const row of rows) {
+      const tags = (row.tags as string[]) ?? [];
+      if (tags.includes(oldName)) {
+        const newTags = tags.map((t) => (t === oldName ? newName : t));
+        await tx.update(products).set({ tags: newTags, updatedAt: new Date() }).where(eq(products.id, row.id));
+      }
+    }
+    await logAudit(tx, {
+      actorUserId,
+      action: 'tag.rename',
+      entityType: 'tag',
+      entityId: oldName,
+      beforeJson: { name: oldName },
+      afterJson: { name: newName },
+    });
+    return { ok: true };
+  });
+
+export const deleteTag = (actorUserId: string, name: string) =>
+  db.transaction(async (tx) => {
+    const rows = await tx.select({ id: products.id, tags: products.tags }).from(products).where(isNull(products.deletedAt));
+    for (const row of rows) {
+      const tags = (row.tags as string[]) ?? [];
+      if (tags.includes(name)) {
+        const newTags = tags.filter((t) => t !== name);
+        await tx.update(products).set({ tags: newTags, updatedAt: new Date() }).where(eq(products.id, row.id));
+      }
+    }
+    await logAudit(tx, {
+      actorUserId,
+      action: 'tag.delete',
+      entityType: 'tag',
+      entityId: name,
+    });
+    return { ok: true };
   });
 
 export const listAuditLogs = (limit = 100) =>

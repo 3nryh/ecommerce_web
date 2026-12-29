@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
-import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, AlertCircle, RefreshCw, ChevronDown, CheckCircle2 } from 'lucide-react';
+import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, AlertCircle, RefreshCw, ChevronDown, CheckCircle2, Tag } from 'lucide-react';
 
 type Product = {
   id: string;
@@ -24,7 +24,11 @@ type Collection = { id: string; slug: string; name: string; description: string 
 type ProductsResponse = {
   products: Product[];
   total: number;
+  stats: { all: number; active: number; lowStock: number; outOfStock: number; deleted: number };
 };
+
+type BrandItem = { name: string; count: number };
+type TagItem = { name: string; count: number };
 
 const PAGE_SIZES = [10, 25, 50];
 
@@ -166,6 +170,18 @@ export function AdminProducts() {
 
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [batchDeleteResult, setBatchDeleteResult] = useState<{ succeeded: number; failed: number } | null>(null);
+
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [batchDialogOpen, setBatchDialogOpen] = useState(false);
+
+  const [manageDialogOpen, setManageDialogOpen] = useState(false);
+  const [manageTab, setManageTab] = useState<'brands' | 'collections' | 'tags'>('brands');
+  const [brands, setBrands] = useState<BrandItem[]>([]);
+  const [tags, setTags] = useState<TagItem[]>([]);
+  const [manageLoading, setManageLoading] = useState(false);
+
+  const [stats, setStats] = useState({ all: 0, active: 0, lowStock: 0, outOfStock: 0, deleted: 0 });
 
   const [search, setSearch] = useState('');
   const [collectionFilter, setCollectionFilter] = useState('all');
@@ -226,7 +242,9 @@ export function AdminProducts() {
       const data = (await pRes.json()) as ProductsResponse;
       setProducts(data.products);
       setTotal(data.total);
+      if (data.stats) setStats(data.stats);
       setCollections(await cRes.json());
+      setSelectedIds(new Set());
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load');
     } finally {
@@ -251,6 +269,29 @@ export function AdminProducts() {
     })();
     return () => { cancelled = true; };
   }, [drawerOpen]);
+
+  useEffect(() => {
+    if (!manageDialogOpen) return;
+    let cancelled = false;
+    (async () => {
+      setManageLoading(true);
+      try {
+        const [bRes, cRes, tRes] = await Promise.all([
+          api.admin.brands.$get(),
+          api.admin.collections.$get(),
+          api.admin.tags.$get(),
+        ]);
+        if (!cancelled) {
+          if (bRes.ok) setBrands((await bRes.json()) as BrandItem[]);
+          if (cRes.ok) setCollections((await cRes.json()) as Collection[]);
+          if (tRes.ok) setTags((await tRes.json()) as TagItem[]);
+        }
+      } catch { /* ignore */ } finally {
+        setManageLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [manageDialogOpen, manageTab]);
 
   const collectionOptions = useMemo(
     () => collections.filter((c) => !c.slug?.startsWith('deleted')).map((c) => ({ value: c.id, label: c.name })),
@@ -578,6 +619,69 @@ export function AdminProducts() {
     }
   }
 
+  async function restoreProduct(id: string) {
+    setDeleteId(null);
+    setDeleting(true);
+    try {
+      const res = await api.admin.products[':id'].restore.$patch({ param: { id } });
+      if (!res.ok) throw new Error('Failed to restore');
+      await load();
+      setSuccess('Product restored successfully.');
+      setTimeout(() => setSuccess(null), 5000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to restore product');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function batchDelete() {
+    setBatchDeleteResult(null);
+    setBatchDialogOpen(true);
+    setDeleting(true);
+    try {
+      const ids = Array.from(selectedIds);
+      const res = await api.admin.products['batch-delete'].$post({ json: { ids } });
+      if (!res.ok) throw new Error('Batch delete failed');
+      const result = (await res.json()) as { id: string; success: boolean; error?: string }[];
+      const succeeded = result.filter((r) => r.success).length;
+      const failed = result.filter((r) => !r.success).length;
+      setBatchDeleteResult({ succeeded, failed });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Batch delete failed');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    const onPage = products.map((p) => p.id);
+    setSelectedIds((prev) => {
+      const allSelected = onPage.every((id) => prev.has(id));
+      const next = new Set(prev);
+      if (allSelected) {
+        onPage.forEach((id) => next.delete(id));
+      } else {
+        onPage.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  const isSelected = (id: string) => selectedIds.has(id);
+
   async function duplicate(id: string) {
     const product = products.find((p) => p.id === id);
     if (!product) return;
@@ -631,6 +735,12 @@ export function AdminProducts() {
             <p className="text-xs text-slate-500">Manage your catalog inventory and pricing.</p>
           </div>
           <button
+            onClick={() => { setManageTab('brands'); setManageDialogOpen(true); }}
+            className="h-10 px-4 rounded-xl border border-[#e5e7eb] bg-white text-[#0b1320] text-sm font-semibold flex items-center gap-2 hover:bg-[#f3f4f6] hover:border-[#cbd5e1] transition-colors focus:outline-none focus:ring-2 focus:ring-[#e5b93b]"
+          >
+            <Tag className="h-4 w-4" /> Manage
+          </button>
+          <button
             onClick={openCreate}
             className="h-10 px-4 rounded-xl border border-[#e5e7eb] bg-white text-[#0b1320] text-sm font-semibold flex items-center gap-2 hover:bg-[#f3f4f6] hover:border-[#cbd5e1] transition-colors focus:outline-none focus:ring-2 focus:ring-[#e5b93b]"
           >
@@ -655,19 +765,23 @@ export function AdminProducts() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
           <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Total Products</p>
-            <p className="text-2xl font-black text-[#0b1320]">{total}</p>
+            <p className="text-2xl font-black text-[#0b1320]">{stats.all}</p>
           </div>
           <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Active</p>
-            <p className="text-2xl font-black text-emerald-600">{products.filter((p) => p.isActive).length}</p>
+            <p className="text-2xl font-black text-emerald-600">{stats.active}</p>
           </div>
           <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Low Stock (≤5)</p>
-            <p className="text-2xl font-black text-amber-600">{products.filter((p) => p.stockCount > 0 && p.stockCount <= 5).length}</p>
+            <p className="text-2xl font-black text-amber-600">{stats.lowStock}</p>
           </div>
           <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Out of Stock</p>
-            <p className="text-2xl font-black text-rose-600">{products.filter((p) => p.stockCount === 0).length}</p>
+            <p className="text-2xl font-black text-rose-600">{stats.outOfStock}</p>
+          </div>
+          <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Deleted</p>
+            <p className="text-2xl font-black text-slate-600">{stats.deleted}</p>
           </div>
         </div>
 
@@ -706,6 +820,7 @@ export function AdminProducts() {
                 <option value="all">All Status</option>
                 <option value="active">Active</option>
                 <option value="inactive">Inactive</option>
+                <option value="deleted">Deleted</option>
               </select>
             </div>
             <div className="flex gap-2 sm:justify-end">
@@ -723,6 +838,26 @@ export function AdminProducts() {
             </div>
           </div>
         </div>
+
+        {/* Batch selection toolbar */}
+        {selectedIds.size > 0 && (
+          <div className="flex items-center gap-3 rounded-xl border border-[#e5e7eb] bg-white p-3 mb-6">
+            <span className="text-sm font-bold text-[#0b1320]">{selectedIds.size} selected</span>
+            <button
+              onClick={batchDelete}
+              disabled={deleting}
+              className="h-9 px-4 rounded-lg bg-red-600 text-white text-sm font-bold hover:bg-red-700 disabled:opacity-50 transition-colors"
+            >
+              {deleting ? 'Deleting…' : 'Delete selected'}
+            </button>
+            <button
+              onClick={clearSelection}
+              className="h-9 px-4 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-slate-600 hover:bg-[#f8fafc] transition-colors"
+            >
+              Clear
+            </button>
+          </div>
+        )}
 
         {/* Empty state */}
         {loading ? (
@@ -801,6 +936,14 @@ export function AdminProducts() {
                 <table className="w-full text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#e5e7eb] bg-[#f8fafc]">
+                      <th className="p-4 w-10">
+                        <input
+                          type="checkbox"
+                          checked={products.length > 0 && products.every((p) => selectedIds.has(p.id))}
+                          onChange={toggleSelectAll}
+                          className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                        />
+                      </th>
                       <th className="p-4 font-semibold text-slate-600">Product</th>
                       <th className="p-4 font-semibold text-slate-600">Category</th>
                       <th className="p-4 font-semibold text-slate-600">Price</th>
@@ -820,6 +963,14 @@ export function AdminProducts() {
 
                       return (
                         <tr key={p.id} className="border-b border-[#e5e7eb] hover:bg-[#f8fafc] group">
+                          <td className="p-4">
+                            <input
+                              type="checkbox"
+                              checked={isSelected(p.id)}
+                              onChange={() => toggleSelect(p.id)}
+                              className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                            />
+                          </td>
                           <td className="p-4">
                             <div className="flex items-center gap-3">
                               {cover ? (
@@ -861,6 +1012,16 @@ export function AdminProducts() {
                           </td>
                           <td className="p-4 text-right">
                             <div className="flex items-center justify-end gap-2">
+                              {statusFilter === 'deleted' && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); restoreProduct(p.id); }}
+                                  className="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors"
+                                  aria-label="Restore product"
+                                  title="Restore"
+                                >
+                                  <RotateCcw className="h-4 w-4" />
+                                </button>
+                              )}
                               <button
                                 onClick={(e) => { e.stopPropagation(); openEdit(p); }}
                                 className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
@@ -875,13 +1036,15 @@ export function AdminProducts() {
                               >
                                 <Copy className="h-4 w-4" />
                               </button>
-                              <button
-                                onClick={(e) => { e.stopPropagation(); setDeleteId(p.id); }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                aria-label="Delete product"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
+                              {statusFilter !== 'deleted' && (
+                                <button
+                                  onClick={(e) => { e.stopPropagation(); setDeleteId(p.id); }}
+                                  className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                                  aria-label="Delete product"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -938,7 +1101,9 @@ export function AdminProducts() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setDeleteId(null)}>
             <div className="bg-white rounded-2xl p-6 shadow-xl max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-bold text-[#0b1320] mb-2">Delete Product?</h3>
-              <p className="text-sm text-slate-600 mb-6">This cannot be undone. Related orders will keep their history.</p>
+              <p className="text-sm text-slate-600 mb-6">
+                Are you sure you want to delete <strong>{products.find((p) => p.id === deleteId)?.title ?? 'this product'}</strong>? This cannot be undone. Related orders will keep their history.
+              </p>
               <div className="flex gap-3">
                 <button onClick={() => setDeleteId(null)} className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]">Cancel</button>
                 <button
@@ -1263,6 +1428,141 @@ export function AdminProducts() {
             </div>
           </>
         )}
+        {/* Batch delete dialog */}
+        {batchDialogOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { setBatchDialogOpen(false); setBatchDeleteResult(null); }}>
+            <div className="bg-white rounded-2xl p-6 shadow-xl max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-bold text-[#0b1320] mb-2">Delete Selected Products?</h3>
+              {batchDeleteResult ? (
+                <div className="space-y-4">
+                  <p className="text-sm text-slate-600">
+                    {batchDeleteResult.succeeded} succeeded, {batchDeleteResult.failed} failed.
+                  </p>
+                  <button
+                    onClick={() => { setBatchDialogOpen(false); setBatchDeleteResult(null); clearSelection(); }}
+                    className="w-full py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c]"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-sm text-slate-600 mb-6">
+                    Are you sure you want to delete {selectedIds.size} product{selectedIds.size > 1 ? 's' : ''}?
+                  </p>
+                  <div className="flex gap-3">
+                    <button onClick={() => setBatchDialogOpen(false)} className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]">Cancel</button>
+                    <button
+                      onClick={batchDelete}
+                      disabled={deleting}
+                      className="flex-1 py-2 rounded-xl bg-[#e5b93b] text-[#0b1320] text-sm font-bold hover:bg-[#d4a72c] disabled:opacity-50"
+                    >
+                      {deleting ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Manage brands/categories/tags dialog */}
+        {manageDialogOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setManageDialogOpen(false)}>
+            <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+              <div className="p-5 border-b border-[#e5e7eb] flex items-center justify-between shrink-0">
+                <h3 className="font-bold text-[#0b1320]">Manage</h3>
+                <button onClick={() => setManageDialogOpen(false)} className="text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
+              </div>
+              <div className="flex border-b border-[#e5e7eb]">
+                {(['brands', 'collections', 'tags'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setManageTab(tab)}
+                    className={`flex-1 py-3 text-sm font-bold capitalize transition-colors ${manageTab === tab ? 'text-[#b47d11] border-b-2 border-[#e5b93b]' : 'text-slate-500 hover:text-[#0b1320]'}`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+              <div className="flex-1 overflow-y-auto p-5">
+                {manageLoading ? (
+                  <div className="flex items-center justify-center py-10"><Spinner /></div>
+                ) : (
+                  <div className="space-y-2">
+                    {manageTab === 'brands' && brands.map((b) => (
+                      <div key={b.name} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
+                        <div>
+                          <span className="text-sm font-semibold text-[#0b1320]">{b.name}</span>
+                          <span className="text-xs text-slate-400 ml-2">({b.count} product{b.count !== 1 ? 's' : ''})</span>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            if (!window.confirm(`Delete brand "${b.name}"? Products will be moved to no brand.`)) return;
+                            try {
+                              await api.admin.brands[':name'].$delete({ param: { name: b.name } });
+                              setBrands((prev) => prev.filter((x) => x.name !== b.name));
+                            } catch { setError('Failed to delete brand'); }
+                          }}
+                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          aria-label="Delete brand"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                    {manageTab === 'collections' && collections.map((c) => (
+                      <div key={c.id} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
+                        <div>
+                          <span className="text-sm font-semibold text-[#0b1320]">{c.name}</span>
+                          <span className="text-xs text-slate-400 ml-2">({c.slug})</span>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            if (!window.confirm(`Delete category "${c.name}"?`)) return;
+                            try {
+                              await api.admin.collections[':id'].$delete({ param: { id: c.id } });
+                              setCollections((prev) => prev.filter((x) => x.id !== c.id));
+                            } catch { setError('Failed to delete category'); }
+                          }}
+                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          aria-label="Delete category"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                    {manageTab === 'tags' && tags.map((t) => (
+                      <div key={t.name} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
+                        <div>
+                          <span className="text-sm font-semibold text-[#0b1320]">{t.name}</span>
+                          <span className="text-xs text-slate-400 ml-2">({t.count} product{t.count !== 1 ? 's' : ''})</span>
+                        </div>
+                        <button
+                          onClick={async () => {
+                            if (!window.confirm(`Delete tag "${t.name}"? It will be removed from all products.`)) return;
+                            try {
+                              await api.admin.tags[':name'].$delete({ param: { name: t.name } });
+                              setTags((prev) => prev.filter((x) => x.name !== t.name));
+                            } catch { setError('Failed to delete tag'); }
+                          }}
+                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                          aria-label="Delete tag"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
+                    {manageTab === 'brands' && brands.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No brands found.</p>}
+                    {manageTab === 'collections' && collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
+                    {manageTab === 'tags' && tags.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No tags found.</p>}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
       </main>
     </div>
   );
