@@ -157,26 +157,6 @@ export const updateProduct = (actorUserId: string, id: string, input: UpdateProd
     return updated;
   });
 
-export const softDeleteProduct = (actorUserId: string, id: string) =>
-  db.transaction(async (tx) => {
-    const [before] = await tx.select().from(products).where(eq(products.id, id));
-    if (!before) throw new AppError('Product not found', 404);
-    const [updated] = await tx
-      .update(products)
-      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
-      .where(eq(products.id, id))
-      .returning();
-    await logAudit(tx, {
-      actorUserId,
-      action: 'product.delete',
-      entityType: 'product',
-      entityId: id,
-      beforeJson: before,
-      afterJson: updated,
-    });
-    return updated;
-  });
-
 export const restoreProduct = (actorUserId: string, id: string) =>
   db.transaction(async (tx) => {
     const [before] = await tx.select().from(products).where(eq(products.id, id));
@@ -189,6 +169,26 @@ export const restoreProduct = (actorUserId: string, id: string) =>
     await logAudit(tx, {
       actorUserId,
       action: 'product.restore',
+      entityType: 'product',
+      entityId: id,
+      beforeJson: before,
+      afterJson: updated,
+    });
+    return updated;
+  });
+
+export const softDeleteProduct = (actorUserId: string, id: string) =>
+  db.transaction(async (tx) => {
+    const [before] = await tx.select().from(products).where(eq(products.id, id));
+    if (!before) throw new AppError('Product not found', 404);
+    const [updated] = await tx
+      .update(products)
+      .set({ deletedAt: new Date(), isActive: false, updatedAt: new Date() })
+      .where(eq(products.id, id))
+      .returning();
+    await logAudit(tx, {
+      actorUserId,
+      action: 'product.delete',
       entityType: 'product',
       entityId: id,
       beforeJson: before,
@@ -230,8 +230,19 @@ export const adjustStock = (actorUserId: string, id: string, input: StockInput) 
     return updated;
   });
 
-export const listAdminCollections = () =>
-  db.select().from(collections).where(isNull(collections.deletedAt)).orderBy(desc(collections.sortOrder));
+export const listAdminCollections = async () => {
+  const allCollections = await db.select().from(collections).where(isNull(collections.deletedAt)).orderBy(desc(collections.sortOrder));
+  const productCounts = await db
+    .select({ collectionId: products.collectionId, count: sql<number>`count(*)` })
+    .from(products)
+    .where(isNull(products.deletedAt))
+    .groupBy(products.collectionId);
+  const countMap = new Map<string, number>();
+  for (const r of productCounts) {
+    if (r.collectionId) countMap.set(r.collectionId, Number(r.count));
+  }
+  return allCollections.map((c) => ({ ...c, productCount: countMap.get(c.id) ?? 0 }));
+};
 
 export const createCollection = (actorUserId: string, input: CollectionInput) =>
   db.transaction(async (tx) => {

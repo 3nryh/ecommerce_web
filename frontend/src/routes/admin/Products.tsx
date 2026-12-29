@@ -19,7 +19,7 @@ type Product = {
   description: string;
 };
 
-type Collection = { id: string; slug: string; name: string; description: string };
+type Collection = { id: string; slug: string; name: string; description: string; productCount?: number };
 
 type ProductsResponse = {
   products: Product[];
@@ -176,7 +176,7 @@ export function AdminProducts() {
   const [batchDialogOpen, setBatchDialogOpen] = useState(false);
 
   const [manageDialogOpen, setManageDialogOpen] = useState(false);
-  const [manageTab, setManageTab] = useState<'brands' | 'collections' | 'tags'>('brands');
+  const [manageTab, setManageTab] = useState<'products' | 'brands' | 'categories' | 'tags'>('products');
   const [brands, setBrands] = useState<BrandItem[]>([]);
   const [tags, setTags] = useState<TagItem[]>([]);
   const [manageLoading, setManageLoading] = useState(false);
@@ -1468,20 +1468,23 @@ export function AdminProducts() {
 
         {/* Manage brands/categories/tags dialog */}
         {manageDialogOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => setManageDialogOpen(false)}>
-            <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full max-h-[80vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setManageDialogOpen(false)}>
+              <div className="bg-white rounded-2xl shadow-xl w-full h-full max-h-screen flex flex-col lg:max-w-[1100px] lg:max-h-[85vh] lg:rounded-2xl" onClick={(e) => e.stopPropagation()}>
               <div className="p-5 border-b border-[#e5e7eb] flex items-center justify-between shrink-0">
                 <h3 className="font-bold text-[#0b1320]">Manage</h3>
                 <button onClick={() => setManageDialogOpen(false)} className="text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
               </div>
               <div className="flex border-b border-[#e5e7eb]">
-                {(['brands', 'collections', 'tags'] as const).map((tab) => (
+                {(['products', 'brands', 'categories', 'tags'] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setManageTab(tab)}
                     className={`flex-1 py-3 text-sm font-bold capitalize transition-colors ${manageTab === tab ? 'text-[#b47d11] border-b-2 border-[#e5b93b]' : 'text-slate-500 hover:text-[#0b1320]'}`}
                   >
-                    {tab}
+                    {tab === 'categories' ? 'Categories' : tab.charAt(0).toUpperCase() + tab.slice(1)}
+                    <span className="ml-1 text-xs text-slate-400">
+                      ({tab === 'products' ? stats.all : tab === 'brands' ? brands.length : tab === 'categories' ? collections.length : tags.length})
+                    </span>
                   </button>
                 ))}
               </div>
@@ -1490,6 +1493,12 @@ export function AdminProducts() {
                   <div className="flex items-center justify-center py-10"><Spinner /></div>
                 ) : (
                   <div className="space-y-2">
+                    {manageTab === 'products' && (
+                      <div className="text-center py-8">
+                        <p className="text-sm text-slate-500 mb-2">{stats.all} products total</p>
+                        <p className="text-xs text-slate-400">Manage products on the main products page.</p>
+                      </div>
+                    )}
                     {manageTab === 'brands' && brands.map((b) => (
                       <div key={b.name} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
                         <div>
@@ -1511,25 +1520,27 @@ export function AdminProducts() {
                         </button>
                       </div>
                     ))}
-                    {manageTab === 'collections' && collections.map((c) => (
+                    {manageTab === 'categories' && collections.map((c) => (
                       <div key={c.id} className="flex items-center justify-between py-2 border-b border-[#e5e7eb]">
                         <div>
                           <span className="text-sm font-semibold text-[#0b1320]">{c.name}</span>
-                          <span className="text-xs text-slate-400 ml-2">({c.slug})</span>
+                          <span className="text-xs text-slate-400 ml-2">({c.productCount ?? 0} product{(c.productCount ?? 0) !== 1 ? 's' : ''})</span>
                         </div>
-                        <button
-                          onClick={async () => {
-                            if (!window.confirm(`Delete category "${c.name}"?`)) return;
-                            try {
-                              await api.admin.collections[':id'].$delete({ param: { id: c.id } });
-                              setCollections((prev) => prev.filter((x) => x.id !== c.id));
-                            } catch { setError('Failed to delete category'); }
-                          }}
-                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                          aria-label="Delete category"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={async () => {
+                              if (!window.confirm(`Delete category "${c.name}"?`)) return;
+                              try {
+                                await api.admin.collections[':id'].$delete({ param: { id: c.id } });
+                                setCollections((prev) => prev.filter((x) => x.id !== c.id));
+                              } catch { setError('Failed to delete category'); }
+                            }}
+                            className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                            aria-label="Delete category"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
                     ))}
                     {manageTab === 'tags' && tags.map((t) => (
@@ -1554,7 +1565,7 @@ export function AdminProducts() {
                       </div>
                     ))}
                     {manageTab === 'brands' && brands.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No brands found.</p>}
-                    {manageTab === 'collections' && collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
+                    {manageTab === 'categories' && collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
                     {manageTab === 'tags' && tags.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No tags found.</p>}
                   </div>
                 )}
