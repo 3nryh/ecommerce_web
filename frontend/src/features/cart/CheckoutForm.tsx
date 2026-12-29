@@ -75,6 +75,8 @@ export function CheckoutForm() {
   const [savingAddr, setSavingAddr] = useState(false);
 
   if (isLoading || profile.isLoading || (buyNow && productRes.isLoading) || orderLoading) return <Spinner />;
+  if (buyNow && productRes.isError) return <p className="py-16 text-center text-red-600">Product not found. <Link to="/products" className="underline">Back to catalog</Link></p>;
+  if (buyNow && singleProduct && (singleProduct.stockCount ?? 0) <= 0) return <p className="py-16 text-center text-red-600">This product is out of stock. <Link to="/products" className="underline">Back to catalog</Link></p>;
   if (!items.length && !existingOrder) return <p className="py-16 text-center">Your cart is empty.</p>;
   if (!me) return <p className="py-16 text-center">Please <Link to="/login" className="underline">log in</Link> to check out.</p>;
 
@@ -88,6 +90,9 @@ export function CheckoutForm() {
       return;
     }
     if (!activeAddr) return;
+    // Remember buy_now mode for PaymentResult
+    if (buyNow) localStorage.setItem('hb_buy_now', '1');
+    else localStorage.removeItem('hb_buy_now');
     checkout.mutate({
       items: items.map((i) => ({ productId: i.id, quantity: i.quantity })),
       shipping: { fullName: activeAddr.fullName, phone: activeAddr.phone, line: activeAddr.line, city: activeAddr.city, state: activeAddr.state },

@@ -1193,7 +1193,7 @@ export function AdminProducts() {
         {drawerOpen && createPortal(
           <>
             <div className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm" onClick={closeDrawer} />
-            <div className="fixed inset-0 z-[100] bg-white shadow-2xl flex flex-col lg:left-auto lg:inset-y-0 lg:right-0 lg:w-[640px] lg:h-full" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 z-[100] bg-white shadow-2xl flex flex-col lg:left-auto lg:inset-y-0 lg:right-0 lg:w-[640px] lg:h-full" role="dialog" aria-modal="true" aria-label={drawerMode === 'create' ? 'Create product' : 'Edit product'} onClick={(e) => e.stopPropagation()}>
               <div className="p-5 border-b border-[#e5e7eb] flex items-center justify-between shrink-0">
                 <h2 className="font-bold text-[#0b1320]">{drawerMode === 'create' ? 'Create Product' : 'Edit Product'}</h2>
                 <button onClick={closeDrawer} className="text-slate-400 hover:text-[#0b1320] shrink-0"><X className="h-5 w-5" /></button>
@@ -1539,7 +1539,7 @@ export function AdminProducts() {
 {/* Manage batch delete dialog */}
         {manageBatchDialog && createPortal(
           <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => { setManageBatchDialog(false); setManageBatchResult(null); }}>
-            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-label="Delete selected products" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-bold text-[#0b1320] mb-2">Delete Selected Products?</h3>
               {manageBatchResult ? (
                 <div className="space-y-4">
@@ -1561,7 +1561,7 @@ export function AdminProducts() {
         {/* Manage dialog */}
         {manageDialogOpen && createPortal(
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-0 backdrop-blur-sm" onClick={closeManage}>
-            <div className="flex h-full w-full max-w-none flex-col overflow-hidden bg-white shadow-2xl lg:h-[90vh] lg:max-h-[90vh] lg:w-[min(1200px,95vw)] lg:max-w-[min(1200px,95vw)] lg:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex h-full w-full max-w-none flex-col overflow-hidden bg-white shadow-2xl lg:h-[90vh] lg:max-h-[90vh] lg:w-[min(1200px,95vw)] lg:max-w-[min(1200px,95vw)] lg:rounded-2xl" role="dialog" aria-modal="true" aria-label="Manage" onClick={(e) => e.stopPropagation()}>
               <div className="flex shrink-0 items-center justify-between border-b border-[#e5e7eb] px-4 py-2.5 sm:px-5">
                 <h3 className="text-base font-bold text-[#0b1320] sm:text-lg">Manage</h3>
                 <button onClick={closeManage} aria-label="Close Manage" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
@@ -1672,7 +1672,7 @@ export function AdminProducts() {
                                     const isDeleted = !!p.deletedAt;
                                     const stockLabel = p.stockCount === 0 ? 'Out of stock' : p.stockCount <= 5 ? `Low (${p.stockCount})` : `${p.stockCount}`;
                                     return (
-                                      <tr key={p.id} className="hover:bg-[#f8fafc]">
+                                      <tr key={p.id} data-testid="manage-product-row" className="hover:bg-[#f8fafc]">
                                         <td className="p-3">
                                           <input
                                             type="checkbox"
@@ -1735,7 +1735,7 @@ export function AdminProducts() {
                                 const collectionName = collectionNameFor(p.collectionId);
                                 const isDeleted = !!p.deletedAt;
                                 return (
-                                  <div key={p.id} className="rounded-xl border border-[#e5e7eb] bg-white p-3 shadow-sm">
+                                  <div key={p.id} data-testid="manage-product-card" className="rounded-xl border border-[#e5e7eb] bg-white p-3 shadow-sm">
                                     <div className="flex items-start gap-3">
                                       {cover ? (
                                         <img src={cover} alt={p.title} className="h-16 w-16 shrink-0 rounded-lg border border-[#e5e7eb] object-cover bg-slate-100" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80x80?text=IMG'; }} />
@@ -1869,7 +1869,7 @@ export function AdminProducts() {
       {/* View product modal */}
         {viewingProduct && createPortal(
           <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-0 backdrop-blur-sm sm:p-4" onClick={() => setViewingProduct(null)}>
-            <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl" role="dialog" aria-modal="true" aria-label="View product" onClick={(e) => e.stopPropagation()}>
               <div className="flex shrink-0 items-center justify-between border-b border-[#e5e7eb] px-4 py-2.5 sm:px-5">
                 <h3 className="text-base font-bold text-[#0b1320] sm:text-lg">View Product</h3>
                 <button onClick={() => setViewingProduct(null)} aria-label="Close product view" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>

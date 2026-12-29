@@ -120,10 +120,10 @@ export function ProductCard({ product }: { product: Product }) {
                   e.preventDefault();
                   e.stopPropagation();
                   if (!me) {
-                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.id}&qty=1` } });
+                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.slug}&qty=1` } });
                     return;
                   }
-                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.id, qty: 1 } });
+                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.slug, qty: 1 } });
                 }}
                 className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
               >

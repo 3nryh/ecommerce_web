@@ -39,7 +39,7 @@ const page = <T extends string>(path: T, component: () => JSX.Element) =>
   createRoute({ getParentRoute: () => root, path, component });
 
 const guard = () => {
-  if (!localStorage.getItem('hb_token')) throw redirect({ to: '/login' });
+  if (!localStorage.getItem('hb_token')) throw redirect({ to: '/login', search: { redirect: window.location.pathname + window.location.search } });
 };
 
 const member = createRoute({ getParentRoute: () => root, id: 'member', component: MemberLayout, beforeLoad: guard });

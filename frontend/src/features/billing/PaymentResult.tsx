@@ -9,7 +9,13 @@ export function PaymentResult() {
   const clear = useCart((s) => s.clear);
   const { mutate, data, error, isPending } = useVerifyPayment();
   const started = useRef(false);
-  const check = () => reference && mutate(reference, { onSuccess: (r) => r.status === 'succeeded' && clear() });
+  const check = () => reference && mutate(reference, { onSuccess: (r) => {
+    if (r.status === 'succeeded') {
+      const isBuyNow = localStorage.getItem('hb_buy_now') === '1';
+      if (!isBuyNow) clear();
+      localStorage.removeItem('hb_buy_now');
+    }
+  } });
 
   useEffect(() => {
     if (!started.current) check();

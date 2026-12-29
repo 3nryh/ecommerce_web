@@ -69,10 +69,10 @@ export function ProductDetail() {
   const handleBuyNow = () => {
     if (soldOut) return;
     if (!me) {
-      navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.id}&qty=${qty}` } });
+      navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.slug}&qty=${qty}` } });
       return;
     }
-    navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.id, qty } });
+    navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.slug, qty } });
   };
 
   const handleToggleWish = () => {

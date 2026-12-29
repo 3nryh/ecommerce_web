@@ -148,12 +148,12 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
               <button
                 onClick={() => {
                   if (!me) {
-                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.id}&qty=1` } });
+                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.slug}&qty=1` } });
                     onClose();
                     return;
                   }
                   onClose();
-                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.id, qty: 1 } });
+                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.slug, qty: 1 } });
                 }}
                 className="whitespace-nowrap rounded-lg bg-[#e5b93b] px-3 py-1.5 text-xs font-bold text-[#0b1320] hover:bg-[#b38910]"
               >
