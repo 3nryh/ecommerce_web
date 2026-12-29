@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
-import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, ChevronDown, CheckCircle2, Tag } from 'lucide-react';
+import { Search, Edit2, Trash2, Copy, X, Plus, Image as ImageIcon, Play, Upload, RotateCcw, ChevronDown, CheckCircle2, Tag, Eye } from 'lucide-react';
 
 type Product = {
   id: string;
@@ -66,7 +67,32 @@ function Combobox({ options, value, onChange, onAdd, placeholder, addLabel }: {
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [addError, setAddError] = useState('');
+  const [position, setPosition] = useState<{ top: number; left: number; width: number } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const filtered = options.filter((o) => o.label.toLowerCase().includes(q.trim().toLowerCase()));
+
+  useEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (rect) setPosition({ top: rect.bottom + 4, left: rect.left, width: rect.width });
+    };
+    update();
+    const onScroll = () => update();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!triggerRef.current?.contains(target) && !listRef.current?.contains(target)) setOpen(false);
+    };
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('resize', onScroll);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', onScroll);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [open]);
 
   const selectedLabel = options.find((o) => o.value === value)?.label || placeholder;
 
@@ -86,68 +112,139 @@ function Combobox({ options, value, onChange, onAdd, placeholder, addLabel }: {
     }
   };
 
+  const list = open && position ? createPortal(
+    <div ref={listRef} style={{ top: position.top, left: position.left, width: position.width, zIndex: 105 }} className="fixed overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-lg">
+      <div className="border-b border-[#e5e7eb] p-2">
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-1.5 text-sm focus:border-[#e5b93b] focus:outline-none" />
+      </div>
+      <div className="max-h-52 overflow-y-auto">
+        {filtered.map((o) => (
+          <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); setQ(''); }} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">{o.label}</button>
+        ))}
+        {filtered.length === 0 && (
+          <div className="px-3 py-2 text-[10px] text-slate-400">No results</div>
+        )}
+      </div>
+      <div className="border-t border-[#e5e7eb] p-3">
+        {adding ? (
+          <div className="space-y-2">
+            <input
+              autoFocus
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
+              placeholder="Enter name"
+              className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-1.5 text-sm focus:border-[#e5b93b] focus:outline-none"
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={!newName.trim()}
+                className="flex-1 py-2 rounded-xl border border-transparent bg-[#e5b93b] text-[#0b1320] text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d4a72c]"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAdding(false); setNewName(''); setAddError(''); }}
+                className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]"
+              >
+                Cancel
+              </button>
+            </div>
+            {addError && <p className="text-[10px] text-red-600">{addError}</p>}
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => { setAdding(true); setQ(''); setAddError(''); }}
+            className="w-full px-3 py-2 text-left text-sm font-bold text-[#b47d11] hover:bg-amber-50"
+          >
+            {addLabel(q)}
+          </button>
+        )}
+      </div>
+    </div>, document.body) : null;
+
   return (
     <div className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none">
+      <button ref={triggerRef} type="button" onClick={() => setOpen((v) => !v)} className="w-full flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] px-3 py-2 text-sm focus:border-[#e5b93b] focus:outline-none">
         <span className={value ? 'text-[#0b1320]' : 'text-slate-400'}>{selectedLabel}</span>
         <ChevronDown className="h-4 w-4 text-slate-400 shrink-0" />
       </button>
-      {open && (
-        <div className="absolute z-30 mt-1 w-full overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-lg">
-          <div className="border-b border-[#e5e7eb] p-2">
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-1.5 text-sm focus:border-[#e5b93b] focus:outline-none" />
-          </div>
-          <div className="max-h-52 overflow-y-auto">
-            {filtered.map((o) => (
-              <button key={o.value} type="button" onClick={() => { onChange(o.value); setOpen(false); setQ(''); }} className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50">{o.label}</button>
-            ))}
-            {filtered.length === 0 && (
-              <div className="px-3 py-2 text-[10px] text-slate-400">No results</div>
-            )}
-          </div>
-          <div className="border-t border-[#e5e7eb] p-3">
-            {adding ? (
-              <div className="space-y-2">
-                <input
-                  autoFocus
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
-                  placeholder="Enter name"
-                  className="w-full rounded-lg border border-[#e5e7eb] px-2.5 py-1.5 text-sm focus:border-[#e5b93b] focus:outline-none"
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleAdd}
-                    disabled={!newName.trim()}
-                    className="flex-1 py-2 rounded-xl border border-transparent bg-[#e5b93b] text-[#0b1320] text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#d4a72c]"
-                  >
-                    Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setAdding(false); setNewName(''); setAddError(''); }}
-                    className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]"
-                  >
-                    Cancel
-                  </button>
-                </div>
-                {addError && <p className="text-[10px] text-red-600">{addError}</p>}
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => { setAdding(true); setQ(''); setAddError(''); }}
-                className="w-full px-3 py-2 text-left text-sm font-bold text-[#b47d11] hover:bg-amber-50"
-              >
-                {addLabel(q)}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {list}
     </div>
+  );
+}
+
+function RowAction({ icon: Icon, label, onClick, tone = 'neutral', disabled = false }: {
+  icon: ComponentType<{ className?: string }>;
+  label: string;
+  onClick: () => void;
+  tone?: 'neutral' | 'danger' | 'success';
+  disabled?: boolean;
+}) {
+  const tones = {
+    neutral: 'text-slate-500 hover:text-[#b47d11] hover:bg-[#f8fafc]',
+    danger: 'text-slate-500 hover:text-red-600 hover:bg-red-50',
+    success: 'text-slate-500 hover:text-emerald-600 hover:bg-emerald-50',
+  } as const;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tones[tone]}`}
+    >
+      <Icon className="h-4 w-4" />
+    </button>
+  );
+}
+
+function EntityRow({ name, count, onRename, onDelete }: {
+  name: string;
+  count: number;
+  onRename: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <>
+      <div className="hidden md:flex items-center justify-between gap-3 py-3 border-b border-[#e5e7eb]">
+        <div className="min-w-0">
+          <span className="text-sm font-semibold text-[#0b1320]">{name}</span>
+          <span className="text-xs text-slate-400 ml-2">({count} product{count !== 1 ? 's' : ''})</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <RowAction icon={Edit2} label="Rename" onClick={onRename} />
+          <RowAction icon={Trash2} label="Delete" onClick={onDelete} tone="danger" />
+        </div>
+      </div>
+      <div className="md:hidden rounded-xl border border-[#e5e7eb] bg-white p-3 shadow-sm">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-[#0b1320] break-words">{name}</p>
+          <p className="text-xs text-slate-400 mt-0.5">({count} product{count !== 1 ? 's' : ''})</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 mt-3">
+          <button
+            type="button"
+            onClick={onRename}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white text-xs font-bold text-slate-700 hover:bg-[#f8fafc]"
+          >
+            <Edit2 className="h-4 w-4" /> Rename
+          </button>
+          <button
+            type="button"
+            onClick={onDelete}
+            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white text-xs font-bold text-red-600 hover:bg-red-50"
+          >
+            <Trash2 className="h-4 w-4" /> Delete
+          </button>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -191,6 +288,8 @@ export function AdminProducts() {
   const [manageSelected, setManageSelected] = useState<Set<string>>(new Set());
   const [manageBatchResult, setManageBatchResult] = useState<{ succeeded: number; failed: number } | null>(null);
   const [manageBatchDialog, setManageBatchDialog] = useState(false);
+  const [viewingProduct, setViewingProduct] = useState<Product | null>(null);
+  const [manageConfirm, setManageConfirm] = useState<{ kind: 'delete' | 'restore'; product: Product } | null>(null);
 
   const [stats, setStats] = useState({ all: 0, active: 0, lowStock: 0, outOfStock: 0, deleted: 0 });
 
@@ -395,6 +494,23 @@ export function AdminProducts() {
     setFieldErrors({});
     document.body.style.overflow = '';
   }, []);
+
+  const closeManage = useCallback(() => {
+    setManageDialogOpen(false);
+    setViewingProduct(null);
+    setManageConfirm(null);
+    if (drawerOpen) closeDrawer();
+  }, [drawerOpen, closeDrawer]);
+
+  useEffect(() => {
+    if (manageDialogOpen) return;
+    if (drawerOpen) closeDrawer();
+    setViewingProduct(null);
+    setManageConfirm(null);
+  }, [manageDialogOpen, drawerOpen, closeDrawer]);
+
+  const collectionNameFor = (id: string | null) =>
+    id ? (collections.find((c) => c.id === id)?.name ?? 'Uncategorized') : 'Uncategorized';
 
   const toggleTag = (tag: string) => {
     clearFieldError('tags');
@@ -757,46 +873,46 @@ export function AdminProducts() {
     }
   };
 
-  const manageDelete = async (id: string) => {
+  const requestManageDelete = (id: string) => {
     const product = manageProducts.find((p) => p.id === id);
-    if (!window.confirm(`Delete product "${product?.title ?? 'this product'}"? It can be restored from Recently Deleted.`)) return;
+    if (product) setManageConfirm({ kind: 'delete', product });
+  };
+
+  const requestManageRestore = (id: string) => {
+    const product = manageProducts.find((p) => p.id === id);
+    if (product) setManageConfirm({ kind: 'restore', product });
+  };
+
+  const confirmManageAction = async () => {
+    if (!manageConfirm) return;
+    const { kind, product } = manageConfirm;
+    setManageConfirm(null);
     setDeleting(true);
     try {
-      const res = await api.admin.products[':id'].$delete({ param: { id } });
-      if (!res.ok) throw new Error('Failed to delete');
-      setManageSelected((prev) => { const next = new Set(prev); next.delete(id); return next; });
+      if (kind === 'delete') {
+        const res = await api.admin.products[':id'].$delete({ param: { id: product.id } });
+        if (!res.ok) throw new Error('Failed to delete');
+      } else {
+        const res = await api.admin.products[':id'].restore.$patch({ param: { id: product.id } });
+        if (!res.ok) throw new Error('Failed to restore');
+      }
+      setManageSelected((prev) => { const next = new Set(prev); next.delete(product.id); return next; });
       const refreshed = await api.admin.products.$get({
-        query: { limit: String(500), offset: '0', status: manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined, q: manageSearch || undefined },
+        query: {
+          limit: String(500),
+          offset: '0',
+          status: kind === 'restore' ? undefined : manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined,
+          q: manageSearch || undefined,
+        },
       });
       if (refreshed.ok) {
         const data = (await refreshed.json()) as ProductsResponse;
         setManageProducts(data.products);
         setManageTotal(data.total);
       }
+      if (kind === 'restore') setManageStatus('active');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to delete product');
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const manageRestore = async (id: string) => {
-    const product = manageProducts.find((p) => p.id === id);
-    if (!window.confirm(`Restore product "${product?.title ?? 'this product'}"?`)) return;
-    setDeleting(true);
-    try {
-      const res = await api.admin.products[':id'].restore.$patch({ param: { id } });
-      if (!res.ok) throw new Error('Failed to restore');
-      setManageSelected((prev) => { const next = new Set(prev); next.delete(id); return next; });
-      const refreshed = await api.admin.products.$get({ query: { limit: String(500), offset: '0' } });
-      if (refreshed.ok) {
-        const data = (await refreshed.json()) as ProductsResponse;
-        setManageProducts(data.products);
-        setManageTotal(data.total);
-        setManageStatus('active');
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to restore product');
+      setError(e instanceof Error ? e.message : `Failed to ${kind} product`);
     } finally {
       setDeleting(false);
     }
@@ -1074,10 +1190,10 @@ export function AdminProducts() {
         )}
 
         {/* Edit panel drawer */}
-        {drawerOpen && (
+        {drawerOpen && createPortal(
           <>
-            <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={closeDrawer} />
-            <div className="fixed inset-0 z-50 bg-white shadow-2xl flex flex-col lg:left-auto lg:inset-y-0 lg:right-0 lg:w-[640px] lg:h-full" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 z-[90] bg-black/50 backdrop-blur-sm" onClick={closeDrawer} />
+            <div className="fixed inset-0 z-[100] bg-white shadow-2xl flex flex-col lg:left-auto lg:inset-y-0 lg:right-0 lg:w-[640px] lg:h-full" onClick={(e) => e.stopPropagation()}>
               <div className="p-5 border-b border-[#e5e7eb] flex items-center justify-between shrink-0">
                 <h2 className="font-bold text-[#0b1320]">{drawerMode === 'create' ? 'Create Product' : 'Edit Product'}</h2>
                 <button onClick={closeDrawer} className="text-slate-400 hover:text-[#0b1320] shrink-0"><X className="h-5 w-5" /></button>
@@ -1381,8 +1497,7 @@ export function AdminProducts() {
                 </div>
               </div>
             </div>
-          </>
-        )}
+          </>, document.body)}
         {/* Batch delete dialog */}
         {batchDialogOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { setBatchDialogOpen(false); setBatchDeleteResult(null); }}>
@@ -1422,9 +1537,9 @@ export function AdminProducts() {
         )}
 
 {/* Manage batch delete dialog */}
-        {manageBatchDialog && (
-          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm" onClick={() => { setManageBatchDialog(false); setManageBatchResult(null); }}>
-            <div className="bg-white rounded-2xl p-6 shadow-xl max-w-sm w-full" onClick={(e) => e.stopPropagation()}>
+        {manageBatchDialog && createPortal(
+          <div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => { setManageBatchDialog(false); setManageBatchResult(null); }}>
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
               <h3 className="font-bold text-[#0b1320] mb-2">Delete Selected Products?</h3>
               {manageBatchResult ? (
                 <div className="space-y-4">
@@ -1441,52 +1556,51 @@ export function AdminProducts() {
                 </>
               )}
             </div>
-          </div>
-        )}
+          </div>, document.body)}
 
-        {/* Manage brands/categories/tags dialog */}
-        {manageDialogOpen && (
-            <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setManageDialogOpen(false)}>
-              <div className="bg-white rounded-2xl shadow-xl w-full h-full max-h-screen flex flex-col lg:max-w-[1100px] lg:max-h-[85vh] lg:rounded-2xl" onClick={(e) => e.stopPropagation()}>
-              <div className="p-5 border-b border-[#e5e7eb] flex items-center justify-between shrink-0">
-                <h3 className="font-bold text-[#0b1320]">Manage</h3>
-                <button onClick={() => setManageDialogOpen(false)} className="text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
+        {/* Manage dialog */}
+        {manageDialogOpen && createPortal(
+          <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-0 backdrop-blur-sm" onClick={closeManage}>
+            <div className="flex h-full w-full max-w-none flex-col overflow-hidden bg-white shadow-2xl lg:h-[90vh] lg:max-h-[90vh] lg:w-[min(1200px,95vw)] lg:max-w-[min(1200px,95vw)] lg:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex shrink-0 items-center justify-between border-b border-[#e5e7eb] px-4 py-2.5 sm:px-5">
+                <h3 className="text-base font-bold text-[#0b1320] sm:text-lg">Manage</h3>
+                <button onClick={closeManage} aria-label="Close Manage" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
               </div>
-              <div className="flex border-b border-[#e5e7eb]">
+              <div className="flex shrink-0 border-b border-[#e5e7eb]">
                 {(['products', 'brands', 'categories', 'tags'] as const).map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setManageTab(tab)}
-                    className={`flex-1 py-3 text-sm font-bold capitalize transition-colors ${manageTab === tab ? 'text-[#b47d11] border-b-2 border-[#e5b93b]' : 'text-slate-500 hover:text-[#0b1320]'}`}
+                    className={`flex flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-bold transition-colors sm:py-3 sm:text-sm ${manageTab === tab ? 'text-[#b47d11] border-b-2 border-[#e5b93b]' : 'text-slate-500 hover:text-[#0b1320]'}`}
                   >
-                    {tab === 'categories' ? 'Categories' : tab.charAt(0).toUpperCase() + tab.slice(1)}
-                    <span className="ml-1 text-xs text-slate-400">
+                    <span className="truncate">{tab === 'categories' ? 'Categories' : tab.charAt(0).toUpperCase() + tab.slice(1)}</span>
+                    <span className="text-[10px] text-slate-400">
                       ({tab === 'products' ? stats.all : tab === 'brands' ? brands.length : tab === 'categories' ? collections.length : tags.length})
                     </span>
                   </button>
                 ))}
               </div>
-              <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
                 {manageLoading ? (
                   <div className="flex items-center justify-center py-10"><Spinner /></div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     {manageTab === 'products' && (
-                      <div className="space-y-4">
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                      <div className="space-y-3">
+                        <div className="flex flex-col gap-2 lg:flex-row lg:items-center">
                           <div className="relative flex-1">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <input
                               value={manageSearch}
                               onChange={(e) => { setManageSearch(e.target.value); setManagePage(1); }}
                               placeholder="Search products…"
-                              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#e5e7eb] text-sm focus:border-[#e5b93b] focus:outline-none"
+                              className="h-10 w-full rounded-xl border border-[#e5e7eb] pl-9 pr-3 text-sm focus:border-[#e5b93b] focus:outline-none"
                             />
                           </div>
                           <select
                             value={manageStatus}
                             onChange={(e) => { setManageStatus(e.target.value as 'active' | 'deleted' | 'all'); setManagePage(1); }}
-                            className="px-3 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
+                            className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-white px-3 text-sm focus:border-[#e5b93b] focus:outline-none lg:w-auto"
                           >
                             <option value="active">Active</option>
                             <option value="deleted">Recently Deleted</option>
@@ -1495,7 +1609,7 @@ export function AdminProducts() {
                           <select
                             value={manageSort}
                             onChange={(e) => setManageSort(e.target.value as typeof manageSort)}
-                            className="px-3 py-2 rounded-xl border border-[#e5e7eb] text-sm bg-white focus:border-[#e5b93b] focus:outline-none"
+                            className="h-10 w-full rounded-xl border border-[#e5e7eb] bg-white px-3 text-sm focus:border-[#e5b93b] focus:outline-none lg:w-auto"
                           >
                             <option value="newest">Newest</option>
                             <option value="oldest">Oldest</option>
@@ -1504,7 +1618,7 @@ export function AdminProducts() {
                           </select>
                           <button
                             onClick={openCreate}
-                            className="h-10 px-4 rounded-xl border border-[#e5e7eb] bg-white text-[#0b1320] text-sm font-semibold flex items-center gap-2 hover:bg-[#f3f4f6] transition-colors"
+                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white text-sm font-semibold text-[#0b1320] transition-colors hover:bg-[#f3f4f6] lg:w-auto lg:px-4"
                           >
                             <Plus className="h-4 w-4" /> Add Product
                           </button>
@@ -1518,102 +1632,178 @@ export function AdminProducts() {
                         )}
 
                         {manageSelected.size > 0 && (
-                          <div className="flex items-center gap-3 rounded-xl bg-[#0b1320] px-4 py-2 text-white text-sm">
+                          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#0b1320] px-4 py-2 text-white text-sm">
                             <span className="font-bold">{manageSelected.size} selected</span>
                             <button onClick={() => setManageBatchDialog(true)} className="text-xs font-bold text-[#e5b93b] hover:underline">Delete selected</button>
                             <button onClick={manageClearSelection} className="text-xs font-bold text-slate-300 hover:underline ml-auto">Clear</button>
                           </div>
                         )}
 
-                        <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden shadow-sm">
-                          <table className="w-full text-left text-sm">
-                            <thead>
-                              <tr className="border-b border-[#e5e7eb] bg-[#f8fafc]">
-                                <th className="p-4 w-10">
-                                  <input
-                                    type="checkbox"
-                                    checked={manageProducts.length > 0 && manageProducts.every((p) => manageSelected.has(p.id))}
-                                    onChange={manageToggleSelectAll}
-                                    className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
-                                  />
-                                </th>
-                                <th className="p-4 font-semibold text-slate-600">Product</th>
-                                <th className="p-4 font-semibold text-slate-600">Brand</th>
-                                <th className="p-4 font-semibold text-slate-600">Category</th>
-                                <th className="p-4 font-semibold text-slate-600">Price</th>
-                                <th className="p-4 font-semibold text-slate-600">Stock</th>
-                                <th className="p-4 font-semibold text-slate-600">Status</th>
-                                <th className="p-4 font-semibold text-slate-600">Date</th>
-                                <th className="p-4 font-semibold text-slate-600 text-right">Actions</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-[#e5e7eb]">
-                              {manageProducts.map((p) => {
-                                const cover = p.media.images[0];
-                                const collectionName = p.collectionId ? (collections.find((c) => c.id === p.collectionId)?.name ?? 'Uncategorized') : 'Uncategorized';
-                                const isDeleted = !!p.deletedAt;
-                                return (
-                                  <tr key={p.id} className="border-b border-[#e5e7eb] hover:bg-[#f8fafc]">
-                                    <td className="p-4">
+                        {manageProducts.length === 0 ? (
+                          <div className="rounded-xl border border-[#e5e7eb] bg-white p-10 text-center text-sm text-slate-400">No products found.</div>
+                        ) : (
+                          <>
+                            <div className="hidden overflow-hidden rounded-xl border border-[#e5e7eb] bg-white shadow-sm md:block">
+                              <table className="w-full table-fixed text-left text-sm">
+                                <thead>
+                                  <tr className="border-b border-[#e5e7eb] bg-[#f8fafc]">
+                                    <th className="w-10 p-3 font-semibold text-slate-600">
                                       <input
                                         type="checkbox"
-                                        checked={manageSelected.has(p.id)}
-                                        onChange={() => manageToggleSelect(p.id)}
+                                        checked={manageProducts.length > 0 && manageProducts.every((p) => manageSelected.has(p.id))}
+                                        onChange={manageToggleSelectAll}
                                         className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
                                       />
-                                    </td>
-                                    <td className="p-4">
-                                      <div className="flex items-center gap-3">
-                                        {cover ? (
-                                          <img src={cover} alt={p.title} className="w-10 h-10 rounded-lg object-cover bg-slate-100 border border-[#e5e7eb]" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80x80?text=IMG'; }} />
-                                        ) : (
-                                          <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center border border-[#e5e7eb]"><ImageIcon className="h-4 w-4 text-slate-400" /></div>
-                                        )}
-                                        <div className="min-w-0 flex-1">
-                                          <p className="font-semibold text-[#0b1320] truncate">{p.title}</p>
-                                          <p className="text-xs text-slate-500 truncate">{p.slug}</p>
-                                        </div>
-                                      </div>
-                                    </td>
-                                    <td className="p-4 text-sm text-slate-600">{p.brand || '—'}</td>
-                                    <td className="p-4 text-sm text-slate-600">{collectionName}</td>
-                                    <td className="p-4 font-bold text-[#0b1320]">{naira(p.priceKobo)}</td>
-                                    <td className={`p-4 font-bold ${p.stockCount === 0 ? 'text-rose-600' : p.stockCount <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>
-                                      {p.stockCount === 0 ? 'Out of stock' : p.stockCount <= 5 ? `Low (${p.stockCount})` : `${p.stockCount}`}
-                                    </td>
-                                    <td className="p-4">
-                                      <span className={`px-2 py-1 rounded-full text-[10px] font-bold border ${isDeleted ? 'bg-slate-100 text-slate-600 border-[#e5e7eb]' : p.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-[#e5e7eb]'}`}>
-                                        {isDeleted ? 'Deleted' : p.isActive ? 'Active' : 'Inactive'}
-                                      </span>
-                                    </td>
-                                    <td className="p-4 text-xs text-slate-500">
-                                      {new Date((isDeleted ? p.deletedAt : p.createdAt) ?? 0).toLocaleDateString()}
-                                    </td>
-                                    <td className="p-4">
-                                      <div className="flex items-center justify-end gap-1">
-                                        <button onClick={(e) => { e.stopPropagation(); openEdit(p); }} className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors" aria-label="Edit product" title="Edit"><Edit2 className="h-4 w-4" /></button>
-                                        {isDeleted ? (
-                                          <button onClick={(e) => { e.stopPropagation(); manageRestore(p.id); }} className="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors" aria-label="Restore product" title="Restore"><RotateCcw className="h-4 w-4" /></button>
-                                        ) : (
-                                          <button onClick={(e) => { e.stopPropagation(); manageDelete(p.id); }} className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors" aria-label="Delete product" title="Delete"><Trash2 className="h-4 w-4" /></button>
-                                        )}
-                                      </div>
-                                    </td>
+                                    </th>
+                                    <th className="p-3 font-semibold text-slate-600">Product</th>
+                                    <th className="hidden p-3 font-semibold text-slate-600 lg:w-36 lg:table-cell">Brand</th>
+                                    <th className="hidden p-3 font-semibold text-slate-600 lg:w-36 lg:table-cell">Category</th>
+                                    <th className="w-28 p-3 font-semibold text-slate-600">Price</th>
+                                    <th className="w-28 p-3 font-semibold text-slate-600">Stock</th>
+                                    <th className="w-24 p-3 font-semibold text-slate-600">Status</th>
+                                    <th className="hidden p-3 font-semibold text-slate-600 2xl:w-28 2xl:table-cell">Date</th>
+                                    <th className="w-[140px] p-3 text-right font-semibold text-slate-600">Actions</th>
                                   </tr>
+                                </thead>
+                                <tbody className="divide-y divide-[#e5e7eb]">
+                                  {manageProducts.map((p) => {
+                                    const cover = p.media.images[0];
+                                    const collectionName = collectionNameFor(p.collectionId);
+                                    const isDeleted = !!p.deletedAt;
+                                    const stockLabel = p.stockCount === 0 ? 'Out of stock' : p.stockCount <= 5 ? `Low (${p.stockCount})` : `${p.stockCount}`;
+                                    return (
+                                      <tr key={p.id} className="hover:bg-[#f8fafc]">
+                                        <td className="p-3">
+                                          <input
+                                            type="checkbox"
+                                            checked={manageSelected.has(p.id)}
+                                            onChange={() => manageToggleSelect(p.id)}
+                                            className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                                          />
+                                        </td>
+                                        <td className="p-3">
+                                          <div className="flex items-center gap-3">
+                                            {cover ? (
+                                              <img src={cover} alt={p.title} className="h-10 w-10 shrink-0 rounded-lg border border-[#e5e7eb] object-cover bg-slate-100" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80x80?text=IMG'; }} />
+                                            ) : (
+                                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#e5e7eb] bg-slate-100"><ImageIcon className="h-4 w-4 text-slate-400" /></div>
+                                            )}
+                                            <div className="min-w-0 flex-1">
+                                              <p className="truncate font-semibold text-[#0b1320]">{p.title}</p>
+                                              <p className="mt-0.5 truncate text-xs text-slate-500 lg:hidden">
+                                                {[p.brand, collectionName].filter(Boolean).join(' · ')}
+                                              </p>
+                                              <p className="hidden truncate text-xs text-slate-500 lg:block">{p.slug}</p>
+                                            </div>
+                                          </div>
+                                        </td>
+                                        <td className="hidden p-3 text-sm text-slate-600 lg:table-cell">{p.brand || '—'}</td>
+                                        <td className="hidden p-3 text-sm text-slate-600 lg:table-cell">{collectionName}</td>
+                                        <td className="p-3 font-bold whitespace-nowrap text-[#0b1320]">{naira(p.priceKobo)}</td>
+                                        <td className={`p-3 font-bold whitespace-nowrap ${p.stockCount === 0 ? 'text-rose-600' : p.stockCount <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>{stockLabel}</td>
+                                        <td className="p-3">
+                                          <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-1 text-[10px] font-bold ${isDeleted ? 'bg-slate-100 text-slate-600 border-[#e5e7eb]' : p.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-[#e5e7eb]'}`}>
+                                            {isDeleted ? 'Deleted' : p.isActive ? 'Active' : 'Inactive'}
+                                          </span>
+                                        </td>
+                                        <td className="hidden p-3 text-xs text-slate-500 2xl:table-cell">
+                                          {new Date((isDeleted ? p.deletedAt : p.createdAt) ?? 0).toLocaleDateString()}
+                                        </td>
+                                        <td className="w-[140px] p-3">
+                                          <div className="flex items-center justify-end gap-1">
+                                            <RowAction icon={Eye} label="View" onClick={() => setViewingProduct(p)} />
+                                            {isDeleted ? (
+                                              <RowAction icon={RotateCcw} label="Restore" tone="success" onClick={() => requestManageRestore(p.id)} />
+                                            ) : (
+                                              <>
+                                                <RowAction icon={Edit2} label="Edit" onClick={() => openEdit(p)} />
+                                                <RowAction icon={Trash2} label="Delete" tone="danger" onClick={() => requestManageDelete(p.id)} />
+                                              </>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            <div className="space-y-3 md:hidden">
+                              {manageProducts.map((p) => {
+                                const cover = p.media.images[0];
+                                const collectionName = collectionNameFor(p.collectionId);
+                                const isDeleted = !!p.deletedAt;
+                                return (
+                                  <div key={p.id} className="rounded-xl border border-[#e5e7eb] bg-white p-3 shadow-sm">
+                                    <div className="flex items-start gap-3">
+                                      {cover ? (
+                                        <img src={cover} alt={p.title} className="h-16 w-16 shrink-0 rounded-lg border border-[#e5e7eb] object-cover bg-slate-100" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/80x80?text=IMG'; }} />
+                                      ) : (
+                                        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-[#e5e7eb] bg-slate-100"><ImageIcon className="h-5 w-5 text-slate-400" /></div>
+                                      )}
+                                      <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-[#0b1320]">{p.title}</p>
+                                        <p className="mt-0.5 truncate text-xs text-slate-500">{[p.brand, collectionName].filter(Boolean).join(' · ')}</p>
+                                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                          <span className="font-bold text-[#0b1320]">{naira(p.priceKobo)}</span>
+                                          <span className={`text-xs font-bold ${p.stockCount === 0 ? 'text-rose-600' : p.stockCount <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                                            {p.stockCount === 0 ? 'Out of stock' : p.stockCount <= 5 ? `Low (${p.stockCount})` : `${p.stockCount} in stock`}
+                                          </span>
+                                          <span className={`rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${isDeleted ? 'bg-slate-100 text-slate-600 border-[#e5e7eb]' : p.isActive ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-[#e5e7eb]'}`}>
+                                            {isDeleted ? 'Deleted' : p.isActive ? 'Active' : 'Inactive'}
+                                          </span>
+                                        </div>
+                                        <p className="mt-1 text-[11px] text-slate-400">{new Date((isDeleted ? p.deletedAt : p.createdAt) ?? 0).toLocaleDateString()}</p>
+                                      </div>
+                                    </div>
+                                    <div className={`mt-3 grid gap-2 ${isDeleted ? 'grid-cols-2' : 'grid-cols-3'}`}>
+                                      <button
+                                        type="button"
+                                        onClick={() => setViewingProduct(p)}
+                                        className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white text-xs font-bold text-slate-700 hover:bg-[#f8fafc]"
+                                      >
+                                        <Eye className="h-4 w-4" /> View
+                                      </button>
+                                      {isDeleted ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => requestManageRestore(p.id)}
+                                          className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-bold text-emerald-700 hover:bg-emerald-50"
+                                        >
+                                          <RotateCcw className="h-4 w-4" /> Restore
+                                        </button>
+                                      ) : (
+                                        <>
+                                          <button
+                                            type="button"
+                                            onClick={() => openEdit(p)}
+                                            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white text-xs font-bold text-slate-700 hover:bg-[#f8fafc]"
+                                          >
+                                            <Edit2 className="h-4 w-4" /> Edit
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => requestManageDelete(p.id)}
+                                            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white text-xs font-bold text-red-600 hover:bg-red-50"
+                                          >
+                                            <Trash2 className="h-4 w-4" /> Delete
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
                                 );
                               })}
-                            </tbody>
-                          </table>
-                          {manageProducts.length === 0 && (
-                            <div className="p-10 text-center text-sm text-slate-400">No products found.</div>
-                          )}
-                        </div>
+                            </div>
+                          </>
+                        )}
 
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                           <div className="text-xs text-slate-500">
                             Showing <span className="font-bold text-[#0b1320]">{manageStart}</span>–<span className="font-bold text-[#0b1320]">{manageEnd}</span> of <span className="font-bold text-[#0b1320]">{manageTotal}</span>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <button onClick={() => manageGoToPage(managePage - 1)} disabled={managePage === 1} className="h-9 px-3 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] transition-colors">Previous</button>
                             <div className="flex items-center gap-1">
                               {Array.from({ length: Math.min(5, managePageCount) }, (_, i) => {
@@ -1632,30 +1822,13 @@ export function AdminProducts() {
                       <div className="space-y-2">
                         {brands.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No brands found.</p>}
                         {brands.map((b) => (
-                          <div key={b.name} className="flex items-center justify-between gap-3 py-2 border-b border-[#e5e7eb]">
-                            <div className="min-w-0">
-                              <span className="text-sm font-semibold text-[#0b1320]">{b.name}</span>
-                              <span className="text-xs text-slate-400 ml-2">({b.count} product{b.count !== 1 ? 's' : ''})</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => { const n = window.prompt(`Rename brand "${b.name}":`, b.name); if (n) manageRename('brand', b.name, n); }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
-                                aria-label="Rename brand"
-                                title="Rename"
-                              >
-                                <Edit2 className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => manageDeleteEntity('brand', b.name, 'brand')}
-                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                aria-label="Delete brand"
-                                title="Delete"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </div>
+                          <EntityRow
+                            key={b.name}
+                            name={b.name}
+                            count={b.count}
+                            onRename={() => { const n = window.prompt(`Rename brand "${b.name}":`, b.name); if (n) void manageRename('brand', b.name, n); }}
+                            onDelete={() => void manageDeleteEntity('brand', b.name, 'brand')}
+                          />
                         ))}
                       </div>
                     )}
@@ -1663,30 +1836,13 @@ export function AdminProducts() {
                       <div className="space-y-2">
                         {collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
                         {collections.map((c) => (
-                          <div key={c.id} className="flex items-center justify-between gap-3 py-2 border-b border-[#e5e7eb]">
-                            <div className="min-w-0">
-                              <span className="text-sm font-semibold text-[#0b1320]">{c.name}</span>
-                              <span className="text-xs text-slate-400 ml-2">({c.productCount ?? 0} product{(c.productCount ?? 0) !== 1 ? 's' : ''})</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => { const n = window.prompt(`Rename category "${c.name}":`, c.name); if (n) manageRename('category', c.id, n); }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
-                                aria-label="Rename category"
-                                title="Rename"
-                              >
-                                <Edit2 className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => manageDeleteEntity('category', c.id, 'category')}
-                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                aria-label="Delete category"
-                                title="Delete"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </div>
+                          <EntityRow
+                            key={c.id}
+                            name={c.name}
+                            count={c.productCount ?? 0}
+                            onRename={() => { const n = window.prompt(`Rename category "${c.name}":`, c.name); if (n) void manageRename('category', c.id, n); }}
+                            onDelete={() => void manageDeleteEntity('category', c.id, 'category')}
+                          />
                         ))}
                       </div>
                     )}
@@ -1694,30 +1850,13 @@ export function AdminProducts() {
                       <div className="space-y-2">
                         {tags.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No tags found.</p>}
                         {tags.map((t) => (
-                          <div key={t.name} className="flex items-center justify-between gap-3 py-2 border-b border-[#e5e7eb]">
-                            <div className="min-w-0">
-                              <span className="text-sm font-semibold text-[#0b1320]">{t.name}</span>
-                              <span className="text-xs text-slate-400 ml-2">({t.count} product{t.count !== 1 ? 's' : ''})</span>
-                            </div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                onClick={() => { const n = window.prompt(`Rename tag "${t.name}":`, t.name); if (n) manageRename('tag', t.name, n); }}
-                                className="p-2 rounded-lg text-slate-400 hover:text-[#b47d11] hover:bg-[#f8fafc] transition-colors"
-                                aria-label="Rename tag"
-                                title="Rename"
-                              >
-                                <Edit2 className="h-4 w-4" />
-                              </button>
-                              <button
-                                onClick={() => manageDeleteEntity('tag', t.name, 'tag')}
-                                className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-                                aria-label="Delete tag"
-                                title="Delete"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </div>
+                          <EntityRow
+                            key={t.name}
+                            name={t.name}
+                            count={t.count}
+                            onRename={() => { const n = window.prompt(`Rename tag "${t.name}":`, t.name); if (n) void manageRename('tag', t.name, n); }}
+                            onDelete={() => void manageDeleteEntity('tag', t.name, 'tag')}
+                          />
                         ))}
                       </div>
                     )}
@@ -1725,8 +1864,110 @@ export function AdminProducts() {
                 )}
               </div>
             </div>
-          </div>
-        )}
+          </div>, document.body)}
+
+      {/* View product modal */}
+        {viewingProduct && createPortal(
+          <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/60 p-0 backdrop-blur-sm sm:p-4" onClick={() => setViewingProduct(null)}>
+            <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[90vh] sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+              <div className="flex shrink-0 items-center justify-between border-b border-[#e5e7eb] px-4 py-2.5 sm:px-5">
+                <h3 className="text-base font-bold text-[#0b1320] sm:text-lg">View Product</h3>
+                <button onClick={() => setViewingProduct(null)} aria-label="Close product view" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:text-[#0b1320]"><X className="h-5 w-5" /></button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+                {viewingProduct.deletedAt && (
+                  <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    This product was deleted on {new Date(viewingProduct.deletedAt).toLocaleDateString()}.
+                  </div>
+                )}
+                <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-[#f8fafc]">
+                  {viewingProduct.media.images[0] ? (
+                    <img src={viewingProduct.media.images[0]} alt={viewingProduct.title} className="max-h-80 w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = 'https://via.placeholder.com/800x400?text=IMG'; }} />
+                  ) : (
+                    <div className="flex h-40 items-center justify-center bg-slate-100"><ImageIcon className="h-8 w-8 text-slate-400" /></div>
+                  )}
+                </div>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="rounded-xl border border-[#e5e7eb] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Brand</p>
+                    <p className="mt-1 text-sm font-semibold text-[#0b1320]">{viewingProduct.brand || '—'}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e5e7eb] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Category</p>
+                    <p className="mt-1 text-sm font-semibold text-[#0b1320]">{collectionNameFor(viewingProduct.collectionId)}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e5e7eb] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Price</p>
+                    <p className="mt-1 text-sm font-bold text-[#0b1320]">{naira(viewingProduct.priceKobo)}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e5e7eb] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Stock</p>
+                    <p className={`mt-1 text-sm font-bold ${viewingProduct.stockCount === 0 ? 'text-rose-600' : viewingProduct.stockCount <= 5 ? 'text-amber-600' : 'text-emerald-600'}`}>
+                      {viewingProduct.stockCount === 0 ? 'Out of stock' : viewingProduct.stockCount <= 5 ? `Low (${viewingProduct.stockCount})` : `${viewingProduct.stockCount} in stock`}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#e5e7eb] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Status</p>
+                    <p className="mt-1 text-sm font-semibold text-[#0b1320]">{viewingProduct.deletedAt ? 'Deleted' : viewingProduct.isActive ? 'Active' : 'Inactive'}</p>
+                  </div>
+                  <div className="rounded-xl border border-[#e5e7eb] p-3">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{viewingProduct.deletedAt ? 'Deleted at' : 'Created at'}</p>
+                    <p className="mt-1 text-sm font-semibold text-[#0b1320]">
+                      {new Date(viewingProduct.deletedAt ?? viewingProduct.createdAt ?? 0).toLocaleDateString()}
+                    </p>
+                  </div>
+                </div>
+                {viewingProduct.media.videos.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Videos</p>
+                    {viewingProduct.media.videos.map((url, i) => (
+                      <video key={`${url}-${i}`} src={url} controls preload="metadata" className="w-full rounded-xl border border-[#e5e7eb] bg-black" />
+                    ))}
+                  </div>
+                )}
+                {viewingProduct.tags.length > 0 && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {viewingProduct.tags.map((tag) => (
+                      <span key={tag} className="rounded-full border border-[#e5e7eb] bg-white px-2.5 py-1 text-[10px] font-bold text-slate-600">{tag}</span>
+                    ))}
+                  </div>
+                )}
+                {viewingProduct.description && (
+                  <div className="mt-4">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Description</p>
+                    <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{viewingProduct.description}</p>
+                  </div>
+                )}
+                <p className="mt-4 break-all text-[11px] text-slate-400">Slug: {viewingProduct.slug}</p>
+              </div>
+              <div className="flex shrink-0 justify-end border-t border-[#e5e7eb] px-4 py-3 sm:px-5">
+                <button onClick={() => setViewingProduct(null)} className="px-4 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]">Close</button>
+              </div>
+            </div>
+          </div>, document.body)}
+
+        {/* Delete / restore confirmation */}
+        {manageConfirm && createPortal(
+          <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setManageConfirm(null)}>
+            <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+              <h3 className="font-bold text-[#0b1320]">{manageConfirm.kind === 'delete' ? 'Delete product?' : 'Restore product?'}</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                {manageConfirm.kind === 'delete'
+                  ? `Are you sure you want to delete "${manageConfirm.product.title}"? It can be restored from Recently Deleted.`
+                  : `Are you sure you want to restore "${manageConfirm.product.title}"?`}
+              </p>
+              <div className="mt-6 flex gap-3">
+                <button onClick={() => setManageConfirm(null)} className="flex-1 py-2 rounded-xl border border-[#e5e7eb] text-sm font-bold text-slate-600 hover:bg-[#f8fafc]">Cancel</button>
+                <button
+                  onClick={confirmManageAction}
+                  disabled={deleting}
+                  className={`flex-1 py-2 rounded-xl text-sm font-bold disabled:opacity-50 ${manageConfirm.kind === 'delete' ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-[#e5b93b] text-[#0b1320] hover:bg-[#d4a72c]'}`}
+                >
+                  {deleting ? 'Working…' : manageConfirm.kind === 'delete' ? 'Delete' : 'Restore'}
+                </button>
+              </div>
+            </div>
+          </div>, document.body)}
 
       </main>
     </div>

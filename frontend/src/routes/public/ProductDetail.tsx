@@ -20,16 +20,27 @@ export function ProductDetail() {
   const openCart = useUi((s) => s.setCartOpen);
   const notify = useUi((s) => s.notify);
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
+  const { data: me } = useMe();
   const [qty, setQty] = useState(1);
   const [inquireSending, setInquireSending] = useState(false);
   const [inquireStatus, setInquireStatus] = useState<string | null>(null);
 
-  if (error) return <p className="text-center py-16 text-red-600">{error.message}</p>;
+  if (error) return (
+    <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+      <p className="text-red-600 text-sm">Something went wrong loading this product.</p>
+      <button onClick={() => window.location.reload()} className="rounded-xl bg-[#e5b93b] px-6 py-2 font-bold text-[#0b1320] hover:bg-[#d4a72c]">Try again</button>
+    </div>
+  );
   if (!data || !data.product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
 
   const product = data.product ?? null;
   const related = (data.related ?? []).slice(0, 5);
-  if (!product) return <div className="flex min-h-[400px] items-center justify-center"><Spinner /></div>;
+  if (!product) return (
+    <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+      <p className="text-slate-600 text-sm">Product not found.</p>
+      <Link to="/products" className="rounded-xl bg-[#e5b93b] px-6 py-2 font-bold text-[#0b1320] hover:bg-[#d4a72c]">Back to Catalog</Link>
+    </div>
+  );
 
   const description =
     product.description && product.description.trim().length > 40
@@ -55,7 +66,6 @@ export function ProductDetail() {
     notify(`Added ${qty}x ${product.title} to cart`);
   };
 
-  const { data: me } = useMe();
   const handleBuyNow = () => {
     if (soldOut) return;
     if (!me) {
