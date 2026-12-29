@@ -171,12 +171,12 @@ function OverviewTab({ onNotify }: { onNotify: (s: string) => void }) {
         const [a, b, c, d] = await Promise.all([
           fetchJson<{ totalSalesKobo: number; orderCount: number; lowStockCount: number }>(await api.admin.overview.$get()),
           fetchJson<Message[]>(await api.admin.messages.$get()),
-          fetchJson<Product[]>(await api.admin.products.$get()),
+          fetchJson<{ products: Product[]; total: number }>(await api.admin.products.$get()),
           fetchJson<Order[]>(await api.admin.orders.$get()),
         ]);
         setOv(a ?? { totalSalesKobo: 0, orderCount: 0, lowStockCount: 0 });
         setMsgs(b ?? []);
-        setProducts(c ?? []);
+        setProducts((c as { products?: Product[] } | undefined)?.products ?? []);
         setOrders(d ?? []);
       } catch {
         setError('Failed to load dashboard data. Please try again.');
@@ -288,8 +288,8 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
     (async () => {
       try {
         setError(null);
-        const p = await fetchJson<Product[]>(await api.admin.products.$get());
-        setProducts(p ?? []);
+        const p = await fetchJson<{ products: Product[]; total: number }>(await api.admin.products.$get());
+        setProducts(p?.products ?? []);
       } catch { setError('Failed to load products.'); } finally { setLoading(false); }
     })();
   }, []);
@@ -341,7 +341,7 @@ function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
       setModal(null);
       setLoading(true);
       const res = await api.admin.products.$get();
-      if (res.ok) { setProducts(await res.json()); onNotify('Product saved'); }
+      if (res.ok) { const json = await res.json(); setProducts((json as { products: Product[] }).products); onNotify('Product saved'); }
       setLoading(false);
     } catch { setError('Failed to save product.'); } finally { setSaving(false); }
   };

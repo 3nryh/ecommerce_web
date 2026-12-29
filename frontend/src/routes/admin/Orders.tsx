@@ -126,7 +126,10 @@ export function AdminOrders() {
       const res = await api.admin.orders[':id'].$get({ param: { id } });
       if (res.ok) setDetail(await res.json());
       const pRes = await api.admin.products.$get();
-      if (pRes.ok) setProducts(await pRes.json());
+      if (pRes.ok) {
+        const pj = (await pRes.json()) as { products?: Product[] };
+        setProducts(pj.products ?? []);
+      }
     } catch {
       setDetail(null);
     }
@@ -163,13 +166,13 @@ export function AdminOrders() {
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-1"><p className="text-xs text-slate-500">Total Orders</p><p className="text-2xl font-black text-slate-900">{orders.length}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Paid Orders</p><p className="text-2xl font-black text-slate-900">{paidOrders.length}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Pending</p><p className="text-2xl font-black text-slate-900">{pendingCount}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">In Delivery</p><p className="text-2xl font-black text-slate-900">{inDelivery}</p></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4"><p className="text-xs text-slate-500">Delivered</p><p className="text-2xl font-black text-slate-900">{delivered}</p></div>
-        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-1"><p className="text-xs text-slate-500">Total Revenue</p><p className="text-3xl font-black text-slate-900">{naira(revenue)}</p></div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 lg:col-span-1"><p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">Total Orders</p><p className="mt-0.5 text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{orders.length}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5"><p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">Paid Orders</p><p className="mt-0.5 text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{paidOrders.length}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5"><p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">Pending</p><p className="mt-0.5 text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{pendingCount}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5"><p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">In Delivery</p><p className="mt-0.5 text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{inDelivery}</p></div>
+        <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5"><p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">Delivered</p><p className="mt-0.5 text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{delivered}</p></div>
+        <div className="col-span-2 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 lg:col-span-1"><p className="text-[11px] font-medium text-slate-500 whitespace-nowrap">Total Revenue</p><p className="mt-0.5 text-base sm:text-lg font-semibold text-slate-900 tracking-tight">{naira(revenue)}</p></div>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
