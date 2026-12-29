@@ -28,6 +28,7 @@ const ALLOWED_ORIGINS = [
   env.FRONTEND_URL,
   'http://localhost:5173',
   'http://localhost:3000',
+  'https://hbstudio.store',
 ].filter(Boolean);
 
 const base = new Hono();
