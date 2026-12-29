@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useMe } from '../../hooks/useMe';
-import { ArrowRight, ChevronLeft, ChevronRight, Heart, Mail, Play, Share2, Star, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Heart, Mail, Play, Share2, X } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { api } from '../../lib/api';
@@ -27,7 +27,6 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   const [inquireStatus, setInquireStatus] = useState<string | null>(null);
   const saved = isSaved(product.id);
   const soldOut = (product.stockCount ?? 10) <= 0;
-  const rating = product.ratingAvg ?? 0;
   const actual = product.compareAtKobo ?? null;
   const selling = product.priceKobo;
   let pct: number | null = null;
@@ -133,8 +132,6 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
             </div>
             <h2 className="mt-2 text-2xl font-extrabold text-[#0b1320]">{product.title}</h2>
             <div className="mt-2 flex items-center gap-2">
-              {[1, 2, 3, 4, 5].map(() => <Star key="star" className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />)}
-              <span className="text-xs text-slate-500">{rating.toFixed(1)}</span>
               <span className="ml-2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">In Stock</span>
               {badge && pct !== null && (
                 <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${badge === 'drop' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>

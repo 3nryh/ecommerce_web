@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useMe } from '../../hooks/useMe';
-import { Heart, ShoppingCart, Star } from 'lucide-react';
+import { Heart, ShoppingCart } from 'lucide-react';
 import type { Product } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { useUi } from '../../store/ui';
@@ -30,8 +30,6 @@ export function ProductCard({ product }: { product: Product }) {
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
   const soldOut = (product.stockCount ?? 10) <= 0;
-
-  const rating = product.ratingAvg ?? 0;
 
   const compareAt = product.compareAtKobo;
   const discount =
@@ -93,13 +91,6 @@ export function ProductCard({ product }: { product: Product }) {
       <div className="p-3">
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{product.brand}</p>
         <h3 className="mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 truncate">{product.title}</h3>
-
-        <div className="mt-2 flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map(() => (
-            <Star key="star" className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-          ))}
-          <span className="ml-1 text-[10px] text-slate-500">{rating.toFixed(1)}</span>
-        </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2 pt-2 border-t border-slate-100">
           <span className="text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap">

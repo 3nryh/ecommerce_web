@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { Plus, Minus, Heart, Star, ShieldCheck, Truck, RotateCcw, ShoppingCart, Mail } from 'lucide-react';
+import { Plus, Minus, Heart, ShieldCheck, Truck, RotateCcw, ShoppingCart, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Spinner } from '../../components/ui/Spinner';
 import { useProduct } from '../../hooks/useProducts';
@@ -145,13 +145,7 @@ export function ProductDetail() {
           <p className="text-xs font-bold uppercase tracking-widest text-[#b47d11]">{product.brand}</p>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0b1320] mt-0.5 leading-tight">{product.title}</h1>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1">
-              {[1, 2, 3, 4, 5].map((_, i) => (
-                <Star key={`star-${i}`} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-              ))}
-              <span className="ml-1 text-xs font-semibold text-slate-500">{product.ratingAvg?.toFixed(1) ?? '4.8'}</span>
-            </div>
+          <div className="flex items-center gap-3 mt-2">
             {product.stockCount && product.stockCount > 0 && (
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-xs font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
