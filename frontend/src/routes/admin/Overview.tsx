@@ -8,8 +8,6 @@ import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tool
 type Product = { id: string; title: string; slug: string; brand: string; description: string; tags: string[]; media: { images: string[]; videos: string[] }; priceKobo: number; compareAtKobo: number | null; stockCount: number; collectionId: string | null; isActive: boolean; createdAt: string };
 type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: { fullName?: string } | null; note: string | null; itemCount: number; createdAt: string; updatedAt: string };
 
-const BUILD_TIME = '2026-12-30T12:49:00Z';
-
 export function AdminOverview() {
   const navigate = useNavigate();
   const setTab = (t: string) => navigate({ to: `/admin/${t}` });
@@ -261,8 +259,6 @@ return (
           </div>
         )}
       </div>
-
-      <p className="mt-4 text-center text-xs text-slate-400">Build: {BUILD_TIME}</p>
     </div>
   );
 }
