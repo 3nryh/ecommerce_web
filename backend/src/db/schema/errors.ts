@@ -17,8 +17,8 @@ export const errorLogs = pgTable('error_logs', {
   resolved: boolean('resolved').notNull().default(false),
   resolvedBy: text('resolved_by'),
   resolvedAt: timestamp('resolved_at', { withTimezone: true }),
-  firstSeenAt: createdAt(),
-  lastSeenAt: createdAt(),
+  firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   meta: jsonb('meta'),
 });
 
