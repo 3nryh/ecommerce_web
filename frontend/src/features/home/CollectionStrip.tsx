@@ -44,14 +44,15 @@ export const CollectionStrip = () => {
           <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-6 grid-rows-2">
+          {/* Left: featured big hero card spanning both rows */}
           <a
             href="/products"
             onClick={(e) => {
               e.preventDefault();
               navigate({ to: '/products' });
             }}
-            className="group relative overflow-hidden rounded-3xl bg-navy shadow-xl flex flex-col min-h-[420px] sm:min-h-[520px]"
+            className="group relative overflow-hidden rounded-3xl bg-navy shadow-xl row-span-2 flex flex-col justify-end p-6 sm:p-8 text-white"
           >
             <img
               src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&auto=format&fit=crop&q=80"
@@ -59,7 +60,7 @@ export const CollectionStrip = () => {
               className="absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-700 group-hover:scale-110"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent" />
-            <div className="relative flex h-full flex-col justify-end p-6 sm:p-8 text-white">
+            <div className="relative z-10 flex flex-col justify-end">
               <p className="text-xs font-bold uppercase tracking-widest text-gold">Everything you need</p>
               <h3 className="mt-2 text-3xl sm:text-4xl font-black">Shop All Collections</h3>
               <p className="mt-3 max-w-sm text-sm sm:text-base text-white/80">
@@ -71,39 +72,34 @@ export const CollectionStrip = () => {
             </div>
           </a>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {collections.map((c) => (
-              <a
-                key={c.slug}
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigate({ to: '/products', search: { collection: c.slug } });
-                }}
-                className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl cursor-pointer"
-              >
-                <div className="h-6 overflow-hidden">
-                  {c.image ? (
-                    <img
-                      src={c.image}
-                      alt={c.name}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="h-full w-full bg-slate-100 flex items-center justify-center">
-                      <span className="text-[8px] text-slate-400">{c.name}</span>
-                    </div>
-                  )}
-                  <span className="absolute top-0 right-0 z-20 flex items-center gap-0.5 px-1.5 py-0.5 rounded-bl-lg bg-navy/95 backdrop-blur border border-navy/40 text-[8px] font-bold text-white drop-shadow">
-                    {c.productCount}
-                  </span>
-                </div>
-                <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
-                <div className="absolute bottom-2 left-0 right-0 p-1">
-                  <p className="text-[9px] font-bold text-white drop-shadow leading-none">{c.name}</p>
-                </div>
-              </a>
-            ))}
-          </div>
+          {/* Right: 6 category cards in equal-height rows */}
+          {collections.map((c) => (
+            <a
+              key={c.slug}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate({ to: '/products', search: { collection: c.slug } });
+              }}
+              className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl cursor-pointer h-full"
+            >
+              <div className="h-full overflow-hidden bg-slate-800">
+                {c.image ? (
+                  <img
+                    src={c.image}
+                    alt={c.name}
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="absolute inset-0 h-full w-full bg-slate-800 flex items-center justify-center">
+                    <span className="text-slate-400 text-sm font-medium">{c.name}</span>
+                  </div>
+                )}
+              </div>
+              <div className="absolute bottom-0 inset-x-0 bg-black/55 backdrop-blur-sm py-2.5 px-3 text-center">
+                <p className="text-white text-xs sm:text-sm font-medium leading-none">{c.name}</p>
+              </div>
+            </a>
+          ))}
         </div>
 
         <a
