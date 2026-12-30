@@ -282,7 +282,7 @@ export function ProductDetail() {
 
       {inquireOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setInquireOpen(false)}>
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Inquire About This Product" className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <h2 className="font-bold text-[#0b1320]">Inquire About This Product</h2>
               <button onClick={() => setInquireOpen(false)} className="p-1 hover:bg-slate-100 rounded-full"><X className="h-4 w-4 text-slate-500" /></button>
