@@ -24,12 +24,16 @@ export function Hero() {
     window.location.assign('/');
   };
   return (
-    <section className="relative h-screen flex items-center text-white overflow-hidden bg-navy">
+    <section className="relative min-h-screen bg-navy text-white overflow-x-hidden">
       <div className="absolute inset-0 z-0">
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/45"></div>
       </div>
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16 pt-16 hero-zoom">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-16 pt-8 lg:pt-16 hero-zoom"
+      >
         <div className="space-y-6 max-w-xl">
           <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
           <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
@@ -48,28 +52,41 @@ export function Hero() {
             <span className="rounded-full border border-white/20 px-3 py-1">Nationwide delivery</span>
           </div>
         </div>
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="hidden lg:flex lg:w-80 max-w-sm w-full rotate-3 hover:rotate-0 transition-transform">
-          <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden font-sans">
-            <div className="h-1 bg-gold"></div>
-            <div className="p-6 space-y-5">
-              <div className="flex items-start gap-3">
-                <span className="text-2xl shrink-0">📌</span>
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold uppercase tracking-widest text-navy">Daily Drops</span>
-                    <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] font-bold text-navy">Live</span>
+
+        <Link
+          to="/products"
+          className="block"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="max-w-sm w-full rotate-[1deg] hover:rotate-0 transition-transform mx-auto max-w-[420px] lg:mx-0 lg:max-w-none lg:w-80 px-4 lg:px-0"
+          >
+            <div className="bg-white rounded-2xl border border-stone-200 shadow-xl overflow-hidden font-sans p-4 lg:p-6">
+              <div className="h-1 bg-gold"></div>
+              <div className="p-4 lg:p-6 space-y-4 lg:space-y-5">
+                <div className="flex items-start gap-3">
+                  <span className="text-2xl shrink-0">📌</span>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] lg:text-xs font-bold uppercase tracking-widest text-navy">Daily Drops</span>
+                      <span className="rounded-full bg-gold/20 px-2 py-0.5 text-[10px] lg:text-[10px] font-bold text-navy">Live</span>
+                    </div>
+                    <h3 className="text-[17px] lg:text-lg font-black text-navy leading-none">Fresh Pieces Arrive Every Day.</h3>
+                    <p className="text-[13px] lg:text-sm text-stone-600 leading-relaxed">
+                      Handpicked multi-category drops, restocks, and limited runs.
+                    </p>
                   </div>
-                  <h3 className="text-lg font-black text-navy">Fresh Pieces Arrive Every Day.</h3>
-                  <p className="text-sm text-stone-600">Handpicked multi-category drops, restocks, and limited runs—built for everyday rotation.</p>
                 </div>
+                <p className="text-xs text-stone-400 border-t border-stone-100 pt-3 leading-none">
+                  Check back daily — the best pieces go first.{' '}
+                  <span className="text-gold font-semibold cursor-pointer hover:underline">View newest →</span>
+                </p>
               </div>
-              <p className="text-xs text-stone-400 border-t border-stone-100 pt-3">
-                Check back daily — the best pieces go first.{' '}
-                <Link to="/products" className="text-gold font-semibold hover:underline">View newest →</Link>
-              </p>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </Link>
       </motion.div>
     </section>
   );
