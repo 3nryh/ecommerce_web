@@ -204,8 +204,10 @@ return (
               {ov.recentOrders.slice(0, 5).map((o) => (
                 <li key={o.id} onClick={() => navigate({ to: '/admin/orders' })} className="flex items-center justify-between gap-2 text-sm cursor-pointer hover:bg-slate-50 rounded px-1 py-1 min-w-0">
                   <span className="font-bold text-[#0b1320] truncate min-w-0">#{o.id.slice(0, 8)}</span>
-                  <span className="text-slate-500 shrink-0">{formatPrice(o.totalKobo)}</span>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold shrink-0 ${statusColor(o.status)}`}>{o.status}</span>
+                  <span className="flex items-center gap-2 shrink-0">
+                    <span className="text-slate-500">{formatPrice(o.totalKobo)}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusColor(o.status)}`}>{o.status}</span>
+                  </span>
                 </li>
               ))}
             </ul>
