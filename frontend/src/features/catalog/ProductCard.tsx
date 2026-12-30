@@ -7,7 +7,6 @@ import { formatPrice } from '../../lib/format';
 import { useUi } from '../../store/ui';
 import { useWishlist } from '../../store/wishlist';
 import { useCart } from '../../store/cart';
-import { QuickViewModal } from './QuickViewModal';
 
 const PLACEHOLDER = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23e2e8f0" width="400" height="300"/%3E%3Ctext x="50%" y="50%" font-family="sans-serif" font-size="16" fill="%2394a3b8" dominant-baseline="middle" text-anchor="middle"%3EImage unavailable%3C/text%3E%3C/svg%3E';
 
@@ -25,7 +24,6 @@ export function ProductCard({ product }: { product: Product }) {
   const add = useCart((s) => s.add);
   const { data: me } = useMe();
   const navigate = useNavigate();
-  const [qv, setQv] = useState(false);
   const [checked, setChecked] = useState(false);
   const tag = (product.tags ?? [])[0];
   const badge = tag ? badgeStyles[tag.toUpperCase()] : undefined;
@@ -64,14 +62,6 @@ export function ProductCard({ product }: { product: Product }) {
             OUT OF STOCK
           </span>
         )}
-
-        <button
-          type="button"
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setQv(true); }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 rounded-full bg-white/90 backdrop-blur-sm px-3 py-1 text-[10px] font-bold text-[#0b1320] opacity-0 group-hover:opacity-100 transition-opacity shadow-sm"
-        >
-          Quick View
-        </button>
 
         <button
           type="button"
@@ -138,7 +128,6 @@ export function ProductCard({ product }: { product: Product }) {
         )}
       </div>
     </div>
-    {qv && <QuickViewModal product={product} onClose={() => setQv(false)} />}
     </>
   );
 }

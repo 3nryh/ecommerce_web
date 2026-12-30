@@ -60,7 +60,7 @@ const suspendInput = z.object({
 export const adminRoutes = new Hono<AuthEnv>()
   .use(requireAuth, requireAdmin)
   .get('/ping', (c) => c.json({ ok: true }))
-  .get('/overview', async (c) => c.json(await getOverview()))
+  .get('/overview', async (c) => c.json(await getOverview(c.req.query('range'))))
   .get('/products', async (c) => {
     const limit = Number(c.req.query('limit') ?? 10);
     const offset = Number(c.req.query('offset') ?? 0);

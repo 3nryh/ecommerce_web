@@ -87,39 +87,128 @@ export const listAdminProducts = async (opts?: { limit?: number; offset?: number
   };
 };
 
-export const getOverview = async () => {
-  let totalSalesKobo = 0;
-  let orderCount = 0;
-  let lowStockCount = 0;
+export const getOverview = async (range?: string) => {
+  // Determine date filter
+  let dateFilter: string | null = null;
+  const now = new Date();
+  if (range === '7d') {
+    const d = new Date(now); d.setDate(d.getDate() - 7); dateFilter = d.toISOString();
+  } else if (range === '30d') {
+    const d = new Date(now); d.setDate(d.getDate() - 30); dateFilter = d.toISOString();
+  } else if (range === '12m') {
+    const d = new Date(now); d.setMonth(d.getMonth() - 12); dateFilter = d.toISOString();
+  }
 
+  const dateWhere = dateFilter ? sql`${orders.createdAt} >= ${dateFilter}` : sql`true`;
+
+  let totalSalesKobo = 0;
+  let paidOrderCount = 0;
+  let pendingCount = 0;
+  let inDeliveryCount = 0;
+  let lowStockCount = 0;
+  let outOfStockCount = 0;
+  let unreadMessages = 0;
+
+  // Revenue + paid orders
   try {
     const [sales] = await db
-      .select({ total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)` })
+      .select({ total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)`, count: sql<number>`count(*)` })
       .from(orders)
-      .where(eq(orders.status, 'paid'));
+      .where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`);
     totalSalesKobo = Number(sales?.total ?? 0);
-  } catch {
-    // ignore, default 0
-  }
+    paidOrderCount = Number(sales?.count ?? 0);
+  } catch { /* ignore */ }
 
+  // Pending + in delivery counts
   try {
-    const [count] = await db.select({ count: sql<number>`count(*)` }).from(orders);
-    orderCount = Number(count?.count ?? 0);
-  } catch {
-    // ignore, default 0
-  }
+    const [pending] = await db.select({ count: sql<number>`count(*)` }).from(orders).where(sql`${orders.status} = 'pending' and ${dateWhere}`);
+    pendingCount = Number(pending?.count ?? 0);
+    const [inDel] = await db.select({ count: sql<number>`count(*)` }).from(orders).where(sql`${orders.status} = 'shipped' and ${dateWhere}`);
+    inDeliveryCount = Number(inDel?.count ?? 0);
+  } catch { /* ignore */ }
 
+  // Low stock + out of stock
   try {
-    const [lowStock] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(products)
-      .where(sql`${products.stockCount} <= 5 and ${products.deletedAt} is null`);
-    lowStockCount = Number(lowStock?.count ?? 0);
-  } catch {
-    // ignore, default 0
-  }
+    const [low] = await db.select({ count: sql<number>`count(*)` }).from(products).where(sql`${products.stockCount} > 0 and ${products.stockCount} <= 5 and ${products.deletedAt} is null`);
+    lowStockCount = Number(low?.count ?? 0);
+    const [out] = await db.select({ count: sql<number>`count(*)` }).from(products).where(sql`${products.stockCount} = 0 and ${products.deletedAt} is null`);
+    outOfStockCount = Number(out?.count ?? 0);
+  } catch { /* ignore */ }
 
-  return { totalSalesKobo, orderCount, lowStockCount };
+  // Unread messages
+  try {
+    const [unread] = await db.select({ count: sql<number>`count(*)` }).from(contactMessages).where(sql`${contactMessages.status} = 'new'`);
+    unreadMessages = Number(unread?.count ?? 0);
+  } catch { /* ignore */ }
+
+  // Revenue over time (for line chart)
+  let revenueOverTime: { label: string; revenue: number }[] = [];
+  try {
+    const bucket = range === '7d' || range === '30d' ? sql`date_trunc('day', ${orders.createdAt})` : sql`date_trunc('month', ${orders.createdAt})`;
+    const rows = await db
+      .select({ bucket: sql<string>`${bucket}`, total: sql<number>`coalesce(sum(${orders.totalKobo}), 0)` })
+      .from(orders)
+      .where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`)
+      .groupBy(sql`${bucket}`)
+      .orderBy(sql`${bucket}`);
+    revenueOverTime = rows.map((r) => ({
+      label: new Date(r.bucket).toLocaleDateString('en-NG', range === '7d' || range === '30d' ? { month: 'short', day: 'numeric' } : { month: 'short', year: '2-digit' }),
+      revenue: Number(r.total),
+    }));
+  } catch { /* ignore */ }
+
+  // Order status breakdown (for donut chart)
+  let statusBreakdown: { status: string; count: number }[] = [];
+  try {
+    const rows = await db
+      .select({ status: orders.status, count: sql<number>`count(*)` })
+      .from(orders)
+      .where(dateWhere)
+      .groupBy(orders.status);
+    statusBreakdown = rows.map((r) => ({ status: r.status, count: Number(r.count) }));
+  } catch { /* ignore */ }
+
+  // Top 5 selling products from paid orders
+  let topProducts: { title: string; sold: number; revenue: number }[] = [];
+  try {
+    const rows = await db
+      .select({ title: products.title, sold: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`, revenue: sql<number>`coalesce(sum(${orderItems.unitPriceKobo} * ${orderItems.quantity}), 0)` })
+      .from(orderItems)
+      .innerJoin(orders, eq(orders.id, orderItems.orderId))
+      .innerJoin(products, eq(products.id, orderItems.productId))
+      .where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`)
+      .groupBy(products.title)
+      .orderBy(desc(sql`sum(${orderItems.quantity})`))
+      .limit(5);
+    topProducts = rows.map((r) => ({ title: r.title, sold: Number(r.sold), revenue: Number(r.revenue) }));
+  } catch { /* ignore */ }
+
+  // Recent 5 orders
+  let recentOrders: Record<string, unknown>[] = [];
+  try {
+    recentOrders = await db.select().from(orders).orderBy(desc(orders.createdAt)).limit(5);
+  } catch { /* ignore */ }
+
+  // Low stock products (top 5)
+  let lowStockProducts: Record<string, unknown>[] = [];
+  try {
+    lowStockProducts = await db.select().from(products).where(sql`${products.stockCount} <= 5 and ${products.deletedAt} is null`).orderBy(products.stockCount).limit(5);
+  } catch { /* ignore */ }
+
+  return {
+    totalSalesKobo,
+    paidOrderCount,
+    pendingCount,
+    inDeliveryCount,
+    lowStockCount,
+    outOfStockCount,
+    unreadMessages,
+    revenueOverTime,
+    statusBreakdown,
+    topProducts,
+    recentOrders,
+    lowStockProducts,
+  };
 };
 
 export const createProduct = (actorUserId: string, input: ProductInput) =>
@@ -627,8 +716,19 @@ export const updateMessageReply = async (messageId: string, actorUserId: string,
   return reply;
 };
 
-export const listUsers = () =>
-  db.select({ id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, suspendedUntil: user.suspendedUntil, suspensionReason: user.suspensionReason, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
+export const listUsers = async () => {
+  const rows = await db.select({ id: user.id, name: user.name, email: user.email, role: user.role, status: user.status, suspendedUntil: user.suspendedUntil, suspensionReason: user.suspensionReason, createdAt: user.createdAt }).from(user).orderBy(desc(user.createdAt));
+  const now = Date.now();
+  return rows.map((u) => {
+    if (u.status === 'suspended' && u.suspendedUntil) {
+      const exp = new Date(u.suspendedUntil).getTime();
+      if (!isNaN(exp) && exp <= now) {
+        return { ...u, status: 'active' as const, suspendedUntil: null, suspensionReason: null };
+      }
+    }
+    return u;
+  });
+};
 
 export const updateUserRole = async (actorUserId: string, targetUserId: string, role: 'customer' | 'admin') => {
   if (targetUserId === actorUserId) throw new AppError('You cannot change your own role', 400);

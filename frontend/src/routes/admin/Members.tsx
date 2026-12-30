@@ -75,6 +75,9 @@ export function AdminMembers() {
     return `Suspended until ${new Date(u.suspendedUntil).toLocaleString()}`;
   };
 
+  const isActiveSuspension = (u: Member) =>
+    u.status === 'suspended' && (!u.suspendedUntil || new Date(u.suspendedUntil).getTime() > Date.now());
+
   const toggleRole = async (u: Member) => {
     if (isSelf(u)) return;
     const newRole = u.role === 'admin' ? 'customer' : 'admin';
@@ -119,7 +122,7 @@ export function AdminMembers() {
       if (res.ok) {
         await loadUsers();
         setSuspendOpen(null);
-        notify(u.status === 'suspended' ? 'Suspension lifted' : 'Member suspended');
+        notify(isActiveSuspension(u) ? 'Suspension lifted' : 'Member suspended');
       } else {
         const err = (await res.json().catch(() => ({})) as { error?: string });
         setActionError(formatError(err.error, `Suspend failed (${res.status})`));
@@ -187,7 +190,7 @@ export function AdminMembers() {
       </button>
     );
     const message = btn('Message', () => openMessage(u), saving.message[u.id], 'border border-slate-200 bg-white text-[#0b1320] hover:bg-slate-50 transition-colors');
-    const suspend = u.status === 'suspended'
+    const suspend = isActiveSuspension(u)
       ? btn('Unsuspend', () => toggleSuspend(u), saving.suspend[u.id], 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors')
       : btn('Suspend', () => openSuspend(u), saving.suspend[u.id], 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors');
     const role = btn(u.role === 'admin' ? 'Revoke' : 'Make Admin', () => toggleRole(u), saving.role[u.id], u.role === 'admin' ? 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50');
@@ -200,7 +203,7 @@ export function AdminMembers() {
   };
 
   const toggleSuspend = (u: Member) => {
-    if (u.status === 'suspended') {
+    if (isActiveSuspension(u)) {
       setSavingFlag('suspend', u.id, true);
       api.admin.members[':id'].suspend.$patch({ param: { id: u.id }, json: { suspendedUntil: null, suspensionReason: null } })
         .then(async (res) => {
@@ -238,7 +241,7 @@ export function AdminMembers() {
   );
 
   const suspendedBadge = (u: Member) => {
-    if (u.status !== 'suspended') return null;
+    if (!isActiveSuspension(u)) return null;
     return (
       <span className="ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold border border-red-200 bg-red-50 text-red-700" title={u.suspensionReason || undefined}>
         {suspendedUntilLabel(u)}

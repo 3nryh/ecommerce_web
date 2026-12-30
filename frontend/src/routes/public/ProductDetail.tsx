@@ -1,6 +1,6 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
-import { Plus, Minus, Heart, ShieldCheck, Truck, RotateCcw, ShoppingCart, Mail } from 'lucide-react';
-import { useState } from 'react';
+import { Plus, Minus, Heart, ShieldCheck, Truck, RotateCcw, ShoppingCart, Mail, X } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { Spinner } from '../../components/ui/Spinner';
 import { useProduct } from '../../hooks/useProducts';
 import { useMe } from '../../hooks/useMe';
@@ -22,8 +22,11 @@ export function ProductDetail() {
   const { toggle: toggleWishlist, has: isSaved } = useWishlist();
   const { data: me } = useMe();
   const [qty, setQty] = useState(1);
+  const [inquireOpen, setInquireOpen] = useState(false);
+  const [inquireText, setInquireText] = useState('');
   const [inquireSending, setInquireSending] = useState(false);
   const [inquireStatus, setInquireStatus] = useState<string | null>(null);
+  const [inquireThreadId, setInquireThreadId] = useState<string | null>(null);
 
   if (error) return (
     <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
@@ -48,6 +51,11 @@ export function ProductDetail() {
       : 'Crafted for everyday durability and effortless style. Every piece is inspected and verified for 100% authenticity by the HBstudio team before dispatch across Nigeria.';
 
   const saved = isSaved(product.id);
+  useEffect(() => {
+    if (me && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('inquire') === 'true') {
+      setInquireOpen(true);
+    }
+  }, [me]);
   const soldOut = (product.stockCount ?? 10) <= 0;
 
   const images = product.media?.images ?? [];
@@ -81,18 +89,22 @@ export function ProductDetail() {
     notify(wasSaved ? 'Removed from wishlist' : 'Saved to wishlist');
   };
 
-  const handleInquire = async () => {
-    if (inquireSending) return;
+  const openInquire = () => {
     if (!me) {
-      navigate({ to: '/login', search: { redirect: `/products/${product.slug}` } });
+      navigate({ to: '/login', search: { redirect: `/products/${product.slug}?inquire=true` } });
       return;
     }
+    setInquireOpen(true);
+  };
+
+  const handleSendInquiry = async () => {
+    if (!inquireText.trim()) return;
     setInquireSending(true);
     setInquireStatus(null);
     try {
       const res = await api.account.messages.$post({
         json: {
-          message: `I am interested in "${product.title}" (${product.slug}). Could you please share more details or availability?`,
+          message: inquireText.trim(),
           productId: product.id,
           productTitle: product.title,
           productSlug: product.slug,
@@ -101,7 +113,12 @@ export function ProductDetail() {
         },
       });
       if (!res.ok) throw new Error('Failed');
-      setInquireStatus('Inquiry sent. We will get back to you soon.');
+      const data = (await res.json()) as { threadId: string };
+      setInquireThreadId(data.threadId);
+      setInquireOpen(false);
+      setInquireText('');
+      setInquireStatus('Inquiry sent! You can view replies in My Account → Messages.');
+      notify('Inquiry sent!');
     } catch {
       setInquireStatus('Unable to send your inquiry. Please try again.');
     } finally {
@@ -225,13 +242,13 @@ export function ProductDetail() {
             </button>
           </div>
 
-          {inquireStatus && <p className="mt-3 text-sm text-center text-slate-600">{inquireStatus}</p>}
+          {inquireStatus && <p className="mt-3 text-sm text-center text-slate-600">{inquireStatus} {inquireThreadId && <><Link to="/account/messages" className="ml-1 font-bold text-[#b47d11] underline">View Conversation</Link></>}</p>}
           <button
-            onClick={handleInquire}
-            disabled={inquireSending || !me || soldOut}
+            onClick={openInquire}
+            disabled={!me || soldOut}
             className="mt-4 w-full h-11 rounded-xl border border-slate-200 flex items-center justify-center gap-2 text-sm font-semibold text-[#0b1320] transition-colors hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {inquireSending ? 'Sending…' : <><Mail className="h-4 w-4" /> Inquire About This Product</>}
+            <Mail className="h-4 w-4" /> Inquire About This Product
           </button>
 
           <div className="grid grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-200/80">
@@ -261,6 +278,43 @@ export function ProductDetail() {
           )}
         </div>
       </div>
+
+      {inquireOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" onClick={() => setInquireOpen(false)}>
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+              <h2 className="font-bold text-[#0b1320]">Inquire About This Product</h2>
+              <button onClick={() => setInquireOpen(false)} className="p-1 hover:bg-slate-100 rounded-full"><X className="h-4 w-4 text-slate-500" /></button>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <img src={product.media?.images?.[0] ?? PLACEHOLDER} alt={product.title} className="h-12 w-12 rounded-lg object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER; }} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold text-[#0b1320]">{product.title}</p>
+                  <p className="text-xs text-slate-600">{formatPrice(product.priceKobo)}</p>
+                  <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#e5b93b]/15 border border-[#e5b93b]/40 px-2 py-0.5 text-[10px] font-bold text-[#b47d11]">Product Inquiry</span>
+                </div>
+              </div>
+              <textarea
+                autoFocus
+                value={inquireText}
+                onChange={(e) => setInquireText(e.target.value)}
+                rows={4}
+                placeholder="Ask about sizing, delivery, availability, or customization..."
+                className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:border-[#e5b93b] focus:outline-none"
+              />
+              <button
+                onClick={handleSendInquiry}
+                disabled={inquireSending || !inquireText.trim()}
+                className="w-full h-11 rounded-xl bg-[#0b1320] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {inquireSending ? 'Sending…' : 'Send Inquiry'}
+              </button>
+              {inquireStatus && <p className="text-sm text-center text-slate-600">{inquireStatus}</p>}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
