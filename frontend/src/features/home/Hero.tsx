@@ -5,11 +5,10 @@ import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 
 const slides = [
-  'https://placehold.co/2400x800/0b1320/ffffff?text=BAGS&font=roboto',
-  'https://placehold.co/2400x800/0b1320/ffffff?text=SHOES&font=roboto',
-  'https://placehold.co/2400x800/0b1320/ffffff?text=WATCHES&font=roboto',
-  'https://placehold.co/2400x800/0b1320/ffffff?text=JEWELLERY&font=roboto',
-  'https://placehold.co/2400x800/0b1320/ffffff?text=ACCESSORIES&font=roboto',
+  'https://images.unsplash.com/photo-1776566347746-1bb7dcaa12d3?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+  'https://img.magnific.com/free-photo/leather-suitcase-packed-with-shoes-clothes_23-2149433978.jpg?semt=ais_hybrid&w=740&q=80',
+  'https://images.unsplash.com/photo-1570222094114-d054a817e56b?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0',
+  'https://plus.unsplash.com/premium_photo-1661645433820-24c8604e4db5?crop=entropy&cs=srgb&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=85',
 ];
 
 export function Hero() {
