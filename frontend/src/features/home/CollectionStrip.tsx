@@ -81,7 +81,7 @@ export const CollectionStrip = () => {
                 }}
                 className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl cursor-pointer"
               >
-                <div className="aspect-square overflow-hidden">
+                <div className="h-32 overflow-hidden">
                   {c.image ? (
                     <img
                       src={c.image}
@@ -95,8 +95,9 @@ export const CollectionStrip = () => {
                   )}
                 </div>
                 <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
-                <div className="absolute bottom-2 left-0 right-0 p-2">
-                  <p className="text-xs font-bold text-white drop-shadow">{c.name}</p>
+                <div className="absolute bottom-2 left-0 right-0 p-1">
+                  <p className="text-[9px] font-bold text-white drop-shadow leading-none">{c.name}</p>
+                  <p className="text-[9px] text-white/70 drop-shadow leading-none">{c.productCount} products</p>
                 </div>
               </a>
             ))}
