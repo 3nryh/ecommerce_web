@@ -5,10 +5,10 @@ import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 
 const slides = [
-  'https://images.unsplash.com/photo-1776566347746-1bb7dcaa12d3?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-  'https://img.magnific.com/free-photo/leather-suitcase-packed-with-shoes-clothes_23-2149433978.jpg?semt=ais_hybrid&w=740&q=80',
-  'https://images.unsplash.com/photo-1570222094114-d054a817e56b?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0',
-  'https://plus.unsplash.com/premium_photo-1661645433820-24c8604e4db5?crop=entropy&cs=srgb&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=85',
+  'https://images.unsplash.com/photo-1776566347746-1bb7dcaa12d3?fm=jpg&q=95&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+  'https://img.magnific.com/free-photo/leather-suitcase-packed-with-shoes-clothes_23-2149433978.jpg?semt=ais_hybrid&w=2400&q=100',
+  'https://images.unsplash.com/photo-1570222094114-d054a817e56b?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=95&w=2400&auto=format&fit=crop',
+  'https://plus.unsplash.com/premium_photo-1661645433820-24c8604e4db5?crop=entropy&cs=srgb&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=100&w=2400&auto=format&fit=crop',
 ];
 
 export function Hero() {
@@ -27,7 +27,7 @@ export function Hero() {
     <section className="relative h-screen flex items-center text-white overflow-hidden bg-navy">
       <div className="absolute inset-0 z-0">
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
-        <div className="absolute inset-0 bg-navy/60"></div>
+        <div className="absolute inset-0 bg-navy/45"></div>
       </div>
       <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-16 pt-16 hero-zoom">
         <div className="space-y-6 max-w-xl">
