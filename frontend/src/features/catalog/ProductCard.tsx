@@ -30,11 +30,12 @@ export function ProductCard({ product }: { product: Product }) {
   const soldOut = (product.stockCount ?? 10) <= 0;
 
   const compareAt = product.compareAtKobo;
-  const discount =
-    compareAt && compareAt > product.priceKobo
-      ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
-      : null;
-  const hasDiscount = discount != null;
+  const market = compareAt ?? null;
+  const selling = product.priceKobo;
+  const hasMarket = market != null && market > 0;
+  const pct = hasMarket ? Math.round(((selling - market!) / market!) * 100) : 0;
+  const showPct = hasMarket && pct !== 0;
+  const hasDiscount = pct < 0;
 
   const saved = isSaved(product.id);
 
@@ -85,26 +86,20 @@ export function ProductCard({ product }: { product: Product }) {
         <h3 className="mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 truncate">{product.title}</h3>
 
         <div className="mt-2 pt-2 border-t border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-2 flex-col sm:flex-row sm:items-center sm:gap-2">
-              <span className="text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap">
-                {formatPrice(product.priceKobo)}
-              </span>
-              {hasDiscount ? (
-                <>
-                  <span className="text-[10px] sm:text-xs line-through text-slate-400 whitespace-nowrap">
-                    {formatPrice(compareAt!)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-bold whitespace-nowrap">
-                    -{discount}%
-                  </span>
-                </>
-              ) : (
-                <span className="h-5 sm:h-6 hidden sm:inline-block"></span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col justify-center min-w-0">
+              {showPct && (
+                <div className="flex items-center gap-1 leading-none">
+                  <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">{formatPrice(market!)}</span>
+                  <span className={`text-[11px] font-bold whitespace-nowrap ${pct < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{pct > 0 ? '+' : ''}{pct}%</span>
+                </div>
               )}
+              <span className={`text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap ${showPct ? 'leading-tight' : 'leading-none'}`}>
+                {formatPrice(selling)}
+              </span>
             </div>
             {!soldOut && (
-              <div className="flex items-center gap-1.5 shrink-0 sm:w-auto flex-col sm:flex-row">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={(e) => {

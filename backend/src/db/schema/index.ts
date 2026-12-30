@@ -6,3 +6,4 @@ export * from './profile';
 export * from './orders';
 export * from './system';
 export * from './tracking';
+export * from './errors';

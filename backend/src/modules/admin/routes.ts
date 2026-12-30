@@ -2,6 +2,7 @@ import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { listErrorLogs, getUnresolvedErrorCount, resolveErrorLog } from '../errors/service';
 import { requireAuth, type AuthEnv } from '../../middleware/auth';
 import { requireAdmin } from '../../middleware/roles';
 import {
@@ -144,10 +145,20 @@ export const adminRoutes = new Hono<AuthEnv>()
     async (c) =>
       c.json(await updateOrderStatus(c.get('user').id, c.req.valid('param').id, c.req.valid('json').status)),
   )
-  .get('/audit', async (c) => {
-    const raw = Number(c.req.query('limit') ?? 100);
-    const limit = Number.isFinite(raw) ? Math.min(Math.max(raw, 1), 200) : 100;
-    return c.json(await listAuditLogs(limit));
+  .get('/errors/unresolved-count', async (c) => c.json({ count: await getUnresolvedErrorCount() }))
+  .get('/errors', async (c) => {
+    const resolved = c.req.query('resolved');
+    const source = c.req.query('source') ?? undefined;
+    const limit = Number(c.req.query('limit') ?? 100);
+    const offset = Number(c.req.query('offset') ?? 0);
+    return c.json(await listErrorLogs({
+      limit, offset, source,
+      resolved: resolved === 'true' ? true : resolved === 'false' ? false : undefined,
+    }));
+  })
+  .patch('/errors/:id/resolve', zValidator('param', idParam), async (c) => {
+    await resolveErrorLog(c.req.valid('param').id, c.get('user').id);
+    return c.json({ ok: true });
   })
   .get('/messages', async (c) => c.json(await listMessages()))
   .patch(

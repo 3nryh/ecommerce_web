@@ -29,8 +29,10 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   const soldOut = (product.stockCount ?? 10) <= 0;
   const actual = product.compareAtKobo ?? null;
   const selling = product.priceKobo;
-  const hasDiscount = actual != null && actual > selling;
-  const discount = hasDiscount ? Math.round(((actual - selling) / actual) * 100) : null;
+  const hasMarket = actual != null && actual > 0;
+  const pct = hasMarket ? Math.round(((selling - actual!) / actual!) * 100) : 0;
+  const showPct = hasMarket && pct !== 0;
+  const hasDiscount = pct < 0;
   const current = media[active] ?? media[0];
 
   useEffect(() => {
@@ -129,16 +131,19 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
             <h2 className="mt-2 text-2xl font-extrabold text-[#0b1320]">{product.title}</h2>
             <div className="mt-2 flex items-center gap-2">
               <span className="ml-2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">In Stock</span>
-              {hasDiscount && (
-                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold border border-emerald-200 bg-emerald-50 text-emerald-700">
-                  -{discount}%
+              {showPct && (
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${pct < 0 ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                  {pct > 0 ? '+' : ''}{pct}%
                 </span>
               )}
             </div>
             <div className="mt-4 flex items-center gap-3 flex-wrap">
               <span className="text-2xl font-extrabold text-[#0b1320]">{formatPrice(selling)}</span>
-              {actual && actual > selling && (
+              {actual && actual > 0 && (
                 <span className="text-sm text-slate-400 line-through">{formatPrice(actual)}</span>
+              )}
+              {showPct && (
+                <span className={`text-sm font-bold ${pct < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{pct > 0 ? '+' : ''}{pct}%</span>
               )}
               <button className="whitespace-nowrap rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-bold text-[#0b1320] hover:bg-slate-50">+ Add to Cart</button>
               <button

@@ -1260,10 +1260,16 @@ export function AdminProducts() {
                         <p className="text-xs text-slate-500 truncate">{p.collectionId ? (collections.find((c) => c.id === p.collectionId)?.name ?? 'Uncategorized') : 'Uncategorized'}</p>
                         <div className="mt-2 flex items-baseline gap-1">
                           <span className="font-bold text-[#0b1320]">{naira(p.priceKobo)}</span>
-                          {p.compareAtKobo && p.compareAtKobo > p.priceKobo && (
+                          {p.compareAtKobo && p.compareAtKobo > 0 && (
                             <>
                               <span className="text-xs line-through text-slate-400">{naira(p.compareAtKobo)}</span>
-                              <span className="text-[10px] text-emerald-600 font-bold ml-1">-{Math.round(((p.compareAtKobo - p.priceKobo) / p.compareAtKobo) * 100)}%</span>
+                              {(() => {
+                                const pct = Math.round(((p.priceKobo - p.compareAtKobo) / p.compareAtKobo) * 100);
+                                if (pct === 0) return null;
+                                return (
+                                  <span className={`text-[10px] font-bold ml-1 ${pct < 0 ? 'text-red-600' : 'text-emerald-600'}`}>{pct > 0 ? '+' : ''}{pct}%</span>
+                                );
+                              })()}
                             </>
                           )}
                         </div>

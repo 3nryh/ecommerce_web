@@ -15,17 +15,16 @@ export async function getPreferences(userId: string) {
 }
 
 export async function updatePreferences(userId: string, catalogSort?: string, catalogFilters?: Record<string, unknown>) {
+  if (catalogSort === undefined && catalogFilters === undefined) return;
   const existing = await db
     .select({ id: profiles.userId })
     .from(profiles)
     .where(eq(profiles.userId, userId));
   if (existing.length) {
-    await db.update(profiles)
-      .set({
-        ...(catalogSort !== undefined ? { catalogSort } : {}),
-        ...(catalogFilters !== undefined ? { catalogFilters } : {}),
-      })
-      .where(eq(profiles.userId, userId));
+    const set: Record<string, unknown> = {};
+    if (catalogSort !== undefined) set.catalogSort = catalogSort;
+    if (catalogFilters !== undefined) set.catalogFilters = catalogFilters;
+    await db.update(profiles).set(set).where(eq(profiles.userId, userId));
   } else {
     await db.insert(profiles).values({
       userId,

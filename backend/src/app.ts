@@ -23,6 +23,7 @@ import { checkoutRoutes } from './modules/checkout/routes';
 import { contactRoutes } from './modules/contact/routes';
 import { recommendationRoutes } from './modules/recommendations/routes';
 import { trackingRoutes } from './modules/tracking/routes';
+import { errorRoutes } from './modules/errors/routes';
 import { wishlistRoutes } from './modules/wishlist/routes';
 import { listPublicCollections } from './modules/admin/service';
 
@@ -94,6 +95,7 @@ export const app = base
   .route('/profile', profileRoutes)
   .route('/wishlist', wishlistRoutes)
   .route('/tracking', trackingRoutes)
+.route('/errors', errorRoutes)
   .route('/recommendations', recommendationRoutes)
   .route('/contact', contactRoutes)
   .route('/admin', adminRoutes)

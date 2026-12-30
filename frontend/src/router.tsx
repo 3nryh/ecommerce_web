@@ -18,6 +18,7 @@ import { AdminMembers } from './routes/admin/Members';
 import { AdminProducts } from './routes/admin/Products';
 import { AdminOrders } from './routes/admin/Orders';
 import { AdminMessages } from './routes/admin/Messages';
+import { AdminErrorLog } from './routes/admin/ErrorLog';
 import { Catalog } from './routes/public/Catalog';
 import { Home } from './routes/public/Home';
 import { ForgotPassword } from './routes/public/ForgotPassword';
@@ -58,6 +59,7 @@ const adminMembers = createRoute({ getParentRoute: () => admin, path: '/members'
 const adminProducts = createRoute({ getParentRoute: () => admin, path: '/products', component: AdminProducts });
 const adminOrders = createRoute({ getParentRoute: () => admin, path: '/orders', component: AdminOrders });
 const adminMessages = createRoute({ getParentRoute: () => admin, path: '/messages', component: AdminMessages });
+const adminErrorLog = createRoute({ getParentRoute: () => admin, path: '/errors', component: AdminErrorLog });
 
 export const router = createRouter({
   routeTree: root.addChildren([
@@ -90,6 +92,7 @@ export const router = createRouter({
       adminProducts,
       adminOrders,
       adminMessages,
+    adminErrorLog,
     ]),
   ]),
 });

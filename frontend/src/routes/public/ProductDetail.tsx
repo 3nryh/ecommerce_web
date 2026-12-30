@@ -63,10 +63,10 @@ export function ProductDetail() {
   const hasMultiple = images.length > 1;
 
   const compareAt = product.compareAtKobo ?? null;
-  const hasDiscount = compareAt != null && compareAt > product.priceKobo;
-  const discount = hasDiscount
-    ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
-    : null;
+  const hasMarket = compareAt != null && compareAt > 0;
+  const pct = hasMarket ? Math.round(((product.priceKobo - compareAt!) / compareAt!) * 100) : 0;
+  const hasDiscount = pct < 0;
+  const discount = Math.abs(pct);
   const savings = hasDiscount ? compareAt! - product.priceKobo : 0;
 
   const handleAddToCart = () => {
@@ -188,11 +188,11 @@ export function ProductDetail() {
             <span className="text-2xl font-extrabold text-[#0b1320] whitespace-nowrap">{formatPrice(product.priceKobo)}</span>
             {hasDiscount && (
               <>
-                <span className="text-lg line-through text-slate-400">{formatPrice(compareAt)}</span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-bold">
-                  -{discount}%
+                <span className="text-lg line-through text-slate-400">{formatPrice(compareAt!)}</span>
+                <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold ${pct < 0 ? 'border-red-200 bg-red-50 text-red-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+                  {pct > 0 ? '+' : ''}{pct}%
                 </span>
-                <span className="ml-1 text-xs text-emerald-600 font-bold whitespace-nowrap">
+                <span className="ml-1 text-xs font-bold whitespace-nowrap text-emerald-600">
                   You save {formatPrice(savings)}
                 </span>
               </>

@@ -1,13 +1,14 @@
 import { Link, Outlet, useLocation } from '@tanstack/react-router';
 import { useMe } from '../../hooks/useMe';
 import { Spinner } from '../../components/ui/Spinner';
-import { Mail, ShoppingCart, Star, User, Video } from 'lucide-react';
+import { AlertTriangle, Mail, ShoppingCart, Star, User, Video } from 'lucide-react';
 
 const NAV = [
   { path: '/admin/overview', label: 'Overview', icon: Star },
   { path: '/admin/products', label: 'Products', icon: ShoppingCart },
   { path: '/admin/orders', label: 'Orders', icon: Video },
   { path: '/admin/messages', label: 'Messages', icon: Mail },
+  { path: '/admin/errors', label: 'Error Log', icon: AlertTriangle },
   { path: '/admin/members', label: 'Members', icon: User },
 ];
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '../../db/client';
 import { cartItems, products } from '../../db/schema';
 import { AppError } from '../../lib/errors';
+import { logCartQuantityChange } from '../errors/service';
 import type { addItem, updateQuantity } from './schemas';
 
 const owned = (userId: string) => eq(cartItems.userId, userId);
@@ -67,6 +68,15 @@ export async function updateCartItem(userId: string, id: string, input: z.infer<
       .set({ quantity: input.quantity, updatedAt: new Date() })
       .where(and(owned(userId), eq(cartItems.id, id)))
       .returning();
+    // Log quantity change (fire-and-forget, never break the site)
+    logCartQuantityChange({
+      userId,
+      productId: row.item.productId,
+      cartItemId: id,
+      oldValue: row.item.quantity,
+      newValue: input.quantity,
+      trigger: 'user',
+    }).catch(() => {});
     return updated;
   });
 }
