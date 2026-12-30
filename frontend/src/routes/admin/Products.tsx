@@ -48,8 +48,35 @@ const fileToDataUrl = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+    reader.onerror = reject;
     reader.readAsDataURL(file);
+  });
+
+const compressImage = (file: File, maxDim = 1200, quality = 0.8): Promise<File> =>
+  new Promise((resolve) => {
+    if (!file.type.startsWith('image/')) { resolve(file); return; }
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => {
+        if (blob) resolve(new File([blob], file.name, { type: 'image/jpeg' }));
+        else resolve(file);
+      }, 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
   });
 
 const normalize = (value: string) => value.toLowerCase().replace(/\s+/g, ' ');
@@ -534,7 +561,7 @@ export function AdminProducts() {
     setForm((prev) => ({ ...prev, coverIndex: index }));
   };
 
-  const handleFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileInput = async (e: React.ChangeEvent<HTMLInputElement>) => {
     clearFieldError('media');
     const files = Array.from(e.target.files || []);
     const images = files.filter((f) => f.type.startsWith('image/'));
@@ -561,8 +588,9 @@ export function AdminProducts() {
 
     const newPending: Array<{ file: File; type: 'images' | 'videos' }> = [];
     for (const f of images) {
-      const url = URL.createObjectURL(f);
-      newPending.push({ file: f, type: 'images' });
+      const compressed = await compressImage(f);
+      const url = URL.createObjectURL(compressed);
+      newPending.push({ file: compressed, type: 'images' });
       setForm((prev) => ({ ...prev, images: [...prev.images, url] }));
     }
     for (const f of videos) {
