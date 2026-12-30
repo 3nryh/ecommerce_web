@@ -231,50 +231,6 @@ function RowAction({ icon: Icon, label, onClick, tone = 'neutral', disabled = fa
   );
 }
 
-function EntityRow({ name, count, onRename, onDelete }: {
-  name: string;
-  count: number;
-  onRename: () => void;
-  onDelete: () => void;
-}) {
-  return (
-    <>
-      <div className="hidden md:flex items-center justify-between gap-3 py-3 border-b border-[#e5e7eb]">
-        <div className="min-w-0">
-          <span className="text-sm font-semibold text-[#0b1320]">{name}</span>
-          <span className="text-xs text-slate-400 ml-2">({count} product{count !== 1 ? 's' : ''})</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <RowAction icon={Edit2} label="Rename" onClick={onRename} />
-          <RowAction icon={Trash2} label="Delete" onClick={onDelete} tone="danger" />
-        </div>
-      </div>
-      <div className="md:hidden rounded-xl border border-[#e5e7eb] bg-white p-3 shadow-sm">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#0b1320] break-words">{name}</p>
-          <p className="text-xs text-slate-400 mt-0.5">({count} product{count !== 1 ? 's' : ''})</p>
-        </div>
-        <div className="grid grid-cols-2 gap-2 mt-3">
-          <button
-            type="button"
-            onClick={onRename}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white text-xs font-bold text-slate-700 hover:bg-[#f8fafc]"
-          >
-            <Edit2 className="h-4 w-4" /> Rename
-          </button>
-          <button
-            type="button"
-            onClick={onDelete}
-            className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white text-xs font-bold text-red-600 hover:bg-red-50"
-          >
-            <Trash2 className="h-4 w-4" /> Delete
-          </button>
-        </div>
-      </div>
-    </>
-  );
-}
-
 export function AdminProducts() {
   const tableRef = useRef<HTMLDivElement>(null);
   const [page, setPage] = useState(1);
@@ -303,6 +259,7 @@ export function AdminProducts() {
   const [manageTab, setManageTab] = useState<'products' | 'brands' | 'categories' | 'tags'>('products');
   const [brands, setBrands] = useState<BrandItem[]>([]);
   const [tags, setTags] = useState<TagItem[]>([]);
+  const [createdTags, setCreatedTags] = useState<string[]>([]);
   const [manageLoading, setManageLoading] = useState(false);
 
   const [manageProducts, setManageProducts] = useState<Product[]>([]);
@@ -342,6 +299,7 @@ export function AdminProducts() {
   const [createdBrands, setCreatedBrands] = useState<string[]>([]);
   const [allSlugs, setAllSlugs] = useState<string[]>([]);
   const [pendingUploads, setPendingUploads] = useState<Array<{ file: File; type: 'images' | 'videos' }>>([]);
+  const [uploadPhase, setUploadPhase] = useState<'idle' | 'converting' | 'saving' | 'done'>('idle');
 
   useEffect(() => {
     try {
@@ -355,6 +313,12 @@ export function AdminProducts() {
       localStorage.setItem('hb_created_brands', JSON.stringify(createdBrands));
     } catch { /* ignore */ }
   }, [createdBrands]);
+
+  useEffect(() => {
+    setManagePage(1);
+    setManageSelected(new Set());
+    void refreshManageList();
+  }, [manageTab]);
 
   async function load() {
     setLoading(true);
@@ -486,6 +450,8 @@ export function AdminProducts() {
     setFieldErrors({});
     setDrawerMode('create');
     setEditingProduct(null);
+    setUploadPhase('idle');
+    setPendingUploads([]);
     setForm({ title: '', slug: '', brand: '', description: '', collectionId: '', tags: [], images: [], videos: [], coverIndex: 0, price: '', compareAt: '', stock: '', isActive: true });
     document.body.style.overflow = 'hidden';
     setDrawerOpen(true);
@@ -496,6 +462,8 @@ export function AdminProducts() {
     setFieldErrors({});
     setDrawerMode('edit');
     setEditingProduct(product);
+    setUploadPhase('idle');
+    setPendingUploads([]);
     setForm({
       title: product.title,
       slug: product.slug,
@@ -519,6 +487,8 @@ export function AdminProducts() {
     setDrawerOpen(false);
     setEditingProduct(null);
     setFieldErrors({});
+    setUploadPhase('idle');
+    setPendingUploads([]);
     document.body.style.overflow = '';
   }, []);
 
@@ -588,12 +558,16 @@ export function AdminProducts() {
 
     const newPending: Array<{ file: File; type: 'images' | 'videos' }> = [];
     for (const f of images) {
+      const dup = pendingUploads.find((p) => p.type === 'images' && p.file.name === f.name && p.file.size === f.size);
+      if (dup) continue;
       const compressed = await compressImage(f);
       const url = URL.createObjectURL(compressed);
       newPending.push({ file: compressed, type: 'images' });
       setForm((prev) => ({ ...prev, images: [...prev.images, url] }));
     }
     for (const f of videos) {
+      const dup = pendingUploads.find((p) => p.type === 'videos' && p.file.name === f.name && p.file.size === f.size);
+      if (dup) continue;
       const url = URL.createObjectURL(f);
       newPending.push({ file: f, type: 'videos' });
       setForm((prev) => ({ ...prev, videos: [...prev.videos, url] }));
@@ -639,6 +613,15 @@ export function AdminProducts() {
     const created = (await res.json()) as Collection;
     setCollections((prev) => [...prev, created]);
     setForm((prev) => ({ ...prev, collectionId: created.id }));
+  };
+
+  const addTag = async (raw: string) => {
+    const name = raw.trim();
+    if (!name) throw new Error('Tag name is required');
+    const normalized = normalize(name);
+    const allTags = [...tags.map((t) => t.name), ...createdTags];
+    if (allTags.some((t) => normalize(t) === normalized)) throw new Error('Tag already exists');
+    setCreatedTags((prev) => [...prev, name]);
   };
 
   const moveImage = (from: number, to: number) => {
@@ -703,6 +686,7 @@ export function AdminProducts() {
     if (invalid) return;
 
     setSaving(true);
+    setUploadPhase('converting');
     try {
       const priceKobo = Math.round(priceVal * 100);
       const compareAtKobo = form.compareAt ? Math.round(Number(form.compareAt) * 100) : null;
@@ -716,6 +700,8 @@ export function AdminProducts() {
       const newVideoUrls = await Promise.all(
         pending.filter((p) => p.type === 'videos').map((p) => fileToDataUrl(p.file)),
       );
+
+      setUploadPhase('saving');
 
       if (isCreate) {
         const res = await api.admin.products.$post({
@@ -734,6 +720,7 @@ export function AdminProducts() {
           },
         });
         if (!res.ok) throw new Error('Failed to create product');
+      setUploadPhase('done');
       } else {
         const existingImages = form.images.filter((u) => u.startsWith('http'));
         const existingVideos = form.videos.filter((u) => u.startsWith('http'));
@@ -758,6 +745,7 @@ export function AdminProducts() {
           },
         });
         if (!res.ok) throw new Error('Failed to update product');
+        setUploadPhase('done');
       }
 
       if (manageDialogOpen && manageTab === 'products') {
@@ -866,14 +854,23 @@ export function AdminProducts() {
   const manageClearSelection = () => setManageSelected(new Set());
 
   const refreshManageProducts = async (status: 'active' | 'deleted' | 'all' = manageStatus, q: string = manageSearch) => {
+    const offsetVal = String((managePage - 1) * managePageSize);
     const res = await api.admin.products.$get({
-      query: { limit: String(500), offset: '0', status: status === 'deleted' ? 'deleted' : status === 'active' ? 'active' : undefined, q: q || undefined },
+      query: { limit: String(managePageSize), offset: offsetVal, status: status === 'deleted' ? 'deleted' : status === 'active' ? 'active' : undefined, q: q || undefined },
     });
     if (res.ok) {
       const data = (await res.json()) as ProductsResponse;
       setManageProducts(data.products);
       setManageTotal(data.total);
     }
+  };
+
+  const refreshManageList = async () => {
+    if (manageTab === 'products') { await refreshManageProducts(); return; }
+    const [bRes, cRes, tRes] = await Promise.all([api.admin.brands.$get(), api.admin.collections.$get(), api.admin.tags.$get()]);
+    if (bRes.ok) setBrands((await bRes.json()) as BrandItem[]);
+    if (cRes.ok) setCollections((await cRes.json()) as Collection[]);
+    if (tRes.ok) setTags((await tRes.json()) as TagItem[]);
   };
 
   const manageBatchDelete = async () => {
@@ -886,14 +883,7 @@ export function AdminProducts() {
       const result = (await res.json()) as { id: string; success: boolean; error?: string }[];
       setManageBatchResult({ succeeded: result.filter((r) => r.success).length, failed: result.filter((r) => !r.success).length });
       setManageSelected(new Set());
-      const refreshed = await api.admin.products.$get({
-        query: { limit: String(500), offset: '0', status: manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined, q: manageSearch || undefined },
-      });
-      if (refreshed.ok) {
-        const data = (await refreshed.json()) as ProductsResponse;
-        setManageProducts(data.products);
-        setManageTotal(data.total);
-      }
+      await refreshManageList();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Batch delete failed');
     } finally {
@@ -925,20 +915,8 @@ export function AdminProducts() {
         if (!res.ok) throw new Error('Failed to restore');
       }
       setManageSelected((prev) => { const next = new Set(prev); next.delete(product.id); return next; });
-      const refreshed = await api.admin.products.$get({
-        query: {
-          limit: String(500),
-          offset: '0',
-          status: kind === 'restore' ? undefined : manageStatus === 'deleted' ? 'deleted' : manageStatus === 'active' ? 'active' : undefined,
-          q: manageSearch || undefined,
-        },
-      });
-      if (refreshed.ok) {
-        const data = (await refreshed.json()) as ProductsResponse;
-        setManageProducts(data.products);
-        setManageTotal(data.total);
-      }
       if (kind === 'restore') setManageStatus('active');
+      await refreshManageList();
     } catch (e) {
       setError(e instanceof Error ? e.message : `Failed to ${kind} product`);
     } finally {
@@ -990,6 +968,215 @@ export function AdminProducts() {
     } catch (e) {
       setError(e instanceof Error ? e.message : `Failed to delete ${label}`);
     }
+  };
+
+  const manageToggleSelectEntity = (key: string) => {
+    setManageSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const manageToggleSelectAllEntity = (keys: string[]) => {
+    setManageSelected((prev) => {
+      const allSelected = keys.length > 0 && keys.every((k) => prev.has(k));
+      const next = new Set(prev);
+      if (allSelected) keys.forEach((k) => next.delete(k));
+      else keys.forEach((k) => next.add(k));
+      return next;
+    });
+  };
+
+  const manageBatchDeleteEntity = async () => {
+    const keys = Array.from(manageSelected);
+    const results: { key: string; success: boolean }[] = [];
+    for (const key of keys) {
+      try {
+        if (manageTab === 'brands') {
+          await api.admin.brands[':name'].$delete({ param: { name: key } });
+        } else if (manageTab === 'tags') {
+          await api.admin.tags[':name'].$delete({ param: { name: key } });
+          setTags((prev) => prev.filter((t) => t.name !== key));
+          setCreatedTags((prev) => prev.filter((t) => t !== key));
+        } else {
+          await api.admin.collections[':id'].$delete({ param: { id: key } });
+        }
+        results.push({ key, success: true });
+      } catch { results.push({ key, success: false }); }
+    }
+    setManageSelected(new Set());
+    const succeeded = results.filter((r) => r.success).length;
+    const failed = results.length - succeeded;
+    if (manageTab === 'brands') {
+      const res = await api.admin.brands.$get();
+      if (res.ok) setBrands((await res.json()) as BrandItem[]);
+    } else if (manageTab === 'tags') {
+      const res = await api.admin.tags.$get();
+      if (res.ok) setTags((await res.json()) as TagItem[]);
+    } else {
+      const res = await api.admin.collections.$get();
+      if (res.ok) setCollections((await res.json()) as Collection[]);
+    }
+    setManageBatchResult({ succeeded, failed });
+    setTimeout(() => setManageBatchResult(null), 4000);
+  };
+
+  const renderEntityTab = ({
+    title,
+    items,
+    addLabel,
+    onAdd,
+    onRename,
+    onDelete,
+    onBatchDelete,
+  }: {
+    title: string;
+    items: { key: string; name: string; count: number }[];
+    addLabel: string;
+    onAdd: (name: string) => Promise<void>;
+    onRename: (item: { key: string; name: string; count: number }) => void;
+    onDelete: (item: { key: string; name: string; count: number }) => Promise<void>;
+    onBatchDelete: (keys: string[]) => Promise<{ succeeded: number; failed: number }>;
+  }) => {
+    const filtered = items.filter((i) => i.name.toLowerCase().includes(manageSearch.toLowerCase()));
+    const total = filtered.length;
+    const pageCount = Math.max(1, Math.ceil(total / managePageSize));
+    const page = Math.min(Math.max(1, managePage), pageCount);
+    const paginated = filtered.slice((page - 1) * managePageSize, page * managePageSize);
+    const start = total === 0 ? 0 : (page - 1) * managePageSize + 1;
+    const end = Math.min(page * managePageSize, total);
+
+    const goPage = (n: number) => { const t = Math.min(Math.max(1, n), pageCount); if (t !== page) setManagePage(t); };
+
+    const selectedKeys = paginated.map((i) => i.key);
+    const allSelected = selectedKeys.length > 0 && selectedKeys.every((k) => manageSelected.has(k));
+
+    return (
+      <div className="space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</p>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              value={manageSearch}
+              onChange={(e) => { setManageSearch(e.target.value); setManagePage(1); }}
+              placeholder={`Search ${title.toLowerCase()}…`}
+              className="h-10 w-full rounded-xl border border-[#e5e7eb] pl-9 pr-3 text-sm focus:border-[#e5b93b] focus:outline-none"
+            />
+          </div>
+            <button
+            onClick={async () => {
+              const n = window.prompt(`New ${title.toLowerCase()} name:`);
+              if (!n) return;
+              try {
+                await onAdd(n);
+                setSuccess(`${title} added.`);
+                setTimeout(() => setSuccess(null), 4000);
+              } catch (e) { setError(e instanceof Error ? e.message : `Failed to add ${title.toLowerCase()}`); }
+            }}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white text-sm font-semibold text-[#0b1320] transition-colors hover:bg-[#f3f4f6] px-4"
+          >
+            <Plus className="h-4 w-4" /> {addLabel}
+          </button>
+        </div>
+
+        {manageBatchResult && (
+          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            <span>{manageBatchResult.succeeded} deleted, {manageBatchResult.failed} failed.</span>
+            <button onClick={() => setManageBatchResult(null)} className="ml-auto font-bold text-emerald-700 hover:underline">Dismiss</button>
+          </div>
+        )}
+
+        {manageSelected.size > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-[#0b1320] px-4 py-2 text-white text-sm">
+            <span className="font-bold">{manageSelected.size} selected</span>
+            <button onClick={() => void onBatchDelete(Array.from(manageSelected))} className="text-xs font-bold text-[#e5b93b] hover:underline">Delete selected</button>
+            <button onClick={manageClearSelection} className="text-xs font-bold text-slate-300 hover:underline ml-auto">Clear</button>
+          </div>
+        )}
+
+        {total === 0 ? (
+          <p className="text-sm text-slate-400 text-center py-4">No {title.toLowerCase()} found.</p>
+        ) : (
+          <>
+            <div className="rounded-xl border border-[#e5e7eb] bg-white shadow-sm">
+              <table className="w-full table-fixed text-left text-sm">
+                <thead>
+                  <tr className="border-b border-[#e5e7eb] bg-[#f8fafc]">
+                    <th className="w-10 p-3 font-semibold text-slate-600">
+                      <input
+                        type="checkbox"
+                        checked={allSelected}
+                        onChange={() => manageToggleSelectAllEntity(selectedKeys)}
+                        className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                      />
+                    </th>
+                    <th className="p-3 font-semibold text-slate-600">{title}</th>
+                    <th className="w-32 p-3 font-semibold text-slate-600">Products</th>
+                    <th className="w-[150px] p-3 text-right font-semibold text-slate-600">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e5e7eb]">
+                  {paginated.map((item) => (
+                    <tr key={item.key} className="hover:bg-[#f8fafc]">
+                      <td className="p-3">
+                        <input
+                          type="checkbox"
+                          checked={manageSelected.has(item.key)}
+                          onChange={() => manageToggleSelectEntity(item.key)}
+                          className="h-4 w-4 rounded border-[#e5e7eb] text-[#e5b93b] focus:ring-[#e5b93b]"
+                        />
+                      </td>
+                      <td className="p-3 font-semibold text-[#0b1320] truncate">{item.name}</td>
+                      <td className="p-3 text-slate-500">{item.count}</td>
+                      <td className="p-3 text-right">
+                        <button
+                          onClick={() => onRename(item)}
+                          className="text-xs text-[#b47d11] hover:underline mr-3"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          onClick={async () => {
+                            try {
+                              await onDelete(item);
+                              setSuccess(`${item.name} deleted.`);
+                              setTimeout(() => setSuccess(null), 4000);
+                            } catch (e) { setError(e instanceof Error ? e.message : `Failed to delete ${item.name}`); }
+                          }}
+                          className="text-xs text-red-600 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+              <div className="text-slate-500">
+                Showing <span className="font-bold text-[#0b1320]">{start}</span>–<span className="font-bold text-[#0b1320]">{end}</span> of <span className="font-bold text-[#0b1320]">{total}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button onClick={() => goPage(page - 1)} disabled={page === 1} className="h-8 px-2.5 rounded-lg border border-[#e5e7eb] text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed">Previous</button>
+                {[1, pageCount].flatMap((n, i, arr) => {
+                  const show = n >= 1 && n <= pageCount && (i === 0 || n !== arr[0]);
+                  if (!show) return null;
+                  return <button key={n} onClick={() => goPage(n)} className={`h-8 w-8 rounded-lg text-[#0b1320] ${page === n ? 'bg-[#0b1320] text-white' : 'border border-[#e5e7eb] hover:bg-[#f8fafc]'}`}>{n}</button>;
+                })}
+                {page > 2 && page < pageCount - 1 && <button key="cur" onClick={() => goPage(page)} className="h-8 w-8 rounded-lg bg-[#0b1320] text-white">{page}</button>}
+                {pageCount > 2 && page < pageCount - 1 && <span className="text-slate-400">…</span>}
+                <button onClick={() => goPage(page + 1)} disabled={page === pageCount} className="h-8 px-2.5 rounded-lg border border-[#e5e7eb] text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed">Next</button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -1507,6 +1694,17 @@ export function AdminProducts() {
                   >
                     Cancel
                   </button>
+                  {saving && uploadPhase !== 'idle' && (
+                    <div className="mb-3 min-w-0">
+                      <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                        <span>{uploadPhase === 'converting' ? 'Preparing media…' : uploadPhase === 'saving' ? 'Saving product…' : 'Done'}</span>
+                        <span className="text-xs">{uploadPhase === 'done' ? '✓' : ''}</span>
+                      </div>
+                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-[#e5b93b] rounded-full transition-all duration-300" style={{ width: uploadPhase === 'converting' ? '50%' : uploadPhase === 'saving' ? '80%' : '100%' }} />
+                      </div>
+                    </div>
+                  )}
                   <button
                     disabled={saving}
                     type="submit"
@@ -1824,67 +2022,66 @@ export function AdminProducts() {
                           </>
                         )}
 
-                        <div className="sticky bottom-0 z-10 -mx-3 -mb-5 mt-3 flex flex-col gap-3 bg-white/95 px-3 py-2 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:mx-0 sm:mb-0">
+                        <div className="sticky bottom-0 z-10 -mx-3 mt-3 flex flex-col gap-3 bg-white px-3 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:mx-0 sm:pb-0">
                           <div className="text-xs text-slate-500">
                             Showing <span className="font-bold text-[#0b1320]">{manageStart}</span>–<span className="font-bold text-[#0b1320]">{manageEnd}</span> of <span className="font-bold text-[#0b1320]">{manageTotal}</span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
                             <button onClick={() => manageGoToPage(managePage - 1)} disabled={managePage === 1} className="h-9 px-3 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] transition-colors">Previous</button>
                             <div className="flex items-center gap-1">
-                              {Array.from({ length: Math.min(5, managePageCount) }, (_, i) => {
-                                const n = Math.min(managePageCount, Math.max(1, managePage - 2 + i));
-                                return (
+                              {(() => {
+                                const pages: number[] = [];
+                                const add = (n: number) => { if (n >= 1 && n <= managePageCount && !pages.includes(n)) pages.push(n); };
+                                add(1); add(managePageCount);
+                                for (let i = managePage - 2; i <= managePage + 2; i++) add(i);
+                                return pages.sort((a, b) => a - b).map((n) => (
                                   <button key={n} onClick={() => manageGoToPage(n)} className={`h-9 w-9 rounded-lg text-sm font-semibold transition-colors ${managePage === n ? 'bg-[#0b1320] text-white' : 'border border-[#e5e7eb] text-[#0b1320] hover:bg-[#f8fafc]'}`}>{n}</button>
-                                );
-                              })}
+                                ));
+                              })()}
                             </div>
                             <button onClick={() => manageGoToPage(managePage + 1)} disabled={managePage === managePageCount} className="h-9 px-3 rounded-lg border border-[#e5e7eb] text-sm font-semibold text-[#0b1320] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#f8fafc] transition-colors">Next</button>
                           </div>
                         </div>
                       </div>
                     )}
-                    {manageTab === 'brands' && (
-                      <div className="space-y-2">
-                        {brands.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No brands found.</p>}
-                        {brands.map((b) => (
-                          <EntityRow
-                            key={b.name}
-                            name={b.name}
-                            count={b.count}
-                            onRename={() => { const n = window.prompt(`Rename brand "${b.name}":`, b.name); if (n) void manageRename('brand', b.name, n); }}
-                            onDelete={() => void manageDeleteEntity('brand', b.name, 'brand')}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {manageTab === 'categories' && (
-                      <div className="space-y-2">
-                        {collections.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No categories found.</p>}
-                        {collections.map((c) => (
-                          <EntityRow
-                            key={c.id}
-                            name={c.name}
-                            count={c.productCount ?? 0}
-                            onRename={() => { const n = window.prompt(`Rename category "${c.name}":`, c.name); if (n) void manageRename('category', c.id, n); }}
-                            onDelete={() => void manageDeleteEntity('category', c.id, 'category')}
-                          />
-                        ))}
-                      </div>
-                    )}
-                    {manageTab === 'tags' && (
-                      <div className="space-y-2">
-                        {tags.length === 0 && <p className="text-sm text-slate-400 text-center py-4">No tags found.</p>}
-                        {tags.map((t) => (
-                          <EntityRow
-                            key={t.name}
-                            name={t.name}
-                            count={t.count}
-                            onRename={() => { const n = window.prompt(`Rename tag "${t.name}":`, t.name); if (n) void manageRename('tag', t.name, n); }}
-                            onDelete={() => void manageDeleteEntity('tag', t.name, 'tag')}
-                          />
-                        ))}
-                      </div>
-                    )}
+                    {manageTab === 'brands' && renderEntityTab({
+                      title: 'Brands',
+                      items: brands.map((b) => ({ key: b.name, name: b.name, count: b.count })),
+                      addLabel: 'Add Brand',
+                      onAdd: async (name) => {
+                        await addBrand(name);
+                        setBrands((prev) => [...prev, { name, count: 0 } as BrandItem]);
+                      },
+                      onRename: (item) => { const n = window.prompt(`Rename brand "${item.name}":`, item.name); if (n) void manageRename('brand', item.name, n); },
+                      onDelete: async (item) => { await manageDeleteEntity('brand', item.name, 'brand'); const res = await api.admin.brands.$get(); if (res.ok) setBrands((await res.json()) as BrandItem[]); },
+                      onBatchDelete: async () => { await manageBatchDeleteEntity(); return { succeeded: manageBatchResult?.succeeded ?? 0, failed: manageBatchResult?.failed ?? 0 }; },
+                    })}
+                    {manageTab === 'categories' && renderEntityTab({
+                      title: 'Categories',
+                      items: collections.map((c) => ({ key: c.id, name: c.name, count: c.productCount ?? 0 })),
+                      addLabel: 'Add Category',
+                      onAdd: async (name) => {
+                        const res = await api.admin.collections.$post({ json: { name, slug: slugify(name), description: '' } });
+                        if (!res.ok) throw new Error('Failed to create category');
+                        const created = (await res.json()) as Collection;
+                        setCollections((prev) => [...prev, created]);
+                      },
+                      onRename: (item) => { const n = window.prompt(`Rename category "${item.name}":`, item.name); if (n) void manageRename('category', item.key, n); },
+                      onDelete: async (item) => { await manageDeleteEntity('category', item.key, 'category'); const res = await api.admin.collections.$get(); if (res.ok) setCollections((await res.json()) as Collection[]); },
+                      onBatchDelete: async () => { await manageBatchDeleteEntity(); return { succeeded: manageBatchResult?.succeeded ?? 0, failed: manageBatchResult?.failed ?? 0 }; },
+                    })}
+                    {manageTab === 'tags' && renderEntityTab({
+                      title: 'Tags',
+                      items: [...tags, ...createdTags.map((name) => ({ name, count: 0 }))].map((t, i) => ({ key: `tag-${i}-${t.name}`, name: t.name, count: t.count })),
+                      addLabel: 'Add Tag',
+                      onAdd: async (name) => {
+                        await addTag(name);
+                        setTags((prev) => [...prev, { name, count: 0 } as TagItem]);
+                      },
+                      onRename: (item) => { const n = window.prompt(`Rename tag "${item.name}":`, item.name); if (n) void manageRename('tag', item.name, n); },
+                      onDelete: async (item) => { await manageDeleteEntity('tag', item.name, 'tag'); const res = await api.admin.tags.$get(); if (res.ok) setTags((await res.json()) as TagItem[]); },
+                      onBatchDelete: async () => { await manageBatchDeleteEntity(); return { succeeded: manageBatchResult?.succeeded ?? 0, failed: manageBatchResult?.failed ?? 0 }; },
+                    })}
                   </div>
                 )}
               </div>

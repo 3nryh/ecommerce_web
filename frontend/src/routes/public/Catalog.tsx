@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Spinner } from '../../components/ui/Spinner';
 import { Filters } from '../../features/catalog/Filters';
@@ -16,6 +16,16 @@ export function Catalog() {
     return f;
   })();
   const [filters, setFilters] = useState<Values>(initial);
+
+  // Opening /products without any filter params resets all filters.
+  const search = window.location.search;
+  useEffect(() => {
+    const p = new URLSearchParams(search);
+    const hasFilter = ['collection', 'brand', 'q', 'tag'].some((k) => Boolean(p.get(k)));
+    if (!hasFilter) {
+      setFilters({});
+    }
+  }, [search]);
   const { data, error } = useProducts(filters);
   const page = data?.page ?? 1;
   const go = (n: number) => setFilters({ ...filters, page: String(n) });

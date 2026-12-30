@@ -7,7 +7,7 @@ import { useUi } from '../../store/ui';
 import { useState, useRef, useEffect } from 'react';
 
 export function Header({ overlay = false }: { overlay?: boolean } = {}) {
-  const { data: me } = useMe();
+  const { data: me, isLoading: meLoading } = useMe();
   const count = useCart((s) => s.items.reduce((n, i) => n + i.quantity, 0));
   const openCart = useUi((s) => s.setCartOpen);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -42,9 +42,11 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   const dropdownItemHover = 'hover:bg-white/10';
   const dropdownLinkText = 'text-white hover:text-[#e5b93b]';
 
+  const authed = !meLoading && !!me;
+
   const accountItems = (
     <>
-      {me && me.role === 'admin' && (
+      {me?.role === 'admin' && (
         <Link to="/admin/overview" onClick={() => setAccountOpen(false)} className={`block px-4 py-2 text-sm font-semibold ${dropdownLinkText} ${dropdownItemHover}`}>
           Admin
         </Link>
@@ -76,7 +78,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
         <Link to="/contact" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
           Contact
         </Link>
-        {me ? (
+        {authed ? (
           <>
             {me.role === 'admin' && (
               <Link to="/admin/overview" onClick={() => setMenuOpen(false)} className="block px-4 py-2 text-sm font-semibold text-white hover:bg-white/10 hover:text-[#e5b93b] rounded-lg">
@@ -120,7 +122,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
             <Link to="/" className={`text-sm font-semibold ${linkColor}`}>Home</Link>
             <Link to="/products" className={`text-sm font-semibold ${linkColor}`}>Catalog</Link>
             <Link to="/contact" className={`text-sm font-semibold ${linkColor}`}>Contact</Link>
-            {me ? (
+            {authed ? (
               <div ref={accountRef} className="relative">
                 <button
                   onClick={() => setAccountOpen((v) => !v)}
@@ -142,7 +144,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
               {count > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-[#e5b93b] px-1.5 text-xs font-bold text-[#0b1320]">{count}</span>}
             </button>
             <div className="flex items-center gap-2">
-              {me ? (
+              {authed ? (
                 <button onClick={logout} className={`hidden md:inline-flex rounded-full bg-[#e5b93b] px-3 py-1 text-sm font-semibold text-[#0b1320] hover:bg-[#b38910]`}>
                   Sign out
                 </button>
