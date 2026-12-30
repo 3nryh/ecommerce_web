@@ -100,7 +100,7 @@ export function AdminOverview() {
         {kpis.map((k) => (
           <button key={k.label} onClick={() => setTab(k.link)} className="min-w-0 max-w-full overflow-hidden bg-white border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-sm text-left hover:border-[#e5b93b] transition-colors cursor-pointer">
             <p className="text-xs font-bold mb-1" style={{ color: k.color }}>{k.label}</p>
-            <p className="text-lg sm:text-xl font-extrabold text-[#0b1320] truncate">{k.value}</p>
+            <p className="text-lg sm:text-xl font-extrabold text-[#0b1320] truncate overflow-hidden w-full">{k.value}</p>
             <p className="mt-1 text-[10px] text-slate-500 truncate">{k.sub}</p>
           </button>
         ))}
@@ -117,7 +117,7 @@ export function AdminOverview() {
                 <LineChart data={ov.revenueOverTime}>
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="label" tick={{ fontSize: 10 }} />
-                  <YAxis tickFormatter={(v) => formatPrice(v)} tick={{ fontSize: 10 }} width={70} />
+                   <YAxis tickFormatter={(v) => formatPrice(v)} tick={{ fontSize: 10 }} width={80} />
                   <Tooltip formatter={(v) => formatPrice(Number(v))} />
                   <Line type="monotone" dataKey="revenue" stroke="#b47d11" strokeWidth={2} dot={false} isAnimationActive={false} />
                 </LineChart>
