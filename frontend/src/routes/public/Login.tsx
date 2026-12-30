@@ -18,7 +18,7 @@ export function Login() {
     const { data, error } = await authClient.signIn.email({ email: f.email, password: f.password });
     setLoading(false);
     if (error) return setMessage(error.message ?? 'Login failed');
-    const userId = (data as any)?.user?.id;
+    const userId = data?.user?.id;
     if (userId) { linkVisitor(userId); trackVisit(userId); }
     const params = new URLSearchParams(window.location.search);
     const redirect = params.get('redirect') || '/products';
