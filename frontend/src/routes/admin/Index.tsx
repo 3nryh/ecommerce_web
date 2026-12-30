@@ -177,7 +177,7 @@ function OverviewTab({ setTab }: { setTab: (t: TabId) => void }) {
       const res = await api.admin.overview.$get({ query: { range } });
       if (res.ok) {
         const data = await res.json();
-        setOv(data as any);
+        setOv(data as unknown as typeof ov);
       } else {
         setError('Failed to load dashboard data.');
       }
