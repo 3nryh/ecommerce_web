@@ -13,12 +13,14 @@ export function AdminOverview() {
   const setTab = (t: string) => navigate({ to: `/admin/${t}` });
   const [range, setRange] = useState<'7d' | '30d' | '12m' | 'all'>('30d');
   const [ov, setOv] = useState<{
-    totalSalesKobo: number; paidOrderCount: number; pendingCount: number; inDeliveryCount: number;
-    lowStockCount: number; outOfStockCount: number; unreadMessages: number;
+    totalSalesKobo: number; paidOrderCount: number; deliveredCount: number; pendingCount: number; inDeliveryCount: number;
+    lowStockCount: number; outOfStockCount: number; unreadMessages: number; memberCount: number; productCount: number;
+    needsAttention: number;
     revenueOverTime: { label: string; revenue: number }[];
     statusBreakdown: { status: string; count: number }[];
     topProducts: { title: string; sold: number; revenue: number }[];
     recentOrders: Order[]; lowStockProducts: Product[];
+    trackingSince: string;
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,11 +60,12 @@ export function AdminOverview() {
   if (!ov) return null;
 
   const kpis = [
-    { label: 'Revenue', value: formatPrice(ov.totalSalesKobo), color: '#b47d11', sub: `${ov.paidOrderCount} paid orders` },
-    { label: 'Paid Orders', value: String(ov.paidOrderCount), color: '#10b981', sub: 'completed payments' },
-    { label: 'Pending / In Delivery', value: `${ov.pendingCount} / ${ov.inDeliveryCount}`, color: '#f59e0b', sub: 'needs attention' },
-    { label: 'Low / Out of Stock', value: `${ov.lowStockCount} / ${ov.outOfStockCount}`, color: '#ef4444', sub: 'restock soon' },
-    { label: 'Unread Messages', value: String(ov.unreadMessages), color: '#3b82f6', sub: 'customer inquiries' },
+    { label: 'Revenue', value: formatPrice(ov.totalSalesKobo), color: '#b47d11', sub: `${ov.paidOrderCount} paid orders`, link: 'orders' },
+    { label: 'Delivered Orders', value: String(ov.deliveredCount), color: '#10b981', sub: 'completed', link: 'orders' },
+    { label: 'Unread Messages', value: String(ov.unreadMessages), color: '#3b82f6', sub: 'customer inquiries', link: 'messages' },
+    { label: 'Members', value: String(ov.memberCount), color: '#8b5cf6', sub: 'registered users', link: 'members' },
+    { label: 'Products', value: String(ov.productCount), color: '#06b6d4', sub: 'active (excl. deleted)', link: 'products' },
+    { label: 'Needs Attention', value: String(ov.needsAttention), color: '#ef4444', sub: 'pending + low stock', link: 'orders' },
   ];
 
   const statusColor = (s: string) => {
@@ -86,13 +89,13 @@ export function AdminOverview() {
         </select>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
         {kpis.map((k) => (
-          <div key={k.label} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+          <button key={k.label} onClick={() => setTab(k.link)} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-left hover:border-[#e5b93b] transition-colors">
             <p className="text-xs font-bold mb-1" style={{ color: k.color }}>{k.label}</p>
             <p className="text-xl font-extrabold text-[#0b1320]">{k.value}</p>
             <p className="mt-1 text-[10px] text-slate-500">{k.sub}</p>
-          </div>
+          </button>
         ))}
       </div>
 
@@ -115,19 +118,12 @@ export function AdminOverview() {
         </div>
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-          <h3 className="text-sm font-bold text-[#0b1320] mb-4">Order Status Breakdown</h3>
-          {ov.statusBreakdown.length === 0 ? (
-            <div className="h-[240px] flex items-center justify-center text-slate-400 text-sm">No order data</div>
-          ) : (
-            <ResponsiveContainer width="100%" height={240}>
-              <PieChart>
-                <Pie data={ov.statusBreakdown} dataKey="count" nameKey="status" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2}>
-                  {ov.statusBreakdown.map((s, i) => <Cell key={i} fill={STATUS_COLORS[s.status] ?? '#cbd5e1'} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          )}
+          <h3 className="text-sm font-bold text-[#0b1320] mb-4">Customer Funnel</h3>
+          <div className="text-sm text-slate-500 text-center py-8">
+            <p>Tracking since {ov.trackingSince}</p>
+            <p className="mt-2 text-xs">Visitor, cart and wishlist tracking is being set up.</p>
+            <p className="mt-1 text-xs">Cart: {ov.pendingCount > 0 ? 'active' : '—'} · Wishlist: — · Logged-in: {ov.memberCount}</p>
+          </div>
         </div>
       </div>
 
@@ -188,6 +184,33 @@ export function AdminOverview() {
           )}
         </div>
       </div>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h3 className="text-sm font-bold text-[#0b1320] mb-4">Order Status Breakdown</h3>
+        {ov.statusBreakdown.length === 0 ? (
+          <div className="h-[160px] flex items-center justify-center text-slate-400 text-sm">No order data</div>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <ResponsiveContainer width="100%" height={160} className="max-w-[200px]">
+              <PieChart>
+                <Pie data={ov.statusBreakdown} dataKey="count" nameKey="status" cx="50%" cy="50%" innerRadius={40} outerRadius={65} paddingAngle={2}>
+                  {ov.statusBreakdown.map((s, i) => <Cell key={i} fill={STATUS_COLORS[s.status] ?? '#cbd5e1'} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="flex flex-wrap gap-2">
+              {ov.statusBreakdown.map((s) => (
+                <span key={s.status} className="flex items-center gap-1 text-xs">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: STATUS_COLORS[s.status] ?? '#cbd5e1' }} />
+                  {s.status} ({s.count})
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
       <p className="mt-4 text-center text-xs text-slate-400">Build: {new Date().toLocaleString()}</p>
     </div>
   );

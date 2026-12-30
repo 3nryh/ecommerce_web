@@ -103,11 +103,14 @@ export const getOverview = async (range?: string) => {
 
   let totalSalesKobo = 0;
   let paidOrderCount = 0;
+  let deliveredCount = 0;
   let pendingCount = 0;
   let inDeliveryCount = 0;
   let lowStockCount = 0;
   let outOfStockCount = 0;
   let unreadMessages = 0;
+  let memberCount = 0;
+  let productCount = 0;
 
   // Revenue + paid orders
   try {
@@ -117,6 +120,12 @@ export const getOverview = async (range?: string) => {
       .where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`);
     totalSalesKobo = Number(sales?.total ?? 0);
     paidOrderCount = Number(sales?.count ?? 0);
+  } catch { /* ignore */ }
+
+  // Delivered orders
+  try {
+    const [del] = await db.select({ count: sql<number>`count(*)` }).from(orders).where(sql`${orders.status} = 'delivered' and ${dateWhere}`);
+    deliveredCount = Number(del?.count ?? 0);
   } catch { /* ignore */ }
 
   // Pending + in delivery counts
@@ -139,6 +148,18 @@ export const getOverview = async (range?: string) => {
   try {
     const [unread] = await db.select({ count: sql<number>`count(*)` }).from(contactMessages).where(sql`${contactMessages.status} = 'new'`);
     unreadMessages = Number(unread?.count ?? 0);
+  } catch { /* ignore */ }
+
+  // Members count
+  try {
+    const [members] = await db.select({ count: sql<number>`count(*)` }).from(user);
+    memberCount = Number(members?.count ?? 0);
+  } catch { /* ignore */ }
+
+  // Products count (exclude deleted)
+  try {
+    const [prods] = await db.select({ count: sql<number>`count(*)` }).from(products).where(sql`${products.deletedAt} is null`);
+    productCount = Number(prods?.count ?? 0);
   } catch { /* ignore */ }
 
   // Revenue over time (for line chart)
@@ -198,16 +219,21 @@ export const getOverview = async (range?: string) => {
   return {
     totalSalesKobo,
     paidOrderCount,
+    deliveredCount,
     pendingCount,
     inDeliveryCount,
     lowStockCount,
     outOfStockCount,
     unreadMessages,
+    memberCount,
+    productCount,
+    needsAttention: pendingCount + lowStockCount + outOfStockCount,
     revenueOverTime,
     statusBreakdown,
     topProducts,
     recentOrders,
     lowStockProducts,
+    trackingSince: '2026-12-30',
   };
 };
 
