@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useMe } from '../../hooks/useMe';
+import { authClient } from '../../lib/authClient';
 
 const slides = [
   'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=2400&auto=format&fit=crop',
@@ -14,11 +16,17 @@ const slides = [
 ];
 
 export function Hero() {
+  const { data: me } = useMe();
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((v) => (v + 1) % slides.length), 4000);
     return () => clearInterval(t);
   }, []);
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    localStorage.removeItem('hb_token');
+    window.location.assign('/');
+  };
   return (
     <section className="relative h-screen flex items-center text-white overflow-hidden bg-navy">
       <div className="absolute inset-0 z-0">
@@ -32,7 +40,11 @@ export function Hero() {
           <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
           <div className="flex flex-wrap gap-3 text-sm font-bold">
             <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
-            <a href="/#contact" className="inline-flex items-center justify-center rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Contact Support</a>
+            {me ? (
+              <button onClick={handleSignOut} className="inline-flex items-center justify-center rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Sign out</button>
+            ) : (
+              <a href="/login" className="inline-flex items-center justify-center rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Sign in</a>
+            )}
           </div>
           <div className="flex flex-wrap gap-2 text-xs text-white/60 border-t border-white/10 pt-4 mt-6">
             <span className="rounded-full border border-white/20 px-3 py-1">Authentic</span>
