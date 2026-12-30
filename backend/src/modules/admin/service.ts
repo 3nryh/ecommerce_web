@@ -163,22 +163,33 @@ export const getOverview = async (range?: string) => {
     productCount = Number(prods?.count ?? 0);
   } catch { /* ignore */ }
 
-  // Funnel data
-  const funnel = { visitors: 0, addedToCartOrWishlist: 0, paidOrders: 0, cartCount: 0, wishlistCount: 0, loggedInCount: 0 };
+  // Funnel data (visitor-based, monotonic, measured from tracking began)
+  const funnel = { visitors: 0, addedToCartOrWishlist: 0, paidOrders: 0, olderPaidOrders: 0, cartCount: 0, wishlistCount: 0, loggedInCount: 0 };
   let trackingSince = '2026-12-30';
   try {
     const [firstEvent] = await db.select({ createdAt: visitorEvents.createdAt }).from(visitorEvents).orderBy(visitorEvents.createdAt).limit(1);
     if (firstEvent?.createdAt) trackingSince = new Date(firstEvent.createdAt).toISOString().slice(0, 10);
-    const veDateWhere = dateFilter ? sql`${visitorEvents.createdAt} >= ${dateFilter}` : sql`true`;
-    // Unique visitors
-    const [v] = await db.select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` }).from(visitorEvents).where(sql`${visitorEvents.eventType} = 'visit' and ${veDateWhere}`);
+    const since = sql`${visitorEvents.createdAt} >= ${new Date(`${trackingSince}T00:00:00Z`)}`;
+    // Unique visitors since tracking began
+    const [v] = await db.select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` }).from(visitorEvents).where(sql`${visitorEvents.eventType} = 'visit' and ${since}`);
     funnel.visitors = Number(v?.count ?? 0);
-    // Unique visitors who added to cart or wishlist
-    const [c] = await db.select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` }).from(visitorEvents).where(sql`${visitorEvents.eventType} in ('add_to_cart', 'wishlist_save') and ${veDateWhere}`);
-    funnel.addedToCartOrWishlist = Number(c?.count ?? 0);
-    // Paid orders (unique users)
-    const [p] = await db.select({ count: sql<number>`count(distinct ${orders.userId})` }).from(orders).where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`);
-    funnel.paidOrders = Number(p?.count ?? 0);
+    // Unique visitors who added to cart or wishlist (subset of visitors)
+    const [c] = await db.select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` }).from(visitorEvents).where(sql`${visitorEvents.eventType} in ('add_to_cart', 'wishlist_save') and ${since}`);
+    const rawAdded = Number(c?.count ?? 0);
+    // Paid orders placed by tracked visitors since tracking began
+    const [p] = await db
+      .select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` })
+      .from(visitorEvents)
+      .innerJoin(orders, sql`${orders.userId} = ${visitorEvents.userId}`)
+      .where(sql`${visitorEvents.userId} is not null and ${visitorEvents.eventType} = 'visit' and ${orders.status} in ('paid', 'shipped', 'delivered') and ${orders.createdAt} >= ${new Date(`${trackingSince}T00:00:00Z`)} and ${since}`);
+    const paidVisitors = Number(p?.count ?? 0);
+    // Monotonic: never let a later stage exceed an earlier one
+    funnel.visitors = Math.max(funnel.visitors, 0);
+    funnel.addedToCartOrWishlist = Math.min(Math.max(rawAdded, paidVisitors), funnel.visitors);
+    funnel.paidOrders = Math.min(paidVisitors, funnel.addedToCartOrWishlist);
+    // Paid orders placed before tracking began (reported separately, not mixed in)
+    const [old] = await db.select({ count: sql<number>`count(*)` }).from(orders).where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${orders.createdAt} < ${new Date(`${trackingSince}T00:00:00Z`)}`);
+    funnel.olderPaidOrders = Number(old?.count ?? 0);
     // Cart count
     const [cc] = await db.select({ count: sql<number>`count(*)` }).from(cartItems);
     funnel.cartCount = Number(cc?.count ?? 0);

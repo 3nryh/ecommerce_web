@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { api } from '../lib/api';
+import { trackAddToCart } from '../lib/tracking';
 import type { Product } from '../lib/api';
 
 export type CartItem = Pick<Product, 'id' | 'title' | 'priceKobo' | 'stockCount'> & {
@@ -53,6 +54,7 @@ export const useCart = create<CartState>()((set, get) => ({
   add: async (p) => {
     const { items } = get();
     const found = items.find((i) => i.id === p.id);
+    if (!found) trackAddToCart();
     const quantity = clamp((found?.quantity ?? 0) + 1, p.stockCount);
     if (!quantity) return;
     const item: CartItem = { id: p.id, title: p.title, priceKobo: p.priceKobo, stockCount: p.stockCount, image: p.media.images[0] ?? '', quantity, cartItemId: found?.cartItemId };

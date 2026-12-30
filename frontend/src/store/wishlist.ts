@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Product } from '../lib/api';
+import { trackWishlistSave } from '../lib/tracking';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
@@ -89,6 +90,7 @@ export const useWishlist = create<WishlistState>()((set, get) => ({
       }
     } else {
       set({ items: [...items, p] });
+      trackWishlistSave();
       try {
         const res = await wishlistFetch(`/wishlist/${p.id}`, 'PUT');
         if (!res.ok) {

@@ -4,6 +4,7 @@ import { Mail, Lock } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { IconInput } from '../../components/ui/IconInput';
 import { authClient } from '../../lib/authClient';
+import { linkVisitor, trackVisit } from '../../lib/tracking';
 
 export function Login() {
   const [message, setMessage] = useState('');
@@ -14,9 +15,11 @@ export function Login() {
     setLoading(true);
     setMessage('');
     const f = Object.fromEntries(new FormData(e.currentTarget).entries()) as Record<string, string>;
-    const { error } = await authClient.signIn.email({ email: f.email, password: f.password });
+    const { data, error } = await authClient.signIn.email({ email: f.email, password: f.password });
     setLoading(false);
     if (error) return setMessage(error.message ?? 'Login failed');
+    const userId = (data as any)?.user?.id;
+    if (userId) { linkVisitor(userId); trackVisit(userId); }
     const params = new URLSearchParams(window.location.search);
     const redirect = params.get('redirect') || '/products';
     window.location.assign(redirect);
