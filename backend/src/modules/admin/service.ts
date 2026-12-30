@@ -1,7 +1,8 @@
 import { asc, and, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
-import { account, auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, session, user } from '../../db/schema';
+import { account, auditLogs, collections, contactMessages, messageReplies, orderItems, orders, products, session, user, visitorEvents } from '../../db/schema';
+import { cartItems, wishlist } from '../../db/schema';
 import { AppError } from '../../lib/errors';
 import { logAudit } from '../../lib/audit';
 import { setOrderStatus } from '../orders/service';
@@ -162,7 +163,32 @@ export const getOverview = async (range?: string) => {
     productCount = Number(prods?.count ?? 0);
   } catch { /* ignore */ }
 
-  // Revenue over time (for line chart)
+  // Funnel data
+  const funnel = { visitors: 0, addedToCartOrWishlist: 0, paidOrders: 0, cartCount: 0, wishlistCount: 0, loggedInCount: 0 };
+  let trackingSince = '2026-12-30';
+  try {
+    const [firstEvent] = await db.select({ createdAt: visitorEvents.createdAt }).from(visitorEvents).orderBy(visitorEvents.createdAt).limit(1);
+    if (firstEvent?.createdAt) trackingSince = new Date(firstEvent.createdAt).toISOString().slice(0, 10);
+    const veDateWhere = dateFilter ? sql`${visitorEvents.createdAt} >= ${dateFilter}` : sql`true`;
+    // Unique visitors
+    const [v] = await db.select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` }).from(visitorEvents).where(sql`${visitorEvents.eventType} = 'visit' and ${veDateWhere}`);
+    funnel.visitors = Number(v?.count ?? 0);
+    // Unique visitors who added to cart or wishlist
+    const [c] = await db.select({ count: sql<number>`count(distinct ${visitorEvents.visitorId})` }).from(visitorEvents).where(sql`${visitorEvents.eventType} in ('add_to_cart', 'wishlist_save') and ${veDateWhere}`);
+    funnel.addedToCartOrWishlist = Number(c?.count ?? 0);
+    // Paid orders (unique users)
+    const [p] = await db.select({ count: sql<number>`count(distinct ${orders.userId})` }).from(orders).where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`);
+    funnel.paidOrders = Number(p?.count ?? 0);
+    // Cart count
+    const [cc] = await db.select({ count: sql<number>`count(*)` }).from(cartItems);
+    funnel.cartCount = Number(cc?.count ?? 0);
+    // Wishlist count
+    const [wc] = await db.select({ count: sql<number>`count(*)` }).from(wishlist);
+    funnel.wishlistCount = Number(wc?.count ?? 0);
+    // Logged in users (members)
+    const [lc] = await db.select({ count: sql<number>`count(*)` }).from(user);
+    funnel.loggedInCount = Number(lc?.count ?? 0);
+  } catch { /* ignore */ }
   let revenueOverTime: { label: string; revenue: number }[] = [];
   try {
     const bucket = range === '7d' || range === '30d' ? sql`date_trunc('day', ${orders.createdAt})` : sql`date_trunc('month', ${orders.createdAt})`;
@@ -193,15 +219,15 @@ export const getOverview = async (range?: string) => {
   let topProducts: { title: string; sold: number; revenue: number }[] = [];
   try {
     const rows = await db
-      .select({ title: products.title, sold: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`, revenue: sql<number>`coalesce(sum(${orderItems.unitPriceKobo} * ${orderItems.quantity}), 0)` })
+      .select({ id: products.id, title: products.title, sold: sql<number>`coalesce(sum(${orderItems.quantity}), 0)`, revenue: sql<number>`coalesce(sum(${orderItems.unitPriceKobo} * ${orderItems.quantity}), 0)` })
       .from(orderItems)
       .innerJoin(orders, eq(orders.id, orderItems.orderId))
       .innerJoin(products, eq(products.id, orderItems.productId))
       .where(sql`${orders.status} in ('paid', 'shipped', 'delivered') and ${dateWhere}`)
-      .groupBy(products.title)
+      .groupBy(products.id, products.title)
       .orderBy(desc(sql`sum(${orderItems.quantity})`))
       .limit(5);
-    topProducts = rows.map((r) => ({ title: r.title, sold: Number(r.sold), revenue: Number(r.revenue) }));
+    topProducts = rows.map((r) => ({ id: r.id, title: r.title, sold: Number(r.sold), revenue: Number(r.revenue) }));
   } catch { /* ignore */ }
 
   // Recent 5 orders
@@ -233,7 +259,8 @@ export const getOverview = async (range?: string) => {
     topProducts,
     recentOrders,
     lowStockProducts,
-    trackingSince: '2026-12-30',
+    trackingSince,
+    funnel,
   };
 };
 

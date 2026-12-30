@@ -1601,7 +1601,7 @@ export function AdminProducts() {
                   </button>
                 ))}
               </div>
-              <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5">
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 pb-12">
                 {manageLoading ? (
                   <div className="flex items-center justify-center py-10"><Spinner /></div>
                 ) : (
@@ -1779,9 +1779,10 @@ export function AdminProducts() {
                                       </div>
                                     </div>
                                     <div className={`mt-3 grid gap-2 ${isDeleted ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                                      <button
-                                        type="button"
-                                        onClick={() => setViewingProduct(p)}
+          <button
+            type="button"
+            aria-label="View"
+            onClick={() => setViewingProduct(p)}
                                         className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white text-xs font-bold text-slate-700 hover:bg-[#f8fafc]"
                                       >
                                         <Eye className="h-4 w-4" /> View
@@ -1789,6 +1790,7 @@ export function AdminProducts() {
                                       {isDeleted ? (
                                         <button
                                           type="button"
+                                          aria-label="Restore"
                                           onClick={() => requestManageRestore(p.id)}
                                           className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-bold text-emerald-700 hover:bg-emerald-50"
                                         >
@@ -1798,6 +1800,7 @@ export function AdminProducts() {
                                         <>
                                           <button
                                             type="button"
+                                            aria-label="Edit"
                                             onClick={() => openEdit(p)}
                                             className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white text-xs font-bold text-slate-700 hover:bg-[#f8fafc]"
                                           >
@@ -1805,6 +1808,7 @@ export function AdminProducts() {
                                           </button>
                                           <button
                                             type="button"
+                                            aria-label="Delete"
                                             onClick={() => requestManageDelete(p.id)}
                                             className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white text-xs font-bold text-red-600 hover:bg-red-50"
                                           >

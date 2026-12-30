@@ -18,9 +18,10 @@ export function AdminOverview() {
     needsAttention: number;
     revenueOverTime: { label: string; revenue: number }[];
     statusBreakdown: { status: string; count: number }[];
-    topProducts: { title: string; sold: number; revenue: number }[];
+    topProducts: { id: string; title: string; sold: number; revenue: number }[];
     recentOrders: Order[]; lowStockProducts: Product[];
     trackingSince: string;
+    funnel: { visitors: number; addedToCartOrWishlist: number; paidOrders: number; cartCount: number; wishlistCount: number; loggedInCount: number };
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,10 +120,29 @@ export function AdminOverview() {
 
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
           <h3 className="text-sm font-bold text-[#0b1320] mb-4">Customer Funnel</h3>
-          <div className="text-sm text-slate-500 text-center py-8">
-            <p>Tracking since {ov.trackingSince}</p>
-            <p className="mt-2 text-xs">Visitor, cart and wishlist tracking is being set up.</p>
-            <p className="mt-1 text-xs">Cart: {ov.pendingCount > 0 ? 'active' : '—'} · Wishlist: — · Logged-in: {ov.memberCount}</p>
+          <div className="space-y-3">
+            {[
+              { label: 'Visitors', count: ov.funnel.visitors, color: '#3b82f6' },
+              { label: 'Added to Cart or Wishlist', count: ov.funnel.addedToCartOrWishlist, color: '#f59e0b' },
+              { label: 'Placed a Paid Order', count: ov.funnel.paidOrders, color: '#10b981' },
+            ].map((stage, i, arr) => {
+              const pct = i === 0 ? 100 : arr[0].count > 0 ? Math.round((stage.count / arr[0].count) * 100) : 0;
+              return (
+                <div key={stage.label} className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <div className="flex justify-between text-xs mb-1">
+                      <span className="font-bold text-[#0b1320]">{stage.label}</span>
+                      <span className="text-slate-500">{stage.count} ({pct}%)</span>
+                    </div>
+                    <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: stage.color }} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            <p className="text-[10px] text-slate-400 mt-2">Tracking since {ov.trackingSince}</p>
+            <p className="text-[10px] text-slate-400">Cart: {ov.funnel.cartCount} · Wishlist: {ov.funnel.wishlistCount} · Logged-in: {ov.funnel.loggedInCount}</p>
           </div>
         </div>
       </div>
@@ -133,12 +153,12 @@ export function AdminOverview() {
           <div className="h-[240px] flex items-center justify-center text-slate-400 text-sm">No product data</div>
         ) : (
           <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={ov.topProducts}>
+            <BarChart data={ov.topProducts} onClick={() => { navigate({ to: '/admin/products' }); }}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="title" tick={{ fontSize: 10 }} />
               <YAxis tick={{ fontSize: 10 }} />
               <Tooltip formatter={(v, n) => n === 'revenue' ? formatPrice(Number(v)) : Number(v)} />
-              <Bar dataKey="sold" fill="#b47d11" />
+              <Bar dataKey="sold" fill="#b47d11" cursor="pointer" />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -155,7 +175,7 @@ export function AdminOverview() {
           ) : (
             <ul className="space-y-2">
               {ov.recentOrders.slice(0, 5).map((o) => (
-                <li key={o.id} className="flex items-center justify-between text-sm">
+                <li key={o.id} onClick={() => navigate({ to: '/admin/orders' })} className="flex items-center justify-between text-sm cursor-pointer hover:bg-slate-50 rounded px-2 py-1 -mx-2">
                   <span className="font-bold text-[#0b1320]">#{o.id.slice(0, 8)}</span>
                   <span className="text-slate-500">{formatPrice(o.totalKobo)}</span>
                   <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusColor(o.status)}`}>{o.status}</span>
@@ -175,7 +195,7 @@ export function AdminOverview() {
           ) : (
             <ul className="space-y-2">
               {ov.lowStockProducts.slice(0, 5).map((p) => (
-                <li key={p.id} className="flex items-center justify-between text-sm">
+                <li key={p.id} onClick={() => navigate({ to: '/admin/products' })} className="flex items-center justify-between text-sm cursor-pointer hover:bg-slate-50 rounded px-2 py-1 -mx-2">
                   <span className="font-bold text-[#0b1320] truncate max-w-[60%]">{p.title}</span>
                   <span className={`text-xs font-bold ${p.stockCount <= 0 ? 'text-red-600' : 'text-amber-600'}`}>{p.stockCount <= 0 ? 'Out of stock' : `Low: ${p.stockCount}`}</span>
                 </li>
@@ -201,10 +221,10 @@ export function AdminOverview() {
             </ResponsiveContainer>
             <div className="flex flex-wrap gap-2">
               {ov.statusBreakdown.map((s) => (
-                <span key={s.status} className="flex items-center gap-1 text-xs">
+                <button key={s.status} onClick={() => setTab('orders')} className="flex items-center gap-1 text-xs cursor-pointer hover:underline">
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: STATUS_COLORS[s.status] ?? '#cbd5e1' }} />
                   {s.status} ({s.count})
-                </span>
+                </button>
               ))}
             </div>
           </div>
