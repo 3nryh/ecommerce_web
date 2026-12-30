@@ -397,6 +397,51 @@ export const listAdminCollections = async () => {
   return allCollections.map((c) => ({ ...c, productCount: countMap.get(c.id) ?? 0 }));
 };
 
+export const listPublicCollections = async () => {
+  const rows = await db
+    .select({
+      id: collections.id,
+      name: collections.name,
+      slug: collections.slug,
+      sortOrder: collections.sortOrder,
+      productCount: sql<number>`count(${products.id})`,
+    })
+    .from(collections)
+    .leftJoin(products, and(eq(products.collectionId, collections.id), isNull(products.deletedAt)))
+    .where(
+      and(
+        isNull(collections.deletedAt),
+        sql`${collections.name} NOT ILIKE '%qa%'`,
+      ),
+    )
+    .groupBy(collections.id, collections.name, collections.slug, collections.sortOrder)
+    .having(sql`count(${products.id}) > 0`)
+    .orderBy(desc(sql`count(${products.id})`), asc(collections.sortOrder))
+    .limit(6);
+
+  const result = await Promise.all(rows.map(async (c) => {
+    const [randomProduct] = await db
+      .select({ media: products.media })
+      .from(products)
+      .where(and(eq(products.collectionId, c.id), isNull(products.deletedAt)))
+      .orderBy(sql`random()`)
+      .limit(1);
+
+    const images = (randomProduct?.media as { images: string[] } | null)?.images ?? [];
+    const randomImage = images.length > 0 ? images[Math.floor(Math.random() * images.length)] : null;
+
+    return {
+      id: c.id,
+      name: c.name,
+      slug: c.slug,
+      productCount: Number(c.productCount),
+      image: randomImage,
+    };
+  }));
+
+  return result;
+};
+
 export const createCollection = (actorUserId: string, input: CollectionInput) =>
   db.transaction(async (tx) => {
     const slug = await uniqueCollectionSlug(input.slug ?? slugify(input.name));

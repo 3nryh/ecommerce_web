@@ -24,6 +24,7 @@ import { contactRoutes } from './modules/contact/routes';
 import { recommendationRoutes } from './modules/recommendations/routes';
 import { trackingRoutes } from './modules/tracking/routes';
 import { wishlistRoutes } from './modules/wishlist/routes';
+import { listPublicCollections } from './modules/admin/service';
 
 const ALLOWED_ORIGINS = [
   env.FRONTEND_URL,
@@ -97,6 +98,7 @@ export const app = base
   .route('/contact', contactRoutes)
   .route('/admin', adminRoutes)
   .route('/payments', paymentRoutes)
-  .route('/webhooks', webhookRoutes);
+  .route('/webhooks', webhookRoutes)
+  .get('/collections', async (c) => c.json(await listPublicCollections()));
 
 export type AppType = typeof app;

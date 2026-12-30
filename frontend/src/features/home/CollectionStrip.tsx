@@ -1,83 +1,93 @@
-const categories = [
-  { label: 'Wears & Accessories', slug: 'wears', photo: '1551028719-00167b16eac5', desc: 'Clothing & extras' },
-  { label: 'Appliances', slug: 'appliances', photo: '1517694712202-14dd9538aa97', desc: 'Home & kitchen' },
-  { label: 'Footwear', slug: 'footwear', photo: '1542291026-7eec264c27ff', desc: 'Shoes & sandals' },
-  { label: 'Bags', slug: 'bags', photo: '1553062407-98eeb64c6a62', desc: 'Handbags & luggage' },
-  { label: 'Electronics', slug: 'electronics', photo: '1505740420928-5e560c06d30e', desc: 'Gadgets & tech' },
-  { label: 'Home & Living', slug: 'appliances', photo: '1556909114-f6e7ad7d3136', desc: 'Decor & living' },
-];
+import { useEffect, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { api } from '../../lib/api';
 
-export const CollectionStrip = () => (
-  <section className="w-full bg-navy py-16">
-    <div className="mx-auto max-w-6xl px-5">
-      <div className="mb-8 text-center">
-        <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-        <h2 className="text-3xl font-black text-white">Collections</h2>
-        <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
-      </div>
+type PublicCollection = {
+  id: string;
+  name: string;
+  slug: string;
+  productCount: number;
+  image: string | null;
+};
 
-    {/* Two-section vertical split */}
-    <div className="grid gap-6 md:grid-cols-2">
-      {/* Left: featured big tile */}
-      <a
-        href="/products"
-        className="group relative hidden overflow-hidden rounded-3xl bg-navy shadow-xl md:flex"
-        style={{ minHeight: '420px' }}
-      >
-        <img
-          src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&auto=format&fit=crop&q=80"
-          alt="Shop all"
-          className="absolute inset-0 h-full w-full object-cover opacity-40 transition-transform duration-700 group-hover:scale-110"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent" />
-        <div className="relative flex h-full flex-col justify-end p-8 text-white">
-          <p className="text-xs font-bold uppercase tracking-widest text-gold">Everything you need</p>
-          <h3 className="mt-2 text-4xl font-black">Shop All Collections</h3>
-          <p className="mt-3 max-w-sm text-sm text-white/80">
-            Wears, jewelry, appliances, footwear and more — all in one place.
-          </p>
-          <span className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-gold px-6 py-3 text-sm font-bold text-navy transition group-hover:bg-gold-hover">
-            Browse catalog →
-          </span>
+export const CollectionStrip = () => {
+  const navigate = useNavigate();
+  const [collections, setCollections] = useState<PublicCollection[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.collections.$get();
+        if (res.ok) {
+          const data = (await res.json()) as PublicCollection[];
+          if (!cancelled) setCollections(data);
+        }
+      } catch {
+        // ignore
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  if (loading) return null;
+
+  return (
+    <section className="w-full bg-navy py-16">
+      <div className="mx-auto max-w-6xl px-5">
+        <div className="mb-8 text-center">
+          <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
+          <h2 className="text-3xl font-black text-white">Collections</h2>
+          <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
         </div>
-      </a>
 
-      {/* Right: 3x3 category grid */}
-      <div className="grid grid-cols-3 gap-3">
-        {categories.map((c) => (
-          <a
-            key={c.label}
-            href={`/products?collection=${c.slug}`}
-            className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl"
-          >
-            <div className="aspect-square overflow-hidden">
-              <img
-                src={`https://images.unsplash.com/photo-${c.photo}?w=400&auto=format&fit=crop&q=80`}
-                alt={c.label}
-                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
-            <div className="absolute bottom-2 left-0 right-0 text-center">
-              <p className="text-xs font-bold text-white drop-shadow">{c.label}</p>
-            </div>
-          </a>
-        ))}
-      </div>
-    </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+          {collections.map((c) => (
+            <a
+              key={c.slug}
+              onClick={(e) => {
+                e.preventDefault();
+                navigate({ to: '/products', search: { collection: c.slug } });
+              }}
+              className="group relative overflow-hidden rounded-2xl bg-white shadow-md transition hover:-translate-y-1 hover:shadow-xl cursor-pointer"
+            >
+              <div className="aspect-square overflow-hidden">
+                {c.image ? (
+                  <img
+                    src={c.image}
+                    alt={c.name}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <div className="h-full w-full bg-slate-100 flex items-center justify-center">
+                    <span className="text-slate-400 text-xs">{c.name}</span>
+                  </div>
+                )}
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-navy/70 via-transparent to-transparent" />
+              <div className="absolute bottom-2 left-0 right-0 p-2">
+                <p className="text-xs font-bold text-white drop-shadow">{c.name}</p>
+                <p className="text-[10px] text-white/80 drop-shadow">{c.productCount} products</p>
+              </div>
+            </a>
+          ))}
+        </div>
 
-    {/* Bottom: enticing CTA plane */}
-    <a
-      href="/products"
-      className="group mt-8 flex items-center justify-between rounded-3xl bg-gradient-to-r from-gold to-amber-400 px-8 py-6 shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl"
-    >
-      <div>
-        <p className="text-xs font-bold uppercase tracking-widest text-navy/70">Not finding what you need?</p>
-        <h3 className="text-xl font-black text-navy">Explore the full catalog</h3>
-        <p className="text-sm text-navy/80">Hundreds of products across every category, all in one place.</p>
+        <a
+          href="/products"
+          className="group mt-8 flex items-center justify-between rounded-3xl bg-gradient-to-r from-gold to-amber-400 px-8 py-6 shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl"
+        >
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-navy/70">Not finding what you need?</p>
+            <h3 className="text-xl font-black text-navy">Explore the full catalog</h3>
+            <p className="text-sm text-navy/80">Hundreds of products across every category, all in one place.</p>
+          </div>
+          <span className="text-4xl font-black text-navy transition-transform group-hover:translate-x-2">→</span>
+        </a>
       </div>
-      <span className="text-4xl font-black text-navy transition-transform group-hover:translate-x-2">→</span>
-    </a>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
