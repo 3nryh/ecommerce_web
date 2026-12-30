@@ -5,14 +5,11 @@ import { useMe } from '../../hooks/useMe';
 import { authClient } from '../../lib/authClient';
 
 const slides = [
-  'https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1560343090-f0409e92791a?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1491553895911-0055eca6402d?q=80&w=2400&auto=format&fit=crop',
-  'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=2400&auto=format&fit=crop',
+  'https://placehold.co/2400x800/0b1320/ffffff?text=BAGS&font=roboto',
+  'https://placehold.co/2400x800/0b1320/ffffff?text=SHOES&font=roboto',
+  'https://placehold.co/2400x800/0b1320/ffffff?text=WATCHES&font=roboto',
+  'https://placehold.co/2400x800/0b1320/ffffff?text=JEWELLERY&font=roboto',
+  'https://placehold.co/2400x800/0b1320/ffffff?text=ACCESSORIES&font=roboto',
 ];
 
 export function Hero() {
