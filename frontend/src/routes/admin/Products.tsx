@@ -760,8 +760,6 @@ export function AdminProducts() {
         if (!res.ok) throw new Error('Failed to update product');
       }
 
-      closeDrawer();
-      setSuccess(drawerMode === 'create' ? 'Product created successfully.' : 'Product updated successfully.');
       if (manageDialogOpen && manageTab === 'products') {
         await refreshManageProducts();
         setManagePage(1);
@@ -770,6 +768,8 @@ export function AdminProducts() {
         setPage(1);
         await load();
       }
+      closeDrawer();
+      setSuccess(drawerMode === 'create' ? 'Product created successfully.' : 'Product updated successfully.');
       setTimeout(() => setSuccess(null), 5000);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Failed to save product');

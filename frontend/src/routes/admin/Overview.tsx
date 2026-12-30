@@ -1,161 +1,194 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { api } from '../../lib/api';
 import { formatPrice } from '../../lib/format';
 import { Spinner } from '../../components/ui/Spinner';
+import { ResponsiveContainer, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, BarChart, Bar } from 'recharts';
 
 type Product = { id: string; title: string; slug: string; brand: string; description: string; tags: string[]; media: { images: string[]; videos: string[] }; priceKobo: number; compareAtKobo: number | null; stockCount: number; collectionId: string | null; isActive: boolean; createdAt: string };
-type Shipping = { fullName?: string; phone?: string; line?: string; city?: string; state?: string };
-type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: Shipping | null; note: string | null; itemCount: number; createdAt: string; updatedAt: string };
-type MessageReply = { id: string; senderRole: 'user' | 'admin'; body: string; isRead: boolean; createdAt: string };
-type Message = {
-  id: string;
-  name: string;
-  email: string;
-  message: string;
-  userId: string | null;
-  status: string;
-  createdAt: string;
-  unreadCount: number;
-  productId: string | null;
-  productTitle: string | null;
-  productSlug: string | null;
-  productImage: string | null;
-  productPrice: string | null;
-  replies: MessageReply[];
-};
-
-async function fetchJson<T>(res: Response): Promise<T | null> {
-  if (!res.ok) return null;
-  return (await res.json()) as T;
-}
-
-function statusColor(s: string) {
-  if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-  if (s === 'paid') return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
-  if (s === 'shipped') return 'bg-blue-50 text-blue-700 border border-blue-200';
-  if (s === 'pending') return 'bg-amber-50 text-amber-700 border border-amber-200';
-  if (s === 'cancelled' || s === 'refunded' || s === 'failed') return 'bg-red-50 text-red-600 border border-red-200';
-  return 'bg-slate-50 text-slate-600 border border-slate-200';
-}
+type Order = { id: string; userId: string; status: string; totalKobo: number; shipping: { fullName?: string } | null; note: string | null; itemCount: number; createdAt: string; updatedAt: string };
 
 export function AdminOverview() {
-  const [ov, setOv] = useState<{ totalSalesKobo: number; orderCount: number; lowStockCount: number } | null>(null);
-  const [msgs, setMsgs] = useState<Message[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const setTab = (t: string) => navigate({ to: `/admin/${t}` });
+  const [range, setRange] = useState<'7d' | '30d' | '12m' | 'all'>('30d');
+  const [ov, setOv] = useState<{
+    totalSalesKobo: number; paidOrderCount: number; pendingCount: number; inDeliveryCount: number;
+    lowStockCount: number; outOfStockCount: number; unreadMessages: number;
+    revenueOverTime: { label: string; revenue: number }[];
+    statusBreakdown: { status: string; count: number }[];
+    topProducts: { title: string; sold: number; revenue: number }[];
+    recentOrders: Order[]; lowStockProducts: Product[];
+  } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setError(null);
-        const [a, b, c, d] = await Promise.all([
-          fetchJson<{ totalSalesKobo: number; orderCount: number; lowStockCount: number }>(await api.admin.overview.$get()),
-          fetchJson<Message[]>(await api.admin.messages.$get()),
-          fetchJson<{ products: Product[]; total: number }>(await api.admin.products.$get()),
-          fetchJson<Order[]>(await api.admin.orders.$get()),
-        ]);
-        setOv(a ?? { totalSalesKobo: 0, orderCount: 0, lowStockCount: 0 });
-        setMsgs(b ?? []);
-        setProducts(c?.products ?? []);
-        setOrders(d ?? []);
-      } catch {
-        setError('Failed to load dashboard data. Please try again.');
-      } finally { setLoading(false); }
-    })();
-  }, []);
+  const load = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.admin.overview.$get({ query: { range } });
+      if (res.ok) {
+        const data = await res.json();
+        setOv(data as typeof ov);
+      } else {
+        setError('Failed to load dashboard data.');
+      }
+    } catch {
+      setError('Failed to load dashboard data.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { void load(); }, [range]);
+
+  const STATUS_COLORS: Record<string, string> = {
+    pending: '#f59e0b', paid: '#6366f1', shipped: '#3b82f6', delivered: '#10b981',
+    failed: '#ef4444', cancelled: '#94a3b8', refunded: '#94a3b8',
+  };
 
   if (loading) return <Spinner />;
   if (error) return (
     <div className="py-16 text-center">
       <p className="text-red-600">{error}</p>
-      <button onClick={() => window.location.reload()} className="mt-4 inline-block rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Retry</button>
+      <button onClick={() => void load()} className="mt-4 inline-block rounded-xl bg-[#e5b93b] px-6 py-2 font-extrabold text-[#0b1320] hover:bg-[#d4a72c]">Retry</button>
     </div>
   );
-  const totalRevenue = ov?.totalSalesKobo ?? 0;
-  const activeOrders = orders.filter((o) => o.status === 'pending' || o.status === 'shipped').length;
-  const lowStock = ov?.lowStockCount ?? 0;
+  if (!ov) return null;
+
+  const kpis = [
+    { label: 'Revenue', value: formatPrice(ov.totalSalesKobo), color: '#b47d11', sub: `${ov.paidOrderCount} paid orders` },
+    { label: 'Paid Orders', value: String(ov.paidOrderCount), color: '#10b981', sub: 'completed payments' },
+    { label: 'Pending / In Delivery', value: `${ov.pendingCount} / ${ov.inDeliveryCount}`, color: '#f59e0b', sub: 'needs attention' },
+    { label: 'Low / Out of Stock', value: `${ov.lowStockCount} / ${ov.outOfStockCount}`, color: '#ef4444', sub: 'restock soon' },
+    { label: 'Unread Messages', value: String(ov.unreadMessages), color: '#3b82f6', sub: 'customer inquiries' },
+  ];
+
+  const statusColor = (s: string) => {
+    if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+    if (s === 'paid') return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
+    if (s === 'shipped') return 'bg-blue-50 text-blue-700 border border-blue-200';
+    if (s === 'pending') return 'bg-amber-50 text-amber-700 border border-amber-200';
+    if (s === 'cancelled' || s === 'refunded' || s === 'failed') return 'bg-red-50 text-red-600 border border-red-200';
+    return 'bg-slate-50 text-slate-600 border border-slate-200';
+  };
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h2 className="text-xl font-black text-[#0b1320]">Overview</h2>
+        <select value={range} onChange={(e) => setRange(e.target.value as typeof range)} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold">
+          <option value="7d">Last 7 days</option>
+          <option value="30d">Last 30 days</option>
+          <option value="12m">Last 12 months</option>
+          <option value="all">All time</option>
+        </select>
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        {kpis.map((k) => (
+          <div key={k.label} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+            <p className="text-xs font-bold mb-1" style={{ color: k.color }}>{k.label}</p>
+            <p className="text-xl font-extrabold text-[#0b1320]">{k.value}</p>
+            <p className="mt-1 text-[10px] text-slate-500">{k.sub}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-          <p className="text-sm font-bold mb-1" style={{ color: '#b47d11' }}>Total Revenue</p>
-          <p className="text-2xl font-extrabold text-[#0b1320]">{formatPrice(totalRevenue)}</p>
-          <p className="mt-1 text-xs text-slate-500">{ov?.orderCount ?? 0} orders completed</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-          <p className="text-sm font-bold mb-1" style={{ color: '#b47d11' }}>Active Orders</p>
-          <p className="text-2xl font-extrabold text-[#0b1320]">{String(activeOrders)}</p>
-          <p className="mt-1 text-xs text-slate-500">pending or in delivery</p>
-        </div>
-        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-          <p className="text-sm font-bold mb-1" style={{ color: '#b47d11' }}>Catalog & Low Stock</p>
-          <p className="text-2xl font-extrabold text-[#0b1320]">{String(products.length)}</p>
-          {lowStock === 0 ? (
-            <span className="mt-2 inline-block px-2 py-0.5 rounded text-xs font-bold border bg-emerald-50 text-emerald-600 border-emerald-200">No low-stock items</span>
+          <h3 className="text-sm font-bold text-[#0b1320] mb-4">Revenue Over Time</h3>
+          {ov.revenueOverTime.length === 0 ? (
+            <div className="h-[240px] flex items-center justify-center text-slate-400 text-sm">No revenue data</div>
           ) : (
-            <span className="mt-2 inline-block px-2 py-0.5 rounded text-xs font-bold border bg-red-50 text-red-600 border-red-200">{lowStock} low stock</span>
+            <ResponsiveContainer width="100%" height={240}>
+              <LineChart data={ov.revenueOverTime}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="label" tick={{ fontSize: 10 }} />
+                <YAxis tickFormatter={(v) => formatPrice(v)} tick={{ fontSize: 10 }} width={70} />
+                <Tooltip formatter={(v) => formatPrice(Number(v))} />
+                <Line type="monotone" dataKey="revenue" stroke="#b47d11" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
           )}
         </div>
+
         <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-          <p className="text-sm font-bold mb-1" style={{ color: '#b47d11' }}>Customer Inquiries</p>
-          <p className="text-2xl font-extrabold text-[#0b1320]">{String(msgs.filter((m) => m.status === 'new').length)}</p>
-          <p className="mt-1 text-xs text-slate-500">unread contact-form messages</p>
+          <h3 className="text-sm font-bold text-[#0b1320] mb-4">Order Status Breakdown</h3>
+          {ov.statusBreakdown.length === 0 ? (
+            <div className="h-[240px] flex items-center justify-center text-slate-400 text-sm">No order data</div>
+          ) : (
+            <ResponsiveContainer width="100%" height={240}>
+              <PieChart>
+                <Pie data={ov.statusBreakdown} dataKey="count" nameKey="status" cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={2}>
+                  {ov.statusBreakdown.map((s, i) => <Cell key={i} fill={STATUS_COLORS[s.status] ?? '#cbd5e1'} />)}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#0b1320] mb-4 flex items-center gap-2">Recent Orders</h2>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-slate-500 border-b">
-                    <th className="p-2 text-left">Order ID</th>
-                    <th className="p-2 text-left">Customer</th>
-                    <th className="p-2 text-left">Items</th>
-                    <th className="p-2 text-left">Total</th>
-                    <th className="p-2 text-left">Status</th>
-                    <th className="p-2 text-left">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orders.slice(0, 5).map((o) => (
-                    <tr key={o.id} className="border-b">
-                      <td className="p-2 font-bold">#{o.id.slice(0, 8)}</td>
-                      <td className="p-2">{o.shipping?.fullName ?? 'Customer'}</td>
-                      <td className="p-2">{o.itemCount ?? 0}</td>
-                      <td className="p-2 font-bold">{formatPrice(o.totalKobo ?? 0)}</td>
-                      <td className="p-2"><span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusColor(o.status)}`}>{o.status}</span></td>
-                      <td className="p-2"><button className="text-xs font-bold text-[#e5b93b] underline">Inspect</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+        <h3 className="text-sm font-bold text-[#0b1320] mb-4">Top 5 Selling Products (Paid Orders)</h3>
+        {ov.topProducts.length === 0 ? (
+          <div className="h-[240px] flex items-center justify-center text-slate-400 text-sm">No product data</div>
+        ) : (
+          <ResponsiveContainer width="100%" height={240}>
+            <BarChart data={ov.topProducts}>
+              <CartesianGrid strokeDasharray="3 3" />
+              <XAxis dataKey="title" tick={{ fontSize: 10 }} />
+              <YAxis tick={{ fontSize: 10 }} />
+              <Tooltip formatter={(v, n) => n === 'revenue' ? formatPrice(Number(v)) : Number(v)} />
+              <Bar dataKey="sold" fill="#b47d11" />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-[#0b1320]">Recent Orders</h3>
+            <button onClick={() => setTab('orders')} className="text-xs font-bold text-[#b47d11] hover:underline">View all</button>
           </div>
-        </div>
-        <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#0b1320] mb-4">Latest Customer Messages</h2>
-            <div className="space-y-3">
-              {msgs.slice(0, 3).map((m) => (
-                <div key={m.id} className="p-3 rounded-xl border border-slate-200 bg-slate-50">
-                  <p className="font-bold text-[#0b1320] text-sm">{m.name}</p>
-                  <p className="text-xs text-slate-500 mb-1">{m.email}</p>
-                  <p className="text-sm text-slate-600 line-clamp-2">{m.message}</p>
-                </div>
+          {ov.recentOrders.length === 0 ? (
+            <p className="text-sm text-slate-400">No recent orders</p>
+          ) : (
+            <ul className="space-y-2">
+              {ov.recentOrders.slice(0, 5).map((o) => (
+                <li key={o.id} className="flex items-center justify-between text-sm">
+                  <span className="font-bold text-[#0b1320]">#{o.id.slice(0, 8)}</span>
+                  <span className="text-slate-500">{formatPrice(o.totalKobo)}</span>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${statusColor(o.status)}`}>{o.status}</span>
+                </li>
               ))}
-            </div>
+            </ul>
+          )}
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-[#0b1320]">Low Stock Products</h3>
+            <button onClick={() => setTab('products')} className="text-xs font-bold text-[#b47d11] hover:underline">View all</button>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 className="text-lg font-bold text-[#0b1320] mb-4">Low Stock Watchlist</h2>
-            <p className="text-sm text-slate-600">{lowStock === 0 ? 'All products are stocked.' : `${lowStock} products need restocking.`}</p>
-          </div>
+          {ov.lowStockProducts.length === 0 ? (
+            <p className="text-sm text-slate-400">All products stocked</p>
+          ) : (
+            <ul className="space-y-2">
+              {ov.lowStockProducts.slice(0, 5).map((p) => (
+                <li key={p.id} className="flex items-center justify-between text-sm">
+                  <span className="font-bold text-[#0b1320] truncate max-w-[60%]">{p.title}</span>
+                  <span className={`text-xs font-bold ${p.stockCount <= 0 ? 'text-red-600' : 'text-amber-600'}`}>{p.stockCount <= 0 ? 'Out of stock' : `Low: ${p.stockCount}`}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
+      <p className="mt-4 text-center text-xs text-slate-400">Build: {new Date().toLocaleString()}</p>
     </div>
   );
 }
