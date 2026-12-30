@@ -6,6 +6,7 @@ import type { Product } from '../lib/api';
 export type Filters = { q?: string; brand?: string; tag?: string; collection?: string; sort?: string; page?: string };
 
 export type ProductList = { items: Product[]; total: number; page: number; pages: number };
+
 export type ProductDetailResponse = { product: Product; related: Product[] };
 
 export const useProducts = (filters: Filters) =>
@@ -19,6 +20,8 @@ export const useProducts = (filters: Filters) =>
       if (!json) throw new Error('Invalid response');
       return json;
     },
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 
 export type Facets = { brands: string[]; tags: string[]; collections: { slug: string; name: string }[] };
@@ -28,6 +31,8 @@ export const useFacets = () =>
     queryKey: ['facets'],
     queryFn: async () =>
       (await safeJson<Facets>(await api.products.facets.$get())) ?? { brands: [], tags: [], collections: [] },
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });
 
 export const useProduct = (slug: string) =>
@@ -40,4 +45,6 @@ export const useProduct = (slug: string) =>
       if (!json) throw new Error('Invalid response');
       return json;
     },
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });

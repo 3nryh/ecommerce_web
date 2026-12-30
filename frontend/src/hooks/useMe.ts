@@ -16,4 +16,6 @@ export const useMe = () =>
       const res = await api.me.$get();
       return (await safeJson<Me>(res)) ?? null;
     },
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   });

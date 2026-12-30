@@ -28,6 +28,12 @@ export function ProductDetail() {
   const [inquireStatus, setInquireStatus] = useState<string | null>(null);
   const [inquireThreadId, setInquireThreadId] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (me && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('inquire') === 'true') {
+      setInquireOpen(true);
+    }
+  }, [me]);
+
   if (error) return (
     <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
       <p className="text-red-600 text-sm">Something went wrong loading this product.</p>
@@ -51,11 +57,6 @@ export function ProductDetail() {
       : 'Crafted for everyday durability and effortless style. Every piece is inspected and verified for 100% authenticity by the HBstudio team before dispatch across Nigeria.';
 
   const saved = isSaved(product.id);
-  useEffect(() => {
-    if (me && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('inquire') === 'true') {
-      setInquireOpen(true);
-    }
-  }, [me]);
   const soldOut = (product.stockCount ?? 10) <= 0;
 
   const images = product.media?.images ?? [];

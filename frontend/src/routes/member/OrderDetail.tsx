@@ -91,6 +91,8 @@ export function OrderDetail() {
       if (!res.ok) throw new Error('Order not found');
       return (await res.json()) as { order: Order; items: OrderItem[] };
     },
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
 
   if (error) return <p className="text-center py-16 text-red-600">{error.message}</p>;

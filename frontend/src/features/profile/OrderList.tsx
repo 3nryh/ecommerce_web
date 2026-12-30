@@ -7,6 +7,8 @@ export function OrderList() {
   const { data } = useQuery({
     queryKey: ['orders'],
     queryFn: async () => (await api.orders.$get()).json(),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
   });
   if (data && !data.length) return <p>No orders yet.</p>;
   return (

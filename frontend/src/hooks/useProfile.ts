@@ -47,10 +47,10 @@ export async function fetchMessages(): Promise<MessageThread[]> {
 }
 
 export const useProfile = (enabled = true) =>
-  useQuery({ queryKey: ['profile'], enabled, queryFn: fetchProfile });
+  useQuery({ queryKey: ['profile'], enabled, queryFn: fetchProfile, refetchInterval: 60_000, refetchIntervalInBackground: false });
 
 export const useMessages = () =>
-  useQuery({ queryKey: ['messages'], queryFn: fetchMessages, staleTime: 30_000 });
+  useQuery({ queryKey: ['messages'], queryFn: fetchMessages, staleTime: 30_000, refetchInterval: 15_000, refetchIntervalInBackground: false });
 
 export const useViewed = () =>
   useQuery({
