@@ -35,7 +35,6 @@ export function ProductCard({ product }: { product: Product }) {
   const hasMarket = market != null && market > 0;
   const pct = hasMarket ? Math.round(((selling - market!) / market!) * 100) : 0;
   const showPct = hasMarket && pct !== 0;
-  const hasDiscount = pct < 0;
 
   const saved = isSaved(product.id);
 

@@ -2,7 +2,6 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { errorLogs, cartQuantityLogs } from '../../db/schema';
 
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 const DEDUP_WINDOW_MS = 5 * 60 * 1000; // group repeats within 5 min
 const MAX_LOGS_PER_FINGERPRINT_PER_HOUR = 10;
 

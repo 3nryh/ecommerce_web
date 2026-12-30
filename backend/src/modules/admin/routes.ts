@@ -20,7 +20,6 @@ import {
   listAdminCollections,
   listAdminProducts,
   listAdminTags,
-  listAuditLogs,
   listAllOrders,
   deleteMessage,
   listMessages,

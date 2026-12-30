@@ -27,9 +27,6 @@ export function AdminErrorLog() {
     setLoading(true);
     try {
       const resolved = filter === 'all' ? undefined : filter === 'resolved';
-      const url = `/admin/errors${resolved !== undefined ? `?resolved=${resolved}` : ''}`;
-      const response = await fetch(`${(window as any).__API_URL__ ?? ''}${url}`, { credentials: 'include' });
-      // Use hono client instead:
       const r = await api.admin.errors.$get({ query: resolved !== undefined ? { resolved: String(resolved) } : {} });
       if (!r.ok) throw new Error('Unable to load error logs');
       setLogs((await r.json()) as ErrorLog[]);
@@ -45,7 +42,7 @@ export function AdminErrorLog() {
 
   const resolve = async (id: string) => {
     try {
-      const r = await api.admin.errors[':id'].resolve.$patch({ param: { id } } as any);
+      const r = await api.admin.errors[':id'].resolve.$patch({ param: { id } });
       if (!r.ok) throw new Error('Failed to resolve');
       await load();
     } catch (e) {

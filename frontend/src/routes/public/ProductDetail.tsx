@@ -66,7 +66,6 @@ export function ProductDetail() {
   const hasMarket = compareAt != null && compareAt > 0;
   const pct = hasMarket ? Math.round(((product.priceKobo - compareAt!) / compareAt!) * 100) : 0;
   const hasDiscount = pct < 0;
-  const discount = Math.abs(pct);
   const savings = hasDiscount ? compareAt! - product.priceKobo : 0;
 
   const handleAddToCart = () => {

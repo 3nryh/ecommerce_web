@@ -32,7 +32,6 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   const hasMarket = actual != null && actual > 0;
   const pct = hasMarket ? Math.round(((selling - actual!) / actual!) * 100) : 0;
   const showPct = hasMarket && pct !== 0;
-  const hasDiscount = pct < 0;
   const current = media[active] ?? media[0];
 
   useEffect(() => {
