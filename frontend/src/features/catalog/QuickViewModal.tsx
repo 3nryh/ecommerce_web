@@ -29,12 +29,8 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
   const soldOut = (product.stockCount ?? 10) <= 0;
   const actual = product.compareAtKobo ?? null;
   const selling = product.priceKobo;
-  let pct: number | null = null;
-  let badge: 'drop' | 'rise' | null = null;
-  if (actual && actual > 0 && actual !== selling) {
-    pct = Math.round(((selling - actual) / actual) * 100);
-    badge = selling < actual ? 'drop' : 'rise';
-  }
+  const hasDiscount = actual != null && actual > selling;
+  const discount = hasDiscount ? Math.round(((actual - selling) / actual) * 100) : null;
   const current = media[active] ?? media[0];
 
   useEffect(() => {
@@ -133,9 +129,9 @@ export function QuickViewModal({ product, onClose }: { product: Product; onClose
             <h2 className="mt-2 text-2xl font-extrabold text-[#0b1320]">{product.title}</h2>
             <div className="mt-2 flex items-center gap-2">
               <span className="ml-2 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">In Stock</span>
-              {badge && pct !== null && (
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold border ${badge === 'drop' ? 'bg-red-50 text-red-600 border-red-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'}`}>
-                  {badge === 'drop' ? `-${Math.abs(pct)}%` : `+${Math.abs(pct)}%`}
+              {hasDiscount && (
+                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold border border-emerald-200 bg-emerald-50 text-emerald-700">
+                  -{discount}%
                 </span>
               )}
             </div>

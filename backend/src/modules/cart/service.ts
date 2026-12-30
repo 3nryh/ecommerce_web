@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client';
 import { cartItems, products } from '../../db/schema';
@@ -30,24 +30,19 @@ export async function addToCart(userId: string, input: z.infer<typeof addItem>) 
       .where(and(eq(products.id, input.productId), eq(products.isActive, true)));
     if (!product) throw new AppError('Product not found', 404);
 
-    const [existing] = await tx
-      .select()
-      .from(cartItems)
-      .where(and(owned(userId), eq(cartItems.productId, input.productId)));
-    const quantity = Math.min((existing?.quantity ?? 0) + input.quantity, product.stockCount, 99);
+    const quantity = Math.min(input.quantity, product.stockCount, 99);
     if (quantity <= 0) throw new AppError('Out of stock', 409);
 
-    if (existing) {
-      const [updated] = await tx
-        .update(cartItems)
-        .set({ quantity, updatedAt: new Date() })
-        .where(and(owned(userId), eq(cartItems.id, existing.id)))
-        .returning();
-      return updated;
-    }
     const [created] = await tx
       .insert(cartItems)
       .values({ userId, productId: input.productId, quantity })
+      .onConflictDoUpdate({
+        target: [cartItems.userId, cartItems.productId],
+        set: {
+          quantity: sql`GREATEST(cart_items.quantity, ${quantity})`,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return created;
   });

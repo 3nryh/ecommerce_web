@@ -1,4 +1,4 @@
-import { boolean, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { user } from './auth';
 import { products } from './catalog';
 
@@ -13,6 +13,8 @@ export const profiles = pgTable('profiles', {
   avatarUrl: text('avatar_url'),
   favoriteBrands: text('favorite_brands').array().notNull().default([]),
   favoriteTags: text('favorite_tags').array().notNull().default([]),
+  catalogSort: text('catalog_sort').notNull().default('newest'),
+  catalogFilters: jsonb('catalog_filters').notNull().default({}),
 });
 
 export const addresses = pgTable('addresses', {

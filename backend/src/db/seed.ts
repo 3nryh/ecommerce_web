@@ -160,7 +160,7 @@ const productValues = (row: (typeof rows)[number], collectionId: string | null) 
   media: { images: [images(row.photo)], videos: [] },
   priceKobo: row.price * 100,
   ratingAvg: row.rating ?? 0,
-  compareAtKobo: row.compareAt ?? null,
+  compareAtKobo: row.compareAt ? row.compareAt * 100 : null,
   stockCount: 10,
   collectionId,
   isActive: true,

@@ -67,6 +67,7 @@ export function ProductDetail() {
   const discount = hasDiscount
     ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
     : null;
+  const savings = hasDiscount ? compareAt! - product.priceKobo : 0;
 
   const handleAddToCart = () => {
     if (soldOut) return;
@@ -190,6 +191,9 @@ export function ProductDetail() {
                 <span className="text-lg line-through text-slate-400">{formatPrice(compareAt)}</span>
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-bold">
                   -{discount}%
+                </span>
+                <span className="ml-1 text-xs text-emerald-600 font-bold whitespace-nowrap">
+                  You save {formatPrice(savings)}
                 </span>
               </>
             )}

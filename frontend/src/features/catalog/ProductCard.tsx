@@ -34,6 +34,7 @@ export function ProductCard({ product }: { product: Product }) {
     compareAt && compareAt > product.priceKobo
       ? Math.round(((compareAt - product.priceKobo) / compareAt) * 100)
       : null;
+  const hasDiscount = discount != null;
 
   const saved = isSaved(product.id);
 
@@ -83,49 +84,61 @@ export function ProductCard({ product }: { product: Product }) {
         <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-400">{product.brand}</p>
         <h3 className="mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 truncate">{product.title}</h3>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mt-2 pt-2 border-t border-slate-100">
-          <span className="text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap">
-            {formatPrice(product.priceKobo)}
-          </span>
-          {!soldOut && (
-            <div className="flex items-center gap-1.5 shrink-0 sm:w-auto w-full">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  add(product);
-                  notify(`Added ${product.title} to cart`);
-                  setChecked(true);
-                  setTimeout(() => setChecked(false), 900);
-                }}
-                className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0b1320] flex items-center justify-center shrink-0 transition-colors"
-                aria-label="Add to cart"
-              >
-                {checked ? <span className="text-emerald-600 font-bold">✓</span> : <ShoppingCart className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (!me) {
-                    navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.slug}&qty=1` } });
-                    return;
-                  }
-                  navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.slug, qty: 1 } });
-                }}
-                className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
-              >
-                Buy Now
-              </button>
+        <div className="mt-2 pt-2 border-t border-slate-100">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2 flex-col sm:flex-row sm:items-center sm:gap-2">
+              <span className="text-xs sm:text-sm font-extrabold text-[#0b1320] whitespace-nowrap">
+                {formatPrice(product.priceKobo)}
+              </span>
+              {hasDiscount ? (
+                <>
+                  <span className="text-[10px] sm:text-xs line-through text-slate-400 whitespace-nowrap">
+                    {formatPrice(compareAt!)}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 text-[10px] font-bold whitespace-nowrap">
+                    -{discount}%
+                  </span>
+                </>
+              ) : (
+                <span className="h-5 sm:h-6 hidden sm:inline-block"></span>
+              )}
             </div>
-          )}
+            {!soldOut && (
+              <div className="flex items-center gap-1.5 shrink-0 sm:w-auto flex-col sm:flex-row">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    add(product);
+                    notify(`Added ${product.title} to cart`);
+                    setChecked(true);
+                    setTimeout(() => setChecked(false), 900);
+                  }}
+                  className="w-8 h-8 sm:w-7 sm:h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0b1320] flex items-center justify-center shrink-0 transition-colors"
+                  aria-label="Add to cart"
+                >
+                  {checked ? <span className="text-emerald-600 font-bold">✓</span> : <ShoppingCart className="h-4 w-4 sm:h-3.5 sm:w-3.5" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (!me) {
+                      navigate({ to: '/login', search: { redirect: `/checkout?mode=buy_now&productId=${product.slug}&qty=1` } });
+                      return;
+                    }
+                    navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.slug, qty: 1 } });
+                  }}
+                  className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
+                >
+                  Buy Now
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-
-        {discount && (
-          <p className="mt-1 text-[10px] font-bold text-emerald-600">-{discount}%</p>
-        )}
       </div>
     </div>
     </>

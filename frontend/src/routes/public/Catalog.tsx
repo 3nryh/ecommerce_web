@@ -1,20 +1,25 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { Spinner } from '../../components/ui/Spinner';
 import { Filters } from '../../features/catalog/Filters';
 import { ProductCard } from '../../features/catalog/ProductCard';
 import { useProducts, type Filters as Values } from '../../hooks/useProducts';
+import { useCatalogPreferences } from '../../hooks/useCatalogPreferences';
+import { useMe } from '../../hooks/useMe';
 
 export function Catalog() {
-  const initial = (() => {
-    const p = new URLSearchParams(window.location.search);
-    const f: Values = {};
-    if (p.get('collection')) f.collection = p.get('collection')!;
-    if (p.get('brand')) f.brand = p.get('brand')!;
-    if (p.get('q')) f.q = p.get('q')!;
-    if (p.get('tag')) f.tag = p.get('tag')!;
-    return f;
-  })();
+  const { data: me } = useMe();
+  const { prefs, loaded, save, saveToAccount } = useCatalogPreferences();
+  const initialized = useRef(false);
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const initial: Values = {};
+  if (urlParams.get('collection')) initial.collection = urlParams.get('collection')!;
+  if (urlParams.get('brand')) initial.brand = urlParams.get('brand')!;
+  if (urlParams.get('q')) initial.q = urlParams.get('q')!;
+  if (urlParams.get('tag')) initial.tag = urlParams.get('tag')!;
+  if (urlParams.get('sort')) initial.sort = urlParams.get('sort')!;
+
   const [filters, setFilters] = useState<Values>(initial);
 
   // Opening /products without any filter params resets all filters.
@@ -26,6 +31,40 @@ export function Catalog() {
       setFilters({});
     }
   }, [search]);
+
+  // Load saved preferences on first mount.
+  useEffect(() => {
+    if (!loaded || initialized.current) return;
+    initialized.current = true;
+    const fromPrefs: Values = {};
+    if (prefs.sort) fromPrefs.sort = prefs.sort;
+    if (prefs.filters) {
+      if (prefs.filters.q) fromPrefs.q = prefs.filters.q;
+      if (prefs.filters.brand) fromPrefs.brand = prefs.filters.brand;
+      if (prefs.filters.tag) fromPrefs.tag = prefs.filters.tag;
+      if (prefs.filters.collection) fromPrefs.collection = prefs.filters.collection;
+    }
+    const merged = { ...initial, ...fromPrefs };
+    if (Object.keys(merged).length > 0) setFilters(merged);
+  }, [loaded, prefs, initial]);
+
+  // Persist filter/sort changes to localStorage and (if signed in) to the account.
+  useEffect(() => {
+    if (!initialized.current) return;
+    const next: Parameters<typeof save>[0] = {};
+    if (filters.sort) next.sort = filters.sort;
+    const savedFilters: Partial<Values> = {};
+    if (filters.q) savedFilters.q = filters.q;
+    if (filters.brand) savedFilters.brand = filters.brand;
+    if (filters.tag) savedFilters.tag = filters.tag;
+    if (filters.collection) savedFilters.collection = filters.collection;
+    if (Object.keys(savedFilters).length > 0) next.filters = savedFilters;
+    if (Object.keys(next).length > 0) {
+      save(next);
+      if (me) void saveToAccount(next);
+    }
+  }, [filters, me, save, saveToAccount]);
+
   const { data, error } = useProducts(filters);
   const page = data?.page ?? 1;
   const go = (n: number) => setFilters({ ...filters, page: String(n) });
