@@ -1824,7 +1824,7 @@ export function AdminProducts() {
                           </>
                         )}
 
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="sticky bottom-0 z-10 -mx-3 -mb-5 mt-3 flex flex-col gap-3 bg-white/95 px-3 py-2 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:mx-0 sm:mb-0">
                           <div className="text-xs text-slate-500">
                             Showing <span className="font-bold text-[#0b1320]">{manageStart}</span>–<span className="font-bold text-[#0b1320]">{manageEnd}</span> of <span className="font-bold text-[#0b1320]">{manageTotal}</span>
                           </div>
