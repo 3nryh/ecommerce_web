@@ -327,10 +327,9 @@ function OverviewTab({ setTab }: { setTab: (t: TabId) => void }) {
         </div>
       </div>
     </div>
+    <p className="mt-4 text-center text-xs text-slate-400">Build: {new Date().toLocaleString()}</p>
   );
 }
-
-function ProductsTab({ onNotify }: { onNotify: (s: string) => void }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
