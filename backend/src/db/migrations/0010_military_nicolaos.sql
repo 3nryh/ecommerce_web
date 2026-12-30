@@ -1,4 +1,4 @@
-CREATE TABLE "cart_quantity_logs" (
+CREATE TABLE IF NOT EXISTS "cart_quantity_logs" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" text,
 	"product_id" text,
@@ -9,7 +9,7 @@ CREATE TABLE "cart_quantity_logs" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "error_logs" (
+CREATE TABLE IF NOT EXISTS "error_logs" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"fingerprint" text NOT NULL,
 	"source" text DEFAULT 'frontend' NOT NULL,
@@ -28,5 +28,5 @@ CREATE TABLE "error_logs" (
 	"meta" jsonb
 );
 --> statement-breakpoint
-ALTER TABLE "cart_quantity_logs" ADD CONSTRAINT "cart_quantity_logs_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "error_logs" ADD CONSTRAINT "error_logs_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;
+DO $$ BEGIN ALTER TABLE "cart_quantity_logs" ADD CONSTRAINT "cart_quantity_logs_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN null; END $$;--> statement-breakpoint
+DO $$ BEGIN ALTER TABLE "error_logs" ADD CONSTRAINT "error_logs_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action; EXCEPTION WHEN duplicate_object THEN null; END $$;
