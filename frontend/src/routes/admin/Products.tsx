@@ -557,22 +557,25 @@ export function AdminProducts() {
     }
 
     const newPending: Array<{ file: File; type: 'images' | 'videos' }> = [];
-    for (const f of images) {
-      const dup = pendingUploads.find((p) => p.type === 'images' && p.file.name === f.name && p.file.size === f.size);
-      if (dup) continue;
-      const compressed = await compressImage(f);
+    const uniqueImages = images.filter((f) => !pendingUploads.find((p) => p.type === 'images' && p.file.name === f.name && p.file.size === f.size));
+    const uniqueVideos = videos.filter((f) => !pendingUploads.find((p) => p.type === 'videos' && p.file.name === f.name && p.file.size === f.size));
+
+    const compressedImages = await Promise.all(uniqueImages.map((f) => compressImage(f)));
+    const imageUrls: string[] = [];
+    for (let i = 0; i < compressedImages.length; i++) {
+      const compressed = compressedImages[i];
       const url = URL.createObjectURL(compressed);
+      imageUrls.push(url);
       newPending.push({ file: compressed, type: 'images' });
-      setForm((prev) => ({ ...prev, images: [...prev.images, url] }));
     }
-    for (const f of videos) {
-      const dup = pendingUploads.find((p) => p.type === 'videos' && p.file.name === f.name && p.file.size === f.size);
-      if (dup) continue;
+    setForm((prev) => ({ ...prev, images: [...prev.images, ...imageUrls] }));
+
+    for (const f of uniqueVideos) {
       const url = URL.createObjectURL(f);
       newPending.push({ file: f, type: 'videos' });
       setForm((prev) => ({ ...prev, videos: [...prev.videos, url] }));
     }
-    setForm((prev) => ({ ...prev, coverIndex: Math.max(0, (prev.images.length + images.length) - 1) }));
+    setForm((prev) => ({ ...prev, coverIndex: Math.max(0, (prev.images.length + uniqueImages.length) - 1) }));
     setPendingUploads((prev) => [...prev, ...newPending]);
   };
 
