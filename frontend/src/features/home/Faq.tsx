@@ -34,8 +34,8 @@ export const Faq = () => {
   return (
     <section id="faq" className="w-full bg-white py-16 border-b border-slate-200">
       <div className="mx-auto max-w-3xl px-5">
-        <p className="mb-4 text-center text-xs font-bold uppercase tracking-widest text-[#b4860b]">Support &amp; FAQ</p>
-        <h2 className="mb-10 text-center text-3xl font-black text-[#0b1320]">Common Questions</h2>
+        <p className="text-rise mb-4 text-center text-xs font-bold uppercase tracking-widest text-[#b4860b]">Support &amp; FAQ</p>
+        <h2 className="text-rise mb-10 text-center text-3xl font-black text-[#0b1320]">Common Questions</h2>
         <div className="space-y-3">
           {faqs.map((f, i) => {
             const isOpen = open === i;
@@ -53,7 +53,7 @@ export const Faq = () => {
                 </button>
                 <div className={`grid transition-all duration-300 ease-in-out ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                   <div className="overflow-hidden">
-                    <p className="px-6 pb-5 text-sm leading-relaxed text-slate-600">{f.a}</p>
+                    <p className="text-rise px-6 pb-5 text-sm leading-relaxed text-slate-600">{f.a}</p>
                   </div>
                 </div>
               </div>

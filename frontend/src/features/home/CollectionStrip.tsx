@@ -39,9 +39,9 @@ export const CollectionStrip = () => {
     <section className="w-full bg-navy py-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
-          <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-          <h2 className="text-3xl font-black text-white">Collections</h2>
-          <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
+          <p className="text-rise text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
+          <h2 className="text-rise text-3xl font-black text-white">Collections</h2>
+          <p className="text-rise mt-2 text-sm text-white/70">Find your style across every category</p>
         </div>
 
         {/* Desktop: side-by-side split (1024px+) */}
@@ -61,9 +61,9 @@ export const CollectionStrip = () => {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent" />
             <div className="relative z-10 flex flex-col justify-end h-full p-6 lg:p-8 text-white">
-              <p className="text-[10px] lg:text-xs font-bold uppercase tracking-widest text-gold">Everything you need</p>
-              <h3 className="mt-1 text-[20px] lg:text-3xl font-black">Shop All Collections</h3>
-              <p className="mt-2 max-w-sm text-[10px] lg:text-sm text-white/80 leading-relaxed">
+              <p className="text-rise text-[10px] lg:text-xs font-bold uppercase tracking-widest text-gold">Everything you need</p>
+              <h3 className="text-rise mt-1 text-[20px] lg:text-3xl font-black">Shop All Collections</h3>
+              <p className="text-rise mt-2 max-w-sm text-[10px] lg:text-sm text-white/80 leading-relaxed">
                 Wears, jewelry, appliances, footwear and more — all in one place.
               </p>
               <span className="mt-3 lg:mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-gold px-4 lg:px-6 py-2 lg:py-3 text-[10px] lg:text-sm font-bold text-navy transition group-hover:bg-gold-hover">
@@ -96,7 +96,7 @@ export const CollectionStrip = () => {
                   )}
                 </div>
                 <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 via-transparent to-transparent py-2 px-3 text-center">
-                  <p className="text-white text-xs sm:text-sm font-medium leading-none">{c.name}</p>
+                  <p className="text-rise text-white text-xs sm:text-sm font-medium leading-none">{c.name}</p>
                 </div>
               </a>
             ))}
@@ -120,9 +120,9 @@ export const CollectionStrip = () => {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-navy via-navy/40 to-transparent" />
             <div className="relative z-10 flex flex-col justify-end h-full p-4 sm:p-5 text-white">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-gold">Everything you need</p>
-              <h3 className="mt-1 text-[18px] font-black">Shop All Collections</h3>
-              <p className="mt-1 max-w-[300px] text-[11px] text-white/80 leading-relaxed">
+              <p className="text-rise text-[10px] font-bold uppercase tracking-widest text-gold">Everything you need</p>
+              <h3 className="text-rise mt-1 text-[18px] font-black">Shop All Collections</h3>
+              <p className="text-rise mt-1 max-w-[300px] text-[11px] text-white/80 leading-relaxed">
                 Wears, jewelry, appliances, footwear and more — all in one place.
               </p>
               <span className="mt-2 inline-flex w-fit items-center gap-2 rounded-full bg-gold px-4 py-2 text-[10px] font-bold text-navy transition group-hover:bg-gold-hover">
@@ -155,7 +155,7 @@ export const CollectionStrip = () => {
                   )}
                 </div>
                 <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 via-transparent to-transparent py-2 px-3 text-center">
-                  <p className="text-white text-sm font-medium leading-none">{c.name}</p>
+                  <p className="text-rise text-white text-sm font-medium leading-none">{c.name}</p>
                 </div>
               </a>
             ))}
@@ -167,9 +167,9 @@ export const CollectionStrip = () => {
           className="group mt-8 flex items-center justify-between rounded-3xl bg-gradient-to-r from-gold to-amber-400 px-6 sm:px-8 py-4 sm:py-6 shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl"
         >
           <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-navy/70">Not finding what you need?</p>
-            <h3 className="text-lg font-black text-navy">Explore the full catalog</h3>
-            <p className="text-xs sm:text-sm text-navy/80">Hundreds of products across every category, all in one place.</p>
+            <p className="text-rise text-xs font-bold uppercase tracking-widest text-navy/70">Not finding what you need?</p>
+            <h3 className="text-rise text-lg font-black text-navy">Explore the full catalog</h3>
+            <p className="text-rise text-xs sm:text-sm text-navy/80">Hundreds of products across every category, all in one place.</p>
           </div>
           <span className="text-3xl sm:text-4xl font-black text-navy transition-transform group-hover:translate-x-2">→</span>
         </a>

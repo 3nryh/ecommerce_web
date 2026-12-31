@@ -9,8 +9,8 @@ export function NewArrivals() {
     <section className="mx-auto max-w-6xl px-5 py-16">
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-[#c9a96e]">Just In</p>
-          <h2 className="mt-1 text-2xl font-black text-[#333a4a]">New Arrivals</h2>
+          <p className="text-rise text-xs font-bold uppercase tracking-widest text-[#c9a96e]">Just In</p>
+          <h2 className="text-rise mt-1 text-2xl font-black text-[#333a4a]">New Arrivals</h2>
         </div>
         <Link
           to="/products"

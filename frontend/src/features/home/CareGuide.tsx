@@ -7,11 +7,11 @@ const careItems = [
 export const CareGuide = () => (
   <section className="bg-navy px-5 py-16 text-white/80">
     <div className="mx-auto max-w-3xl space-y-3">
-      <h2 className="mb-6 text-center text-xl font-black text-white">Product Care 101</h2>
+      <h2 className="text-rise mb-6 text-center text-xl font-black text-white">Product Care 101</h2>
       {careItems.map(([title, desc]) => (
         <details key={title} className="rounded-xl border border-white/10 bg-white/5 p-4">
           <summary className="cursor-pointer text-sm font-bold text-white">{title}</summary>
-          <p className="mt-2 text-sm">{desc}</p>
+          <p className="text-rise mt-2 text-sm">{desc}</p>
         </details>
       ))}
     </div>

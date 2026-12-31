@@ -48,9 +48,9 @@ export const ContactSection = () => {
     <section id="contact" className="scroll-mt-16 w-full bg-navy py-16 border-b border-white/10">
       <div className="mx-auto max-w-4xl px-4">
         <div className="mb-10 text-center">
-          <p className="mb-4 text-xs font-bold uppercase tracking-widest text-[#b4860b]">Get In Touch</p>
-          <h2 className="text-3xl font-black text-white">Send Us a Message</h2>
-          <p className="mt-2 text-sm text-slate-300">Fill in the form and our team will get back to you promptly.</p>
+          <p className="text-rise mb-4 text-xs font-bold uppercase tracking-widest text-[#b4860b]">Get In Touch</p>
+          <h2 className="text-rise text-3xl font-black text-white">Send Us a Message</h2>
+          <p className="text-rise mt-2 text-sm text-slate-300">Fill in the form and our team will get back to you promptly.</p>
         </div>
 
         {!isLoggedIn && (
@@ -88,7 +88,7 @@ export const ContactSection = () => {
                   isLoggedIn ? 'bg-white/10 opacity-75 cursor-not-allowed select-none' : ''
                 }`}
               />
-              {isLoggedIn && <p className="mt-1 flex items-center gap-1 text-xs text-slate-400"><Lock className="h-3 w-3" /> Linked to your signed-in account</p>}
+              {isLoggedIn && <p className="text-rise mt-1 flex items-center gap-1 text-xs text-slate-400"><Lock className="h-3 w-3" /> Linked to your signed-in account</p>}
             </div>
             <div>
               <label htmlFor="contact-email" className="mb-1.5 block text-sm font-semibold text-slate-200">
@@ -106,7 +106,7 @@ export const ContactSection = () => {
                   isLoggedIn ? 'bg-white/10 opacity-75 cursor-not-allowed select-none' : ''
                 }`}
               />
-              {isLoggedIn && <p className="mt-1 flex items-center gap-1 text-xs text-slate-400"><Lock className="h-3 w-3" /> Linked to your signed-in account</p>}
+              {isLoggedIn && <p className="text-rise mt-1 flex items-center gap-1 text-xs text-slate-400"><Lock className="h-3 w-3" /> Linked to your signed-in account</p>}
             </div>
             <div>
               <label htmlFor="contact-message" className="mb-1.5 block text-sm font-semibold text-slate-200">
@@ -126,7 +126,7 @@ export const ContactSection = () => {
           <button disabled={sending || !isLoggedIn} type="submit" className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-gold px-6 py-3 font-bold text-navy transition hover:bg-gold-hover disabled:opacity-50">
             {sending ? 'Sending…' : (<><Send className="h-4 w-4" /> Send Message</>)}
           </button>
-          {status && <p className="mt-4 text-sm text-slate-300">{status}</p>}
+          {status && <p className="text-rise mt-4 text-sm text-slate-300">{status}</p>}
         </form>
       </div>
     </section>

@@ -16,8 +16,8 @@ const StarIcon = () => (
 export const Testimonials = () => (
   <section className="w-full bg-navy py-16 border-t border-white/5">
     <div className="mx-auto max-w-6xl px-5 text-center">
-      <p className="mb-4 text-xs font-bold uppercase tracking-widest text-gold">Customer Reviews</p>
-      <h2 className="mb-12 text-3xl font-black text-white">What They Say</h2>
+      <p className="text-rise mb-4 text-xs font-bold uppercase tracking-widest text-gold">Customer Reviews</p>
+      <h2 className="text-rise mb-12 text-3xl font-black text-white">What They Say</h2>
       <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-3">
         {testimonials.map((t) => (
           <div key={t.name} className="relative rounded-xl border border-white/10 bg-white/5 p-8 hover:bg-white/10 hover:border-gold/30 transition-all duration-300 flex flex-col h-full">
@@ -27,10 +27,10 @@ export const Testimonials = () => (
                 <StarIcon key={n} />
               ))}
             </div>
-            <p className="mb-6 text-sm text-white/80 leading-relaxed">“{t.text}”</p>
+            <p className="text-rise mb-6 text-sm text-white/80 leading-relaxed">“{t.text}”</p>
             <div className="mt-auto flex items-center justify-between gap-3 pt-4 border-t border-white/5">
-              <p className="text-sm font-bold text-white">{t.name}</p>
-              <p className="text-xs font-bold text-gold">{t.location}</p>
+              <p className="text-rise text-sm font-bold text-white">{t.name}</p>
+              <p className="text-rise text-xs font-bold text-gold">{t.location}</p>
             </div>
           </div>
         ))}

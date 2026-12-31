@@ -38,4 +38,7 @@ button, input, select, textarea { font: inherit; }
 .admin-dark input, .admin-dark textarea, .admin-dark select {
   background-color: #151E2E; border-color: #2A3548; color: #F1F5F9;
 }
-.admin-dark input::placeholder, .admin-dark textarea::placeholder { color: #A8B3C4; }
+.text-rise { opacity: 1; transform: none; transition: opacity 0.7s ease, transform 0.7s ease; }
+.js-ready .text-rise { opacity: 0; transform: translateY(30px); }
+.js-ready .text-rise.is-visible { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) { .text-rise { opacity: 1 !important; transform: none !important; transition: none !important; } }

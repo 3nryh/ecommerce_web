@@ -4,6 +4,7 @@ import { RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import { queryClient } from './lib/queryClient';
+import { useTextReveal } from './hooks/useTextReveal';
 import { initTracking } from './lib/tracking';
 import { API_URL } from './lib/api';
 import { router } from './router';
@@ -46,10 +47,12 @@ function TrackingInit() {
   useEffect(() => { initTracking(); }, []);
   return null;
 }
+function TextRevealInit() { useTextReveal(); return null; }
 
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={queryClient}>
     <TrackingInit />
+    <TextRevealInit />
     <RouterProvider router={router} />
   </QueryClientProvider>,
 );
