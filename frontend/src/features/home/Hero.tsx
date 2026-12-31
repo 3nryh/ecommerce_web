@@ -32,7 +32,7 @@ export function Hero() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[14px] lg:gap-16 pt-8 lg:pt-16 hero-zoom"
+        className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[14px] lg:gap-16 pt-16 lg:pt-16 hero-zoom"
       >
         <Link
           to="/products"
