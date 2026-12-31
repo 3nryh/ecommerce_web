@@ -53,7 +53,12 @@ base.use(
     maxAge: 86400,
   }),
 );
-base.use(rateLimit(120));
+base.use(
+  async (c, next) => {
+    if (c.req.path.startsWith('/errors/log')) return next();
+    return rateLimit(300)(c, next);
+  },
+);
 base.use('/api/auth/*', authRateLimit);
 base.use('/api/auth/*', suspendGuard);
 base.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw));
