@@ -6,7 +6,7 @@ import { ProductCard } from '../catalog/ProductCard';
 export function NewArrivals() {
   const { data } = useProducts({});
   return (
-    <section className="mx-auto max-w-6xl px-5 py-16">
+    <section className="mx-auto max-w-6xl px-5 py-16 motion-rise">
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-[#c9a96e]">Just In</p>

@@ -5,15 +5,19 @@ import { Faq } from '../../features/home/Faq';
 import { Hero } from '../../features/home/Hero';
 import { Testimonials } from '../../features/home/Testimonials';
 import { NewArrivals } from '../../features/home/NewArrivals';
+import { useReveal } from '../../hooks/useReveal';
 
-export const Home = () => (
-  <>
-    <Hero />
-    <CollectionStrip />
-    <NewArrivals />
-    <About />
-    <Testimonials />
-    <Faq />
-    <ContactSection />
-  </>
-);
+export const Home = () => {
+  useReveal();
+  return (
+    <>
+      <Hero />
+      <CollectionStrip />
+      <NewArrivals />
+      <About />
+      <Testimonials />
+      <Faq />
+      <ContactSection />
+    </>
+  );
+};

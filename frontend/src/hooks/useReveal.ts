@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 export function useReveal(selector = '.motion-rise') {
   const rootRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
+    document.documentElement.classList.add('js-ready');
     const root = rootRef.current ?? document;
     const els = Array.from(root.querySelectorAll<HTMLElement>(selector));
     if (!('IntersectionObserver' in window)) {

@@ -12,6 +12,13 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   const openCart = useUi((s) => s.setCartOpen);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const accountRef = useRef<HTMLDivElement>(null);
   const logout = async () => {
     await authClient.signOut();
@@ -31,7 +38,7 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
 
   const headerBg = overlay
     ? 'h-16 absolute top-0 left-0 right-0 z-50'
-    : 'h-16 bg-[#0b1320] border-b border-white/10 sticky top-0 z-40 shadow-sm';
+    : `h-16 sticky top-0 z-50 ${scrolled ? 'header-solid shadow-sm' : 'bg-[#0b1320] border-b border-white/10'}`;
 
   const brandColor = 'text-white';
   const linkColor = 'text-white hover:text-[#e5b93b]';

@@ -85,8 +85,8 @@ export function ProductCard({ product }: { product: Product }) {
         <h3 className="mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 truncate">{product.title}</h3>
 
         <div className="mt-2 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col justify-center min-w-0">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col justify-center min-w-0 w-full sm:w-auto">
               {showPct && (
                 <div className="flex items-center gap-1 leading-none">
                   <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">{formatPrice(market!)}</span>

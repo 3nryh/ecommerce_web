@@ -24,7 +24,7 @@ export function Hero() {
     window.location.assign('/');
   };
   return (
-    <section className="relative h-screen flex flex-col lg:flex-row lg:items-center text-white overflow-hidden bg-navy">
+    <section className="relative min-h-screen lg:h-screen flex flex-col lg:flex-row lg:items-center text-white overflow-hidden bg-navy">
       <div className="absolute inset-0 z-0">
         <img src={slides[i]} alt="" className="h-full w-full object-cover opacity-30 transition-opacity duration-1000" />
         <div className="absolute inset-0 bg-navy/45"></div>
