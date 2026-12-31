@@ -35,7 +35,7 @@ export const Faq = () => {
     <section id="faq" className="w-full bg-white py-16 border-b border-slate-200">
       <div className="mx-auto max-w-3xl px-5">
         <p className="mb-4 text-center text-xs font-bold uppercase tracking-widest text-[#b4860b]">Support &amp; FAQ</p>
-        <h2 className="motion-rise mb-10 text-center text-3xl font-black text-[#0b1320]">Common Questions</h2>
+        <h2 className="mb-10 text-center text-3xl font-black text-[#0b1320]">Common Questions</h2>
         <div className="space-y-3">
           {faqs.map((f, i) => {
             const isOpen = open === i;

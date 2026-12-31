@@ -27,7 +27,7 @@ export const About = () => (
   <section className="w-full bg-navy py-16 border-t border-white/5">
     <div className="mx-auto max-w-6xl px-5 text-center">
       <p className="mb-4 text-xs font-bold uppercase tracking-widest text-gold">Who We Are</p>
-      <h2 className="motion-rise mb-10 text-3xl font-black text-white">Our Story</h2>
+      <h2 className="mb-10 text-3xl font-black text-white">Our Story</h2>
       <p className="mb-12 max-w-2xl mx-auto text-sm text-white/70 leading-relaxed">
         HBstudio started from a simple frustration: great products were either impossible to find in
         Nigeria, or came with ridiculous markups. We set out to fix that. From wears and jewelry to

@@ -19,12 +19,9 @@ export function useReveal(selector = '.motion-rise') {
           }
         });
       },
-      { threshold: 0.15, rootMargin: '0px' },
+      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' },
     );
-    els.forEach((el, i) => {
-      el.style.transitionDelay = `${i * 100}ms`;
-      io.observe(el);
-    });
+    els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [selector]);
   return rootRef;
