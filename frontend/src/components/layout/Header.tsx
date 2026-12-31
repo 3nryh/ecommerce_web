@@ -12,26 +12,23 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   const openCart = useUi((s) => s.setCartOpen);
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const logout = async () => {
     await authClient.signOut();
     localStorage.removeItem('hb_token');
     window.location.assign('/');
   };
-
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
-        setAccountOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const headerBg = overlay
-    ? 'h-16 absolute top-0 left-0 right-0 z-50'
-    : 'h-16 bg-[#0b1320] border-b border-white/10 sticky top-0 z-40 shadow-sm';
+    ? `h-16 absolute top-0 left-0 right-0 z-50 transition-all duration-[250ms] ${scrolled ? 'bg-[#0b1320] border-b-2 border-[#e5b93b] shadow-md' : 'bg-transparent'}`
+    : `h-16 sticky top-0 z-50 transition-all duration-[250ms] ${scrolled ? 'bg-[#0b1320] border-b-2 border-[#e5b93b] shadow-md' : 'bg-transparent'}`;
 
   const brandColor = 'text-white';
   const linkColor = 'text-white hover:text-[#e5b93b]';
