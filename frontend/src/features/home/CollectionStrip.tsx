@@ -40,7 +40,7 @@ export const CollectionStrip = () => {
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-8 text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-gold">Shop by category</p>
-          <h2 className="text-3xl font-black text-white">Collections</h2>
+          <h2 className="motion-rise text-3xl font-black text-white">Collections</h2>
           <p className="mt-2 text-sm text-white/70">Find your style across every category</p>
         </div>
 
@@ -52,7 +52,7 @@ export const CollectionStrip = () => {
               e.preventDefault();
               navigate({ to: '/products' });
             }}
-            className="group relative overflow-hidden rounded-3xl bg-navy shadow-xl h-[420px] w-full"
+            className="group relative overflow-hidden rounded-3xl bg-navy shadow-xl h-[420px] w-full motion-rise"
           >
             <img
               src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900&auto=format&fit=crop&q=80"
@@ -80,7 +80,7 @@ export const CollectionStrip = () => {
                   e.preventDefault();
                   navigate({ to: '/products', search: { collection: c.slug } });
                 }}
-                className="group block relative overflow-hidden rounded-2xl shadow-md h-full w-full"
+                className="group block relative overflow-hidden rounded-2xl shadow-md h-full w-full motion-rise"
               >
                 <div className="h-full w-full overflow-hidden bg-slate-800">
                   {c.image ? (

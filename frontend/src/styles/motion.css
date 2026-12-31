@@ -1,7 +1,7 @@
 /* Motion: subtle, premium-feeling. Only transform + opacity. */
 /* Default visible; JS adds .js-ready to hide until reveal. */
-.motion-rise { opacity: 1; transform: none; transition: opacity 0.6s cubic-bezier(.2,.7,.2,1), transform 0.6s cubic-bezier(.2,.7,.2,1); }
-.js-ready .motion-rise { opacity: 0; transform: translateY(24px); }
+.motion-rise { opacity: 1; transform: none; transition: opacity 0.7s cubic-bezier(.2,.7,.2,1), transform 0.7s cubic-bezier(.2,.7,.2,1); }
+.js-ready .motion-rise { opacity: 0; transform: translateY(40px); }
 .js-ready .motion-rise.is-visible { opacity: 1; transform: translateY(0); }
 
 @media (prefers-reduced-motion: reduce) {
