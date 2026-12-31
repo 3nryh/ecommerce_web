@@ -36,21 +36,18 @@ export function Hero() {
       >
         <Link
           to="/products"
-          className="lg:hidden mt-16 w-fit self-start"
+          className="lg:hidden absolute top-20 right-4 w-[130px] z-20"
         >
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rotate-[1deg] border-t border-gold text-white text-[11px] font-bold tracking-widest h-9 inline-flex items-center gap-1 leading-none whitespace-nowrap"
-          >
-            📌 Daily Drops · Fresh pieces daily →
-          </motion.div>
+          <div className="rotate-[2deg] bg-white rounded-lg border-t-2 border-gold shadow-lg p-2 text-navy">
+            <p className="text-[11px] font-bold leading-tight">📌 Daily Drops</p>
+            <p className="text-[10px] text-stone-600 leading-tight">Fresh pieces →</p>
+          </div>
         </Link>
         <div className="space-y-6 max-w-xl">
           <p className="text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
           <h1 className="text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
           <p className="max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-          <div className="flex flex-wrap gap-3 text-sm font-bold">
+          <div className="flex flex-wrap gap-3 text-sm font-bold mt-[100px] sm:mt-0">
             <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
             {me ? (
               <button onClick={handleSignOut} className="inline-flex items-center justify-center rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Sign out</button>

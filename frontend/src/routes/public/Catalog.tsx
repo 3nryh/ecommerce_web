@@ -9,8 +9,14 @@ import { useMe } from '../../hooks/useMe';
 
 export function Catalog() {
   const { data: me } = useMe();
-  const { prefs, loaded, save, saveToAccount } = useCatalogPreferences();
+  const { prefs, loaded, save, saveToAccount } = useCatalogPreferences(me?.id ?? null);
   const initialized = useRef(false);
+  const meRef = useRef(me);
+  meRef.current = me;
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  const saveToAccountRef = useRef(saveToAccount);
+  saveToAccountRef.current = saveToAccount;
 
   const urlParams = new URLSearchParams(window.location.search);
   const initial: Values = {};
@@ -49,9 +55,10 @@ export function Catalog() {
   }, [loaded, prefs, initial]);
 
   // Persist filter/sort changes to localStorage and (if signed in) to the account.
+  // Debounced: only saves after 1s, only if value differs.
   useEffect(() => {
     if (!initialized.current) return;
-    const next: Parameters<typeof save>[0] = {};
+    const next: { sort?: string; filters?: Partial<Values> } = {};
     if (filters.sort) next.sort = filters.sort;
     const savedFilters: Partial<Values> = {};
     if (filters.q) savedFilters.q = filters.q;
@@ -60,10 +67,10 @@ export function Catalog() {
     if (filters.collection) savedFilters.collection = filters.collection;
     if (Object.keys(savedFilters).length > 0) next.filters = savedFilters;
     if (Object.keys(next).length > 0) {
-      save(next);
-      if (me) void saveToAccount(next);
+      saveRef.current(next);
+      if (meRef.current) saveToAccountRef.current(next);
     }
-  }, [filters, me, save, saveToAccount]);
+  }, [filters]);
 
   const { data, error } = useProducts(filters);
   const page = data?.page ?? 1;
