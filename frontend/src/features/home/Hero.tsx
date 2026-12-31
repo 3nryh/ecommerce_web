@@ -8,7 +8,7 @@ const slides = [
   'https://images.unsplash.com/photo-1776566347746-1bb7dcaa12d3?fm=jpg&q=95&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
   'https://img.magnific.com/free-photo/leather-suitcase-packed-with-shoes-clothes_23-2149433978.jpg?semt=ais_hybrid&w=2400&q=100',
   'https://images.unsplash.com/photo-1570222094114-d054a817e56b?ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=95&w=2400&auto=format&fit=crop',
-  'https://plus.unsplash.com/premium_photo-1661645433820-24c8604e4db5?crop=entropy&cs=srgb&fm=jpg&ixid=NHwxMjA3fDA&ixlib=rb-4.1.0&q=100&w=2400&auto=format&fit=crop',
+  'https://images.unsplash.com/photo-1559563458-527698bf5295?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA=',
 ];
 
 export function Hero() {
