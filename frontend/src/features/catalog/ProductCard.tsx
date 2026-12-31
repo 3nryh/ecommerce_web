@@ -41,7 +41,7 @@ export function ProductCard({ product }: { product: Product }) {
   return (
     <>
     <div className="group bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all duration-300">
-      <div className="relative aspect-[4/3] w-full bg-slate-50 overflow-hidden">
+      <div className="relative aspect-[5/3] w-full bg-slate-50 overflow-hidden">
         <Link to="/products/$slug" params={{ slug: product.slug }} className="block h-full">
           <img
             src={(product.media?.images ?? [''])[0]}
@@ -85,8 +85,8 @@ export function ProductCard({ product }: { product: Product }) {
         <h3 className="mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 truncate">{product.title}</h3>
 
         <div className="mt-2 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col justify-center min-w-0">
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between md:gap-2">
+            <div className="w-full md:w-auto md:min-w-0">
               {showPct && (
                 <div className="flex items-center gap-1 leading-none">
                   <span className="text-[11px] text-slate-400 line-through whitespace-nowrap">{formatPrice(market!)}</span>
@@ -125,7 +125,7 @@ export function ProductCard({ product }: { product: Product }) {
                     }
                     navigate({ to: '/checkout', search: { mode: 'buy_now', productId: product.slug, qty: 1 } });
                   }}
-                  className="flex-1 sm:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
+                  className="flex-1 md:flex-initial px-2.5 py-1.5 rounded-lg bg-[#e5b93b] text-[#0b1320] text-[11px] font-bold text-center whitespace-nowrap transition-colors"
                 >
                   Buy Now
                 </button>
