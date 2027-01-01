@@ -34,20 +34,20 @@ export function Hero() {
         animate={{ opacity: 1, y: 0 }}
         className="relative z-10 mx-auto max-w-6xl px-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-[14px] lg:gap-16 pt-16 lg:pt-16 hero-zoom"
       >
-        <Link
-          to="/products"
-          className="lg:hidden absolute top-20 right-4 w-[130px] z-20"
-        >
-          <div className="rotate-[2deg] bg-white rounded-lg border-t-2 border-gold shadow-lg p-2 text-navy">
-            <p className="text-rise text-[11px] font-bold leading-tight">📌 Daily Drops</p>
-            <p className="text-rise text-[10px] text-stone-600 leading-tight">Fresh pieces →</p>
+        <div className="flex items-center justify-between lg:hidden">
+            <p className="text-rise text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
+            <Link to="/products" className="w-[130px] shrink-0">
+              <div className="rotate-[2deg] bg-white rounded-lg border-t-2 border-gold shadow-lg p-2 text-navy">
+                <p className="text-rise text-[11px] font-bold leading-tight">📌 Daily Drops</p>
+                <p className="text-rise text-[10px] text-stone-600 leading-tight">Fresh pieces →</p>
+              </div>
+            </Link>
           </div>
-        </Link>
-        <div className="space-y-6 max-w-xl">
-          <p className="text-rise text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
-          <h1 className="text-rise text-4xl font-black sm:text-5xl">Products That <br /><span className="text-gold">Stand Out.</span></h1>
+          <div className="space-y-6 max-w-xl">
+            <p className="hidden lg:block text-rise text-xs font-bold uppercase tracking-widest text-gold">Curated Quality</p>
+            <h1 className="text-rise text-4xl font-black sm:text-5xl mt-4 lg:mt-0">Products That <br /><span className="text-gold">Stand Out.</span></h1>
           <p className="text-rise max-w-sm text-sm text-white/80">Explore premium products curated for modern style and reliability. Delivered straight to your doorstep across Nigeria.</p>
-          <div className="flex flex-wrap gap-3 text-sm font-bold mt-[100px] sm:mt-0">
+          <div className="flex flex-wrap gap-3 text-sm font-bold mt-4 sm:mt-0">
             <Link to="/products" className="rounded-lg bg-gold px-6 py-3 text-navy hover:bg-gold-hover">Explore Catalog</Link>
             {me ? (
               <button onClick={handleSignOut} className="inline-flex items-center justify-center rounded-lg border border-white/30 px-6 py-3 hover:bg-white/10">Sign out</button>

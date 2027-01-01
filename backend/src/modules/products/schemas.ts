@@ -9,7 +9,10 @@ export const listQuery = z.object({
   minKobo: z.coerce.number().int().min(0).optional(),
   maxKobo: z.coerce.number().int().min(0).optional(),
   sort: z
-    .enum(['newest', 'price-asc', 'price-desc', 'top-rated', 'top-sold'])
+    .string()
+    .transform((v) => v.replace(/_/g, '-'))
+    .pipe(z.enum(['newest', 'price-asc', 'price-desc', 'top-rated', 'top-sold']))
+    .catch('newest')
     .default('newest'),
   ...pageQuery,
 });

@@ -27,8 +27,8 @@ export function Header({ overlay = false }: { overlay?: boolean } = {}) {
   }, []);
 
   const headerBg = overlay
-    ? `h-16 absolute top-0 left-0 right-0 z-50 transition-all duration-[250ms] ${scrolled ? 'bg-[#0b1320] border-b-2 border-[#e5b93b] shadow-md' : 'bg-transparent'}`
-    : `h-16 sticky top-0 z-50 transition-all duration-[250ms] ${scrolled ? 'bg-[#0b1320] border-b-2 border-[#e5b93b] shadow-md' : 'bg-transparent'}`;
+    ? `h-16 fixed top-0 left-0 right-0 z-50 transition-all duration-[250ms] ${scrolled ? 'bg-[#0b1320] border-b-2 border-[#e5b93b] shadow-md' : 'bg-transparent'}`
+    : `h-16 fixed top-0 left-0 right-0 z-50 transition-all duration-[250ms] bg-[#0b1320] border-b-2 border-[#e5b93b] shadow-md`;
 
   const brandColor = 'text-white';
   const linkColor = 'text-white hover:text-[#e5b93b]';

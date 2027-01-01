@@ -95,9 +95,8 @@ export const CollectionStrip = () => {
                     </div>
                   )}
                 </div>
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 via-transparent to-transparent py-2 px-3 text-center">
-                  <p className="text-rise text-white text-xs sm:text-sm font-medium leading-none">{c.name}</p>
-                </div>
+                <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                <p className="absolute bottom-2 inset-x-0 text-center text-rise text-white text-xs sm:text-sm font-medium leading-none">{c.name}</p>
               </a>
             ))}
           </div>
@@ -154,9 +153,8 @@ export const CollectionStrip = () => {
                     </div>
                   )}
                 </div>
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/50 via-transparent to-transparent py-2 px-3 text-center">
-                  <p className="text-rise text-white text-sm font-medium leading-none">{c.name}</p>
-                </div>
+                <div className="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
+                <p className="absolute bottom-2 inset-x-0 text-center text-rise text-white text-sm font-medium leading-none">{c.name}</p>
               </a>
             ))}
           </div>

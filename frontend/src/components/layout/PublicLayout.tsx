@@ -13,7 +13,7 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-hidden">
       <Header overlay={isHome} />
-      <main className={isHome || isAuth ? 'flex-1' : location.pathname === '/products' ? 'w-full flex-1 min-w-0' : 'mx-auto w-full max-w-6xl flex-1 p-4'}>
+      <main className={isHome ? 'flex-1' : isAuth ? 'flex-1 pt-16' : location.pathname === '/products' ? 'w-full flex-1 min-w-0 pt-16' : 'mx-auto w-full max-w-6xl flex-1 p-4 pt-16'}>
         <Outlet />
       </main>
       <Footer />

@@ -15,7 +15,15 @@ export const useProducts = (filters: Filters) =>
     queryFn: async () => {
       const query = Object.fromEntries(Object.entries(filters).filter(([, v]) => v));
       const res = await api.products.$get({ query: query as never });
-      if (!res.ok) throw new Error('Could not load products');
+      if (!res.ok) {
+        // Fall back to all products if a saved filter is invalid
+        const fallback = await api.products.$get({ query: {} as never });
+        if (fallback.ok) {
+          const json = await safeJson<ProductList>(fallback);
+          if (json) return json;
+        }
+        throw new Error('Could not load products');
+      }
       const json = await safeJson<ProductList>(res);
       if (!json) throw new Error('Invalid response');
       return json;
